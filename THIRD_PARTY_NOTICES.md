@@ -46,7 +46,7 @@ These are not part of the app or this repository; the app downloads them when yo
 | Rust (Windows app) | chrono-tz | 0.10.4 | MIT OR Apache-2.0 |
 | Rust (Windows app) | cipher | 0.4.4 | MIT OR Apache-2.0 |
 | Rust (Windows app) | const-oid | 0.9.6 | Apache-2.0 OR MIT |
-| Rust (Windows app) | cookie | 0.18.2 | MIT OR Apache-2.0 |
+| Rust (Windows app) | cookie | 0.18.3 | MIT OR Apache-2.0 |
 | Rust (Windows app) | core_detect | 1.0.0 | MIT/Apache-2.0 |
 | Rust (Windows app) | cpufeatures | 0.2.17 | MIT OR Apache-2.0 |
 | Rust (Windows app) | cpufeatures | 0.3.1 | MIT OR Apache-2.0 |
@@ -339,7 +339,7 @@ These are not part of the app or this repository; the app downloads them when yo
 | npm (pages) | @tiptap/extension-underline | 3.32.2 | MIT |
 | npm (pages) | esbuild | 0.27.0 | MIT |
 | npm (pages) | prettier | 3.9.10 | MIT |
-| npm (pages) | ws | 8.21.0 | MIT |
+| npm (pages) | ws | 8.23.1 | MIT |
 | npm (pages) | character-entities | 2.0.2 | MIT |
 | npm (pages) | typescript | 7.0.2 | Apache-2.0 |
 | npm (pages) | @formatjs/fast-memoize | 3.1.7 | MIT |
@@ -3919,7 +3919,7 @@ Apache License
    limitations under the License.
 ```
 
-### cookie 0.18.2
+### cookie 0.18.3
 
 ```text
 Apache License
@@ -4126,7 +4126,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### cookie 0.18.2
+### cookie 0.18.3
 
 ```text
 Copyright (c) 2017 Sergio Benitez
@@ -14513,7 +14513,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/wry.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-### ws 8.21.0
+### ws 8.23.1
 
 ```text
 Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
