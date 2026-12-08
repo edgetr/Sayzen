@@ -303,7 +303,7 @@ enum LaunchMode: Equatable {
     @objc private func settings() { coordinator.openSettings() }
     @objc private func openScreen(_ item: NSMenuItem) { if let screen = item.representedObject as? String { coordinator.openScreen(screen) } }
     @objc private func openHelp() { NSWorkspace.shared.open(URL(string: "https://sayzen-app.vercel.app/docs")!) }
-    @objc private func openWhatsNew() { NSWorkspace.shared.open(URL(string: "https://github.com/edgetr/sayzen-releases/releases")!) }
+    @objc private func openWhatsNew() { NSWorkspace.shared.open(URL(string: "https://github.com/edgetr/Sayzen/releases")!) }
     @objc private func dictate() { coordinator.toggleDictationFromMenu() }
     @objc private func command() { coordinator.model.toggleRecording(mode: .assistant) }
     @objc private func about() { NSApplication.shared.orderFrontStandardAboutPanel(nil) }

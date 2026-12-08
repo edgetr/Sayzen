@@ -94,7 +94,7 @@ final class UpdateAvailabilityTests: XCTestCase {
 /// The update feed comes from Info.plist, or from the local test feed; any other address in the defaults is ignored.
 final class UpdateFeedTests: XCTestCase {
     func testOnlyThePublishedOrTheLocalTestFeedIsUsed() throws {
-        let published = "https://github.com/edgetr/sayzen-releases/releases/latest/download/appcast.xml"
+        let published = "https://github.com/edgetr/Sayzen/releases/latest/download/appcast.xml"
         XCTAssertEqual(AppUpdater.feedURL(override: nil, bundled: published), published)
         XCTAssertEqual(AppUpdater.feedURL(override: "https://updates.example.invalid/appcast.xml", bundled: published), published)
         XCTAssertEqual(AppUpdater.feedURL(override: "http://127.0.0.1:9999/appcast.xml", bundled: published), published)

@@ -5,15 +5,14 @@
 // (Sparkle installs an update only when it is signed with the same certificate as the running app, and only
 // after checking its EdDSA signature against SUPublicEDKey). Zips it for the updater, puts the same signed app
 // in Sayzen.dmg for downloads from the website, signs the zip with the Sparkle key in the login Keychain,
-// writes appcast.xml (this release and the two before it), and creates the GitHub release in
-// edgetr/sayzen-releases with the notes in docs/releases/<version>.md. The releases repository then keeps only
-// the newest three releases, and the newest one with the Windows installer when none of those three has it.
+// writes appcast.xml (this release and the two before it), and creates the GitHub release in edgetr/Sayzen,
+// tagged at the commit it was built from, with the notes in docs/releases/<version>.md. Every release stays.
 // --dry-run stops before publishing and leaves the files in release/; it checks neither the branch nor origin.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const REPO = 'edgetr/sayzen-releases'
+const REPO = 'edgetr/Sayzen'
 // SHA-1 of the "Sayzen" certificate in the login Keychain; its root hash pins every release.
 const IDENTITY = '3A5A9AAABB4F9D1720F898D4E8805C75A7424076'
 const SPARKLE_ACCOUNT = 'sayzen'
@@ -73,7 +72,7 @@ run('./scripts/build-app.sh', ['release'], { stdio: 'inherit' })
 // certificate with the hardened runtime and exactly the entitlements in Resources/Sayzen.entitlements.
 const info = join(app, 'Contents/Info.plist')
 if (plistValue(info, 'CFBundleShortVersionString') !== version) fail('the built app has another version.')
-if (!plistValue(info, 'SUFeedURL').includes(`${REPO}/releases/latest/download/appcast.xml`)) fail('SUFeedURL does not point at the releases repository.')
+if (!plistValue(info, 'SUFeedURL').includes(`${REPO}/releases/latest/download/appcast.xml`)) fail('SUFeedURL does not point at this repository\'s releases.')
 if (plistValue(info, 'SUPublicEDKey') !== publicKey) fail('the built app carries another update key.')
 run('codesign', ['--verify', '--deep', '--strict', app])
 const requirement = execFileSync('codesign', ['-d', '-r-', app]).toString()
@@ -212,50 +211,7 @@ if (readFileSync(feed, 'utf8') !== appcast) fail(`${feed} changed after it was w
 // Asked again: the build above took minutes.
 if (tagExists()) fail(`the tag ${tag} already exists here or on origin.`)
 
-run('gh', ['release', 'create', tag, zip, dmg, feed, ...(windowsEnclosure.length ? [windows, windowsDownload] : []), '--repo', REPO, '--title', `Sayzen ${version}`, '--notes-file', notes])
+run('gh', ['release', 'create', tag, zip, dmg, feed, ...(windowsEnclosure.length ? [windows, windowsDownload] : []), '--repo', REPO, '--target', run('git', ['rev-parse', 'HEAD']), '--title', `Sayzen ${version}`, '--notes-file', notes])
 run('git', ['tag', tag])
 run('git', ['push', 'origin', tag])
 console.log(`release: published ${tag}: https://github.com/${REPO}/releases/tag/${tag}`)
-
-// The releases repository keeps the newest KEEP releases. Older ones go once this release is the one GitHub
-// serves as latest; a failure here leaves them and never undoes the release. A release for the Mac only carries
-// no Windows installer, so the newest release that has one also stays until a kept release has one: it is the
-// file the website's Windows download fetches.
-const order = (name) => (/^v(\d+)\.(\d+)\.(\d+)$/.exec(name) ?? []).slice(1).map(Number)
-const newer = (a, b) => {
-  const [x, y] = [order(a), order(b)]
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return y[i] - x[i]
-  return 0
-}
-try {
-  let latest = ''
-  for (let attempt = 0; attempt < 5 && latest !== tag; attempt++) {
-    if (attempt) spawnSync('sleep', ['3'])
-    latest = run('gh', ['api', `repos/${REPO}/releases/latest`, '--jq', '.tag_name'])
-  }
-  if (latest !== tag) throw new Error(`latest is ${latest}, not ${tag}`)
-  // One line a release: its tag, whether it is a prerelease, and its assets' names.
-  const listed = run('gh', ['api', '--paginate', `repos/${REPO}/releases?per_page=100`, '--jq',
-    '.[] | select(.draft | not) | [.tag_name, (.prerelease | tostring), ([.assets[].name] | join("/"))] | join("\\t")'])
-    .split('\n').map((line) => line.split('\t')).filter(([name]) => order(name ?? '').length === 3)
-  const tags = listed.map(([name]) => name).sort(newer)
-  if (tags[0] !== tag) throw new Error(`the newest release is ${tags[0]}, not ${tag}`)
-  // The website skips prereleases, so one of those doesn't count as having the installer.
-  const withInstaller = new Set(listed.filter(([, prerelease, assets]) => prerelease === 'false' && (assets ?? '').split('/').includes(WINDOWS_ASSET)).map(([name]) => name))
-  let old = tags.slice(KEEP)
-  const windowsRelease = tags.slice(0, KEEP).some((name) => withInstaller.has(name)) ? undefined : old.find((name) => withInstaller.has(name))
-  if (windowsRelease) {
-    old = old.filter((name) => name !== windowsRelease)
-    console.log(`release: kept ${windowsRelease}: it is the newest release with ${WINDOWS_ASSET}, and the website's Windows download fetches it from there.`)
-  }
-  for (const stale of old) {
-    try {
-      run('gh', ['release', 'delete', stale, '--repo', REPO, '--yes', '--cleanup-tag'])
-      console.log(`release: removed ${stale}`)
-    } catch (error) {
-      console.error(`release: couldn't fully remove ${stale} (${error.message}); check it by hand.`)
-    }
-  }
-} catch (error) {
-  console.error(`release: kept the older releases (${error.message}); remove them by hand.`)
-}

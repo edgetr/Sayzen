@@ -66,21 +66,20 @@
       <main id="main">
         <article>
           <h1>Getting started</h1>
-<p class="intro">Sayzen needs a Mac with Apple silicon and macOS 14 or later, or a PC with 64-bit Windows 10 or 11. Setting it up takes a few minutes.</p>
+<p class="intro">Sayzen needs a Mac with Apple silicon and macOS 14 or later. Setting it up takes a few minutes.</p>
 
 <h2 id="install">Install</h2>
-<p><a href="/download">Download Sayzen</a>. On a Mac, open the disk image and drag Sayzen to Applications. Sayzen isn’t notarized by Apple yet, so the first time you open it macOS shows “Sayzen” Not Opened. Choose Done, then open System Settings, go to Privacy &amp; Security, scroll down and choose Open Anyway.</p>
-<p>On Windows, open Sayzen-Setup.exe. When Windows shows “Windows protected your PC”, choose More info, then Run anyway.</p>
+<p><a href="/download">Download Sayzen</a>. Open the disk image and drag Sayzen to Applications. Sayzen isn’t notarized by Apple yet, so the first time you open it macOS shows “Sayzen” Not Opened. Choose Done, then open System Settings, go to Privacy &amp; Security, scroll down and choose Open Anyway.</p>
 
 <h2 id="permissions">Allow permissions</h2>
-<p>On a Mac, Sayzen asks for these in System Settings › Privacy &amp; Security:</p>
+<p>Sayzen asks for these in System Settings › Privacy &amp; Security:</p>
 <ul>
   <li><strong>Microphone</strong>, to hear you while you dictate or ask.</li>
   <li><strong>Accessibility</strong> and <strong>Input Monitoring</strong>, so fn and side-specific keys work as shortcuts in every app, and finished text can be typed into the field you were in.</li>
   <li><strong>Screen Recording</strong>, optional. With it, Commands can see your screen. <a href="/docs/features/annotate">Annotate</a> asks for it the first time you use it.</li>
   <li><strong>System Audio Recording</strong>, asked the first time you record a <a href="/docs/features/meetings">meeting</a>, so Sayzen can hear the call’s sound.</li>
 </ul>
-<p>If a shortcut does nothing, check that Sayzen is turned on in Accessibility and Input Monitoring. On Windows, allow microphone access in Windows Settings › Privacy &amp; security › Microphone.</p>
+<p>If a shortcut does nothing, check that Sayzen is turned on in Accessibility and Input Monitoring.</p>
 
 <h2 id="speech-model">Download a speech model</h2>
 <p>Speech is turned into text on your computer. Sayzen starts with Parakeet, NVIDIA’s model for English: fast and accurate, and downloaded once when you set Sayzen up.</p>
@@ -88,35 +87,35 @@
 
 <h2 id="cleanup">Dictation cleanup</h2>
 <p>Sayzen tidies what you said: punctuation, filler words, lists. On a Mac with Apple Intelligence (macOS 26 or later), this runs on the Mac with Apple’s own model. It’s free and needs no key.</p>
-<p>You can have your AI provider clean up instead, in Settings › AI › Dictation cleanup. Where Apple Intelligence can’t run, and on Windows, cleanup uses your provider when a key is saved; without one, your words stay as transcribed.</p>
+<p>You can have your AI provider clean up instead, in Settings › AI › Dictation cleanup. Where Apple Intelligence can’t run, cleanup uses your provider when a key is saved; without one, your words stay as transcribed.</p>
 
 <h2 id="api-key">Add an API key</h2>
 <p>Dictation works without a key. Commands, the Assistant and asking about a note use an AI provider, with your own key:</p>
 <ol>
   <li>In Settings › AI, choose Anthropic, OpenAI or OpenRouter.</li>
-  <li>Paste your key from that provider and save it. On a Mac it is stored encrypted with a key kept in the macOS Keychain; on Windows it is sealed on the PC.</li>
+  <li>Paste your key from that provider and save it. It is stored encrypted with a key kept in the macOS Keychain.</li>
   <li>Pick a model. Each provider keeps its own model choice.</li>
 </ol>
 
 <h2 id="shortcuts">Shortcuts</h2>
 <table>
-  <thead><tr><th>Action</th><th>Mac</th><th>Windows</th></tr></thead>
+  <thead><tr><th>Action</th><th>Shortcut</th></tr></thead>
   <tbody>
-    <tr><td>Hold to dictate</td><td>fn</td><td>Right Ctrl</td></tr>
-    <tr><td>Hands-free dictation</td><td>fn and Space</td><td>Right Ctrl and Space</td></tr>
-    <tr><td>Hold to ask (Commands)</td><td>Right Command</td><td>Right Alt</td></tr>
-    <tr><td>Talk with the Assistant</td><td>Right Command, tapped twice</td><td>Right Alt, tapped twice</td></tr>
-    <tr><td>Paste last dictation</td><td>Control-Option-V</td><td>Alt+Shift+V</td></tr>
-    <tr><td>Annotate the screen</td><td>Control-Option-A</td><td>Ctrl+Shift+F8</td></tr>
-    <tr><td>Stop recording</td><td>Enter, or say “enter”</td><td>Enter, or say “enter”</td></tr>
-    <tr><td>Cancel</td><td>Escape</td><td>Escape</td></tr>
+    <tr><td>Hold to dictate</td><td>fn</td></tr>
+    <tr><td>Hands-free dictation</td><td>fn and Space</td></tr>
+    <tr><td>Hold to ask (Commands)</td><td>Right Command</td></tr>
+    <tr><td>Talk with the Assistant</td><td>Right Command, tapped twice</td></tr>
+    <tr><td>Paste last dictation</td><td>Control-Option-V</td></tr>
+    <tr><td>Annotate the screen</td><td>Control-Option-A</td></tr>
+    <tr><td>Stop recording</td><td>Enter, or say “enter”</td></tr>
+    <tr><td>Cancel</td><td>Escape</td></tr>
   </tbody>
 </table>
-<p>When a Command’s answer is showing, Enter pastes it into the app you’re in. You can turn that off in Settings. Paste last dictation types your last dictation again, or copies it when no text box is focused. On a Mac, Command and comma opens Settings.</p>
+<p>When a Command’s answer is showing, Enter pastes it into the app you’re in. You can turn that off in Settings. Paste last dictation types your last dictation again, or copies it when no text box is focused. Command and comma opens Settings.</p>
 <p>Every shortcut can be changed in Settings › Dictation › Shortcuts, including left- or right-side modifier keys.</p>
 
 <h2 id="first-dictation">Your first dictation</h2>
-<p>Click into any text field, hold fn (Right Ctrl on Windows) and say a sentence. Let go, and the text appears in that field. With no text field selected, it goes to your clipboard. Hold Right Command (Right Alt on Windows) and ask a question to try Commands.</p>
+<p>Click into any text field, hold fn and say a sentence. Let go, and the text appears in that field. With no text field selected, it goes to your clipboard. Hold Right Command and ask a question to try Commands.</p>
           <nav class="docs-next" aria-label="Previous and next">
             <a href="/docs">Previous: Overview</a>
             <a href="/docs/personalization/dictionary">Next: Dictionary</a>
@@ -128,7 +127,7 @@
     <div class="foot-grid">
       <div class="foot-brand">
         <a class="brand" href="/"><span>Sayzen</span></a>
-        <p>A free voice layer for your Mac or PC. Made by Edgetr.</p>
+        <p>A free voice layer for your Mac. Made by Edgetr.</p>
       </div>
       <div>
         <h4>Sayzen</h4>

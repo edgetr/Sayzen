@@ -565,10 +565,6 @@ main > article.measure { padding-top: clamp(40px, 6vw, 72px); padding-bottom: cl
 .get-lede { max-width: var(--measure); margin-top: 12px; color: var(--muted); font-size: 17px; line-height: 1.5; }
 .get .row { margin-top: 24px; }
 .get .app-icon { width: 96px; height: 96px; }
-.elsewhere { display: none; max-width: var(--measure); margin-top: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--tint); color: var(--ink-2); font-size: 15px; }
-html[data-os='other'] .elsewhere { display: block; }
-/* html[data-os] comes from download.js before paint: the visitor's system picks Mac or Windows. */
-html[data-os='windows'] [data-for='mac'], html:not([data-os='windows']) [data-for='windows'] { display: none; }
 .install > .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 64px; align-items: start; }
 .install .guide { margin-top: 0; gap: 24px; }
 .guide { display: grid; gap: 18px; max-width: 40em; margin: 22px 0 0; padding: 0; list-style: none; counter-reset: step; }

@@ -46,9 +46,9 @@
     <main id="main" class="wrap">
       <article class="measure">
         <h1>Privacy policy</h1>
-        <p class="meta">Effective 10 November 2026</p>
+        <p class="meta">Effective 8 December 2026</p>
 
-        <p class="intro">Sayzen is an app for macOS and Windows for dictation and voice commands, made by Gökay Ege Süren at Edgetr (“we”). This policy explains what Sayzen does with your voice, your text and the rest of your data.</p>
+        <p class="intro">Sayzen is a macOS app for dictation and voice commands, made by Gökay Ege Süren at Edgetr (“we”). This policy explains what Sayzen does with your voice, your text and the rest of your data.</p>
 
         <p class="note">Sayzen runs on your computer. We run no servers that receive your audio, history or settings. The one exception is a choice you make: with the optional account, a note you share goes to the sharing server, and a meeting’s transcript only if you include it. Nothing else you say or type reaches us.</p>
 
@@ -62,16 +62,16 @@
           <li><strong>Annotations.</strong> Nothing is captured until you start Annotate. The frames and audio of an annotation stay in memory and are dropped when you close or discard it. If you save it as a note, its frames are kept encrypted with the note.</li>
           <li><strong>Corrections.</strong> After a dictation is pasted, Sayzen reads the text field it went into for at most 40 seconds, while that field stays in front, to see whether you retyped a word. Only the corrected word and what was heard are kept, in your Dictionary. Password fields are never read. Turn it off in Settings › Dictation › Learn from my corrections.</li>
           <li><strong>Your settings.</strong> Dictionary, snippets, formatting rules, Insights and preferences are stored on your computer.</li>
-          <li><strong>API keys.</strong> The keys you add for Anthropic, OpenAI or OpenRouter are stored encrypted on your computer and sent only to that provider. The key that encrypts them is kept in the macOS Keychain, or on Windows protected by Windows’ own data protection (DPAPI).</li>
+          <li><strong>API keys.</strong> The keys you add for Anthropic, OpenAI or OpenRouter are stored encrypted on your computer and sent only to that provider. The key that encrypts them is kept in the macOS Keychain.</li>
           <li><strong>Clipboard.</strong> So Commands can find something you copied today, Sayzen keeps a short list of recent clipboard items in memory while it runs. It is not written to disk.</li>
         </ul>
 
         <h2>What goes to the AI provider you choose</h2>
-        <p>On a Mac with Apple Intelligence, dictation is cleaned up on the Mac by Apple’s on-device model, and nothing is sent. Windows has no on-device model, so cleanup there uses your provider when a key is saved. Commands, the Assistant, asking about a note, and cleanup when you choose it use the provider you set up: Anthropic, OpenAI or OpenRouter, with your own API key.</p>
+        <p>On a Mac with Apple Intelligence, dictation is cleaned up on the Mac by Apple’s on-device model, and nothing is sent. Commands, the Assistant, asking about a note, and cleanup when you choose it use the provider you set up: Anthropic, OpenAI or OpenRouter, with your own API key.</p>
         <ul>
           <li>When your provider cleans up a dictation, the transcript of that dictation and your formatting instructions are sent from your computer to that provider.</li>
           <li>When you use Commands or the Assistant, your question, the earlier turns of that conversation and the results of tools it uses are sent to that provider. Notes Sayzen reads to answer go with that answer only.</li>
-          <li>With “Commands can see your screen” on, and on a Mac Screen Recording allowed, each spoken question sends one picture of your screen with it. Turn it off in Settings › Privacy &amp; data.</li>
+          <li>With “Commands can see your screen” on and Screen Recording allowed, each spoken question sends one picture of your screen with it. Turn it off in Settings › Privacy &amp; data.</li>
           <li>To write a meeting’s notes, its transcript (and, if Sayzen may read your calendar, the event’s title, invitees and length) goes to your provider when a key is saved, otherwise to Apple Intelligence on a Mac that has it.</li>
           <li>An annotation’s summary is written from its words only. Its frames go to a coding agent only when you choose Send on the card that shows them.</li>
           <li>A copied image is sent only after you approve it in the card Sayzen shows first.</li>
@@ -84,7 +84,7 @@
           <li><strong>Google.</strong> Gmail, Google Calendar and Google Drive are reached through Google’s APIs, straight from your computer, with Sayzen’s Google client. You sign in to Google in your browser.</li>
           <li><strong>Other services.</strong> Notion, Linear, Figma and the others are each service’s own remote MCP server. Sayzen sends it the requests a tool makes.</li>
           <li><strong>Connectors of your own.</strong> A connector you add by address or as a program receives the requests a tool makes. What it does with them depends on the connector.</li>
-          <li><strong>Calendar, Reminders and Mail, on a Mac.</strong> Sayzen reads them only when a tool asks. Mail is read only while it is open, unless you asked about your mail.</li>
+          <li><strong>Calendar, Reminders and Mail.</strong> Sayzen reads them only when a tool asks. Mail is read only while it is open, unless you asked about your mail.</li>
           <li><strong>What a tool reads.</strong> It is kept in memory for that turn and sent to your AI provider with it. History and later turns keep only that it was read.</li>
           <li><strong>Asking first.</strong> A connection’s tool that says it only reads runs without asking until you choose otherwise. Everything else asks first.</li>
           <li><strong>Sign-ins.</strong> A connection’s sign-in is stored encrypted on your computer with your API keys and sent only to the service it belongs to. Disconnecting deletes it and asks the service to revoke it.</li>
@@ -120,7 +120,6 @@
         </ul>
 
         <h2>Permissions Sayzen asks for</h2>
-        <p>On a Mac:</p>
         <ul>
           <li><strong>Microphone</strong>, to record your voice when you dictate, ask, annotate or record a meeting.</li>
           <li><strong>Accessibility</strong> and <strong>Input Monitoring</strong>, so shortcuts such as fn work in every app and finished text can be pasted into the field you were typing in.</li>
@@ -128,7 +127,6 @@
           <li><strong>System Audio Recording</strong>, asked the first time you record a meeting, to hear the call app’s sound. Sayzen taps only that app’s sound.</li>
           <li><strong>Calendars and Reminders</strong>, optional: asked the first time Sayzen reads Calendar or Reminders for you.</li>
         </ul>
-        <p>On Windows, Sayzen uses the microphone when microphone access for desktop apps is on, in Windows Settings › Privacy &amp; security › Microphone.</p>
 
         <h2>What Sayzen doesn’t do</h2>
         <p>Sayzen has no analytics, crash reporting, advertising or tracking. We don’t sell data, and nothing you say or type is used to train AI models by us.</p>
@@ -140,7 +138,7 @@
           <li>Disconnect a connection in Settings › Connections to delete its sign-in from your computer.</li>
           <li>Stop sharing a note to delete it from the sharing server; each person keeps the copy on their computer. Leaving a note someone shared with you keeps your copy too.</li>
           <li>Sign out in Settings › Account. To delete your account and everything it keeps, email us from the address you signed in with.</li>
-          <li>To remove everything, quit Sayzen and delete its folder, then delete the app. The folder is <code>~/Library/Application Support/Sayzen</code> on a Mac and <code>%LOCALAPPDATA%\Sayzen</code> on Windows.</li>
+          <li>To remove everything, quit Sayzen and delete its folder, then delete the app. The folder is <code>~/Library/Application Support/Sayzen</code>.</li>
         </ul>
 
         <h2>This website</h2>
@@ -160,7 +158,7 @@
     <div class="foot-grid">
       <div class="foot-brand">
         <a class="brand" href="/"><span>Sayzen</span></a>
-        <p>A free voice layer for your Mac or PC. Made by Edgetr.</p>
+        <p>A free voice layer for your Mac. Made by Edgetr.</p>
       </div>
       <div>
         <h4>Sayzen</h4>

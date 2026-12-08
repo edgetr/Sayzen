@@ -14,12 +14,13 @@ The rule for these pages is in `docs/agents/design.md` under "Marketing site": S
 - The top bar is a short centered cluster: Sayzen, Docs, Privacy, accents, light or dark, and Download. Same-page sections are a quiet column of their names at the right on wide screens. Docs keep their sidebar of plain rows and the previous/next links.
 - The homepage's ask stage is the product: the black notch island hangs from the top of its card, the words fold into the pill, and the island grows, morphs to the small marker and folds back. With `prefers-reduced-motion` it shows the finished answer and does not loop, and the FAQ and reveals open without motion.
 - Download explains the first launch in written steps. The disk-image link and the GitHub version lookup stay.
+- Windows is hidden until there is a Windows build again; the git history has the Windows version of these pages.
 - Everything holds at 390px wide with no horizontal scroll.
 
 ## Pages
 
 - `index.html` – home
-- `download.html` + `download.js` – download links (the files themselves, `github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen.dmg` and `…/Sayzen-Setup.exe`, so visitors never see the GitHub page; the version label comes from the GitHub API, cached for an hour; a Windows visitor sees the version of the newest release that has the installer, which can be older than the Mac's) and the first-launch steps. `download.js` runs in `<head>` on the homepage and the download page and sets `html[data-os]` before paint: Windows visitors get the Windows download and steps (`data-for="windows"`), everyone else the Mac's, with a short note where Sayzen doesn't run
+- `download.html` + `download.js` – the download link (the file itself, `github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg`, so visitors never see the GitHub page; the version label comes from the newest release in `edgetr/Sayzen` that has the disk image, read from the GitHub API and cached for an hour) and the first-launch steps. `download.js` loads deferred on the homepage and the download page; every visitor sees the Mac download
 - `privacy.html`
 - `docs.html` and `docs/**.html` – the app links to these exact paths
 - `404.html`, `robots.txt`, `sitemap.xml`

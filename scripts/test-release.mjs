@@ -32,7 +32,7 @@ Date.prototype.toUTCString = () => 'Sat, 31 Oct 2026 00:00:00 GMT';
 const scenario = JSON.parse(process.env.SAYZEN_TEST_SCENARIO || '{}');
 const asked = line => fs.appendFileSync(process.env.SAYZEN_TEST_ASKED, line + String.fromCharCode(10));
 const TAB = String.fromCharCode(9);
-const values = { CFBundleShortVersionString: '9.8.7', CFBundleVersion: '9.8.7', SUPublicEDKey: key, SUFeedURL: 'https://github.com/edgetr/sayzen-releases/releases/latest/download/appcast.xml', LSMinimumSystemVersion: '14.0' };
+const values = { CFBundleShortVersionString: '9.8.7', CFBundleVersion: '9.8.7', SUPublicEDKey: key, SUFeedURL: 'https://github.com/edgetr/Sayzen/releases/latest/download/appcast.xml', LSMinimumSystemVersion: '14.0' };
 cp.execFileSync = (cmd, args) => {
  cmd = cmd.replaceAll(String.fromCharCode(92), '/');
  let result = '';
@@ -44,12 +44,10 @@ cp.execFileSync = (cmd, args) => {
   else if (['fetch', 'tag', 'push'].includes(args[0]) && scenario.publish) asked('git ' + args.join(' '));
   else throw new Error('Forbidden test git: ' + args.join(' '));
  }
- // gh answers only a run that is meant to publish, and only from the releases made up for it.
+ // gh answers only a run that is meant to publish, and only to create its release: every release stays, so
+ // deleting one is refused.
  else if (cmd === 'gh' && scenario.publish) {
   if (args[0] === 'release' && args[1] === 'create') asked('gh release create ' + args[2] + ' ' + args.slice(3, args.indexOf('--repo')).map(file => file.split('/').pop()).join(' '));
-  else if (args[0] === 'release' && args[1] === 'delete') asked('gh release delete ' + args[2]);
-  else if (args[0] === 'api' && args[1].endsWith('/releases/latest')) result = 'v9.8.7';
-  else if (args[0] === 'api' && args.includes('--paginate')) result = scenario.releases.map(r => [r.tag, String(!!r.prerelease), r.assets.join('/')].join(TAB)).join(String.fromCharCode(10));
   else throw new Error('Forbidden test gh: ' + args.join(' '));
  }
  else if (cmd === 'security') result = '3A5A9AAABB4F9D1720F898D4E8805C75A7424076';
@@ -117,24 +115,16 @@ require('node:module').syncBuiltinESMExports();
     assert.ok(refused.stderr.includes(said), refused.stderr)
     assert.deepEqual(refused.asked.filter(line => !line.startsWith('git fetch')), [], 'a refused release went on')
   }
-  // A release for the Mac only keeps the newest release that carries the Windows installer, beyond the newest
-  // three; an installer in a prerelease doesn't count, because the website skips prereleases.
-  const macAssets = ['Sayzen-9.8.7.zip', 'Sayzen.dmg', 'appcast.xml']
-  const older = [
-    { tag: 'v9.8.6', assets: macAssets }, { tag: 'v9.8.5', prerelease: true, assets: [...macAssets, 'Sayzen-Setup.exe'] },
-    { tag: 'v9.8.4', assets: [...macAssets, 'Sayzen-Setup.exe'] }, { tag: 'v9.8.3', assets: [...macAssets, 'Sayzen-Setup.exe'] }, { tag: 'v9.8.2', assets: macAssets }
-  ]
-  const macOnly = start([], { publish: true, releases: [{ tag: 'v9.8.7', assets: macAssets }, ...older] })
+  // A release for the Mac only creates its release at the commit it was built from, tags it and deletes nothing.
+  const macOnly = start([], { publish: true })
   assert.equal(macOnly.status, 0, macOnly.stderr + macOnly.stdout)
-  assert.deepEqual(macOnly.asked, ['git fetch origin +refs/heads/main:refs/remotes/origin/main', 'build', 'gh release create v9.8.7 Sayzen-9.8.7.zip Sayzen.dmg appcast.xml', 'git tag v9.8.7', 'git push origin v9.8.7', 'gh release delete v9.8.3', 'gh release delete v9.8.2'])
-  assert.ok(macOnly.stdout.includes('release: kept v9.8.4: it is the newest release with Sayzen-Setup.exe'), macOnly.stdout)
+  assert.deepEqual(macOnly.asked, ['git fetch origin +refs/heads/main:refs/remotes/origin/main', 'build', 'gh release create v9.8.7 Sayzen-9.8.7.zip Sayzen.dmg appcast.xml', 'git tag v9.8.7', 'git push origin v9.8.7'])
 
   writeFileSync(join(root, 'dist/windows/Sayzen-9.8.7-setup.exe'), bytes)
-  // A release that carries the installer itself lets the older ones go as before.
-  const both = start([], { publish: true, releases: [{ tag: 'v9.8.7', assets: [...macAssets, 'Sayzen-9.8.7-setup.exe', 'Sayzen-Setup.exe'] }, ...older] })
+  // A release that carries the Windows installer attaches it under both names.
+  const both = start([], { publish: true })
   assert.equal(both.status, 0, both.stderr + both.stdout)
-  assert.deepEqual(both.asked.slice(2), ['gh release create v9.8.7 Sayzen-9.8.7.zip Sayzen.dmg appcast.xml Sayzen-9.8.7-setup.exe Sayzen-Setup.exe', 'git tag v9.8.7', 'git push origin v9.8.7', 'gh release delete v9.8.4', 'gh release delete v9.8.3', 'gh release delete v9.8.2'])
-  assert.ok(!both.stdout.includes('release: kept'), both.stdout)
+  assert.deepEqual(both.asked.slice(2), ['gh release create v9.8.7 Sayzen-9.8.7.zip Sayzen.dmg appcast.xml Sayzen-9.8.7-setup.exe Sayzen-Setup.exe', 'git tag v9.8.7', 'git push origin v9.8.7'])
   const xml = run()
   const enc = xml.match(/<enclosure[^>]*sparkle:os="windows"[^>]*\/>/)?.[0]
   assert.ok(enc, 'Windows enclosure missing')
@@ -147,5 +137,5 @@ require('node:module').syncBuiltinESMExports();
     writeFileSync(join(output, 'installer.exe'), bytes)
     writeFileSync(join(output, 'public-key.txt'), key)
   }
-  console.log('Release tests passed: unchanged Mac feed; test-signed Windows enclosure; origin and tag checks; the Windows installer survives pruning')
+  console.log('Release tests passed: unchanged Mac feed; test-signed Windows enclosure; origin and tag checks; nothing is deleted')
 } finally { rmSync(root, { recursive: true, force: true }) }
