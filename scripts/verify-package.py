@@ -76,6 +76,12 @@ for language in ("en",):
     if not packaged_menu.is_file() or digest(packaged_menu) != digest(source_menu):
         problems.append(f"Contents/Resources/Menus/{language}.json is missing or differs from i18n/{language}/menu.json")
 
+# Licence and third-party notices (Apache-2.0 §4 and dependencies' licences).
+for notice in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
+    packaged_notice, source_notice = resources / notice, root / notice
+    if not packaged_notice.is_file() or digest(packaged_notice) != digest(source_notice):
+        problems.append(f"Contents/Resources/{notice} is missing or differs from {notice}")
+
 with (app / "Contents/Info.plist").open("rb") as stream:
     version = plistlib.load(stream)["CFBundleShortVersionString"]
 
@@ -83,4 +89,4 @@ if problems:
     print("\n".join(problems), file=sys.stderr)
     sys.exit(1)
 print(f"Sayzen {version}: {len(packaged)} web files, {len(manifest['native_assets'])} native assets, "
-      f"{len(manifest['audio_assets'])} sounds and the keychain helper verified; no leftover files.")
+      f"{len(manifest['audio_assets'])} sounds, notices and the keychain helper verified; no leftover files.")

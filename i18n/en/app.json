@@ -53,7 +53,7 @@
       "account": "sign in sharing shared notes email",
       "agents": "claude code codex t3 permissions worktrees coding",
       "privacy": "history recordings delete permissions accessibility screen recording storage data",
-      "about": "version updates licences licenses"
+      "about": "version updates licences licenses acknowledgements open source apache"
     }
   },
   "actions": {

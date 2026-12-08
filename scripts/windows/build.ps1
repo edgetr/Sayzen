@@ -91,6 +91,7 @@ try {
     Copy-Item 'Resources\Web\app' "$Stage\Web" -Recurse
     foreach ($Lang in @('en')) { Copy-Item "i18n\$Lang\menu.json" "$Stage\Menus\$Lang.json" }
     Copy-Item 'Resources\Sounds\*' "$Stage\Sounds"
+    foreach ($Notice in @('LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md')) { Copy-Item $Notice $Stage }
     # Only use the native output of this exact Cargo build (not stale DLLs elsewhere).
     $NativeRoots = @(Get-ChildItem "$BinaryDir\build\whisper-rs-sys-*\out\build\CMakeCache.txt" | Where-Object {
         (Get-Content $_ -Raw) -match 'GGML_BACKEND_DL:BOOL=ON'

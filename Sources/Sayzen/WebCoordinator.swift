@@ -1051,7 +1051,8 @@ private final class VoiceWebPanel: NSPanel {
         // Only main-window screens send these. They read History, recordings and the clipboard, write to History and
         // a coding agent, open a folder, or start a typed question; the pill and the island have no use for them.
         "get_history", "get_session_detail", "search_transcripts", "get_audio_data", "get_dynamic_tag_previews",
-        "reply_agent_task_from_history", "open_mcp_server_folder", "sayzen_ask_typed", "set_command_modal_highlighted_text"
+        "reply_agent_task_from_history", "open_mcp_server_folder", "sayzen_ask_typed", "set_command_modal_highlighted_text",
+        "get_licence_notice"
     ]
     static func validateSettingsCommand(_ name: String, surface: WebSurface, main: WebSurface) throws {
         if mainWindowCommands.contains(name), surface !== main { throw LocalCommandError(message: "This is changed in the main window.", code: "forbidden") }
@@ -1157,6 +1158,14 @@ private final class VoiceWebPanel: NSPanel {
             if surface === command, let id = args["id"] as? Double { _ = islandNotices.ended(id: id) }; return nil
         // Engine and window commands of the main window.
         case "app_version": return SayzenVersion.current
+        case "get_licence_notice":
+            let document = args["document"] as? String
+            let resourceRoot = Bundle.main.resourceURL
+            let sourceRoot = Bundle.main.bundleURL.pathExtension == "app" ? nil : LicenceNotices.defaultSourceRoot
+            let loaded = try await Task.detached(priority: .userInitiated) {
+                try LicenceNotices.read(document, resourceRoot: resourceRoot, sourceRoot: sourceRoot)
+            }.value
+            return ["document": loaded.document.rawValue, "filename": loaded.filename, "text": loaded.text]
         case "app_restart": relaunch(); return nil
         case "window_start_drag":
             if let event = NSApplication.shared.currentEvent { window(for: surface).performDrag(with: event) }; return nil
