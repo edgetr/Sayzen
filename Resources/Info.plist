@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Sayzen</string>
+	<key>CFBundleExecutable</key>
+	<string>Sayzen</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.sayzen.mac</string>
+	<key>CFBundleName</key>
+	<string>Sayzen</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>2.4.0</string>
+	<key>CFBundleVersion</key>
+	<string>2.4.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSAccessibilityUsageDescription</key>
+	<string>Sayzen uses your chosen shortcuts and pastes completed dictation into your original text field.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Sayzen controls apps you ask it to, such as Mail, Calendar, Music and Finder, and asks before each script runs.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Sayzen hears a call's sound only while it records a meeting you chose to record, and transcribes it on this Mac for the meeting's notes.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Sayzen reads your calendar when you ask about it, and to tell you about meetings coming up.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Sayzen reads your calendar when you ask about it, and to tell you about meetings coming up.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Sayzen records your voice only when you start dictation, a conversation, or the recording of a meeting you chose to record. It transcribes the audio on this Mac.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Sayzen reads your reminders when you ask about them, and to tell you what is due.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>Sayzen reads your reminders when you ask about them, and to tell you what is due.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/edgetr/sayzen-releases/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>/drMyHGYbQVkOMBRVUW8FjzZkBs0MRZwN+VYuuwSdJY=</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
+</dict>
+</plist>

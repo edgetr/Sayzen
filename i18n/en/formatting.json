@@ -1,0 +1,63 @@
+{
+  "title": "Formatting",
+  "count": "{count, plural, =0 {No apps} one {# app} other {# apps}}",
+  "add": "Add app",
+  "style": "Style",
+  "looks": {
+    "raw": { "label": "As spoken", "sample": "so let's move the review to thursday at three" },
+    "formal": { "label": "Polished", "sample": "Let's move the review to Thursday at 3 PM." },
+    "casual": { "label": "Casual", "sample": "Let's push the review to Thursday at three!" },
+    "lowercase": { "label": "Lowercase", "sample": "let's move the review to thursday at 3." }
+  },
+  "everywhere": {
+    "label": "Everywhere",
+    "title": "Everywhere",
+    "add_instructions": "Add instructions",
+    "edit_instructions": "Edit instructions"
+  },
+  "kinds": {
+    "email": { "label": "Email" },
+    "messages": { "label": "Messages" },
+    "code": { "label": "Code" },
+    "notes": { "label": "Notes and docs" },
+    "other": { "label": "Something else" },
+    "none_here": "None on this Mac.",
+    "none_here_windows": "None on this PC.",
+    "off": "Off",
+    "edit": "Change",
+    "use": "Use this style for these apps"
+  },
+  "app": {
+    "own": "Own style",
+    "what": "What it is",
+    "custom": "Its own style",
+    "reset": "Reset",
+    "remove": "Remove",
+    "open": "Change {name}"
+  },
+  "add_dialog": {
+    "title": "Add an app",
+    "app": "App",
+    "search": "Search apps",
+    "recent": "Recently dictated into",
+    "all": "All apps",
+    "none": "No app matches.",
+    "pick": "Pick an app first.",
+    "pick_kind": "Say what it is."
+  },
+  "dialog": {
+    "instructions": "Extra instructions",
+    "instructions_placeholder": "Keep it short. No sign-off.",
+    "instructions_count": "{used} / {limit}"
+  },
+  "confirm": {
+    "reset_title": "Reset {name}?",
+    "reset_description": "Its own choices go, and it reads like the rest of {kind} again.",
+    "remove_title": "Remove {name}?",
+    "remove_description": "Its own formatting goes, and it uses Everywhere again."
+  },
+  "errors": {
+    "conflict": "That app already has its own formatting.",
+    "built_in": "Built-in kinds can be changed or turned off, but not deleted."
+  }
+}

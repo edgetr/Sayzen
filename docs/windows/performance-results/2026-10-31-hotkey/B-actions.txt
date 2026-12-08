@@ -1,0 +1,13 @@
+Start { slot: "push_to_talk", persistent: false }
+Stop
+Start { slot: "command", persistent: false }
+Cancel
+Start { slot: "command", persistent: false }
+Cancel
+Start { slot: "push_to_talk", persistent: false }
+Promote("persistent")
+Cancel
+Start { slot: "push_to_talk", persistent: false }
+Cancel
+Start { slot: "command", persistent: false }
+Cancel

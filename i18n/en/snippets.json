@@ -1,0 +1,41 @@
+{
+  "title": "Snippets",
+  "count": "{count, plural, one {# snippet} other {# snippets}}",
+  "add": "Add snippet",
+  "edit": "Edit",
+  "search": "Search snippets",
+  "say": "When you say",
+  "inserts": "Sayzen inserts",
+  "no_match": "Nothing matches “{query}”.",
+  "clear_search": "Clear",
+  "deleted": "“{trigger}” removed",
+  "confirm_remove": {
+    "title": "Delete this snippet?",
+    "description": "Saying “{trigger}” will no longer insert its text.",
+    "confirm": "Delete"
+  },
+  "empty": {
+    "title": "No snippets yet",
+    "description": "Say a short phrase and Sayzen types the whole thing."
+  },
+  "dialog": {
+    "add_title": "Add a snippet",
+    "edit_title": "Edit snippet",
+    "trigger": "When you say",
+    "trigger_placeholder": "my address",
+    "content": "Sayzen inserts",
+    "content_placeholder": "Bağdat Caddesi 214/7, Kadıköy, İstanbul",
+    "insert": "Insert",
+    "preview": "Right now this inserts"
+  },
+  "tags": {
+    "empty": "(empty)",
+    "clipboard": { "label": "Clipboard", "description": "Whatever you last copied" },
+    "datetime": { "label": "Date and time", "description": "The current date and time" },
+    "timezone": { "label": "Time zone", "description": "Your time zone's offset from UTC" }
+  },
+  "errors": {
+    "required": "Enter both the phrase and the text to insert.",
+    "conflict": "Another snippet already uses that phrase."
+  }
+}

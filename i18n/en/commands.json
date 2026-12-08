@@ -1,0 +1,81 @@
+{
+  "label": "Assistant",
+  "title": "Commands",
+  "tabs": { "ask": "How to ask", "presets": "Presets" },
+  "load_failed": "This could not be loaded.",
+  "retry": "Try again",
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "guide": {
+    "ask": "Ask.",
+    "it_answers": "It answers.",
+    "hold_to_ask": "Hold to ask",
+    "press_hands_free": "Press to ask hands-free",
+    "double_hold_to_ask": "Tap, then hold to ask",
+    "double_hands_free": "Tap twice to talk hands-free",
+    "no_key": "Choose a key to ask in Settings",
+    "try_saying": "Try saying",
+    "examples": {
+      "time": "What time is it in Tokyo?",
+      "rewrite": "Make this friendlier, with text selected",
+      "summary": "Summarize this page in three lines",
+      "agent": "Ask Claude Code to fix the failing date test"
+    },
+    "good_to_know": "Good to know",
+    "tips": {
+      "selection": "Select text first and the assistant works with it.",
+      "picture": "Copy a screenshot, then ask about it.",
+      "enter": "End with “enter” to finish, when asking or dictating.",
+      "paste": "Press Return to paste the answer into your text box, or copy it if there isn’t one.",
+      "agents": "Longer jobs go to Claude Code, Codex or T3 Code and keep running in the background."
+    },
+    "open_agents": "See agents"
+  },
+  "presets": {
+    "new": "New preset",
+    "use": "Use",
+    "stop_using": "Stop using",
+    "in_use": "In use",
+    "in_use_title": "“{title}” is in use",
+    "edit_named": "Edit {title}",
+    "delete_named": "Delete {title}",
+    "empty_title": "No presets",
+    "empty_body": "Save instructions you give often.",
+    "new_title": "New preset",
+    "edit_title": "Edit preset",
+    "name": "Name",
+    "name_placeholder": "Reply politely",
+    "instructions": "Instructions",
+    "instructions_placeholder": "Draft a short, polite reply in the same language as the message.",
+    "required": "Enter a name and instructions.",
+    "delete_title": "Delete preset?",
+    "delete_body": "“{title}” will be removed.",
+    "failed": "The preset could not be changed"
+  },
+  "tools": {
+    "policy": { "ask": "Ask first", "auto": "Always allow", "deny": "Never" },
+    "policy_for": "When {name} may run",
+    "enabled_for": "Offer {name}"
+  },
+  "servers": {
+    "form": {
+      "add_title": "Add server",
+      "edit_title": "Edit server",
+      "add": "Add",
+      "name": "Name",
+      "name_required": "Enter a name.",
+      "connection": "Connection",
+      "kind": { "command": "Command", "url": "URL" },
+      "command": "Command",
+      "command_required": "Enter a command.",
+      "args": "Arguments",
+      "env": "Environment",
+      "env_invalid": "Write each line as KEY=value.",
+      "url": "URL",
+      "url_invalid": "Enter an http or https address.",
+      "headers": "Headers",
+      "headers_invalid": "Write each line as Name: value."
+    }
+  }
+}

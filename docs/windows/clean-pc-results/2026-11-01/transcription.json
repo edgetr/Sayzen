@@ -1,0 +1,49 @@
+{
+
+  "fixture": "en5.wav",
+
+  "fixtureSha256": "39fa522b1ad8338a5356a46292f09442e403fd76eb747402a59dd56b5182d805",
+
+  "modelSha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+
+  "runs": [
+
+    {
+
+      "run": 1,
+
+      "processCpuSeconds": 32.0,
+
+      "releaseThroughFinalObservedWallSeconds": 4.2439542999491096,
+
+      "trace": "1793494033220,key-up,0\n1793494033226,final-start,0\n1793494033227,queue-submit,0\n1793494033227,queue-start,0\n1793494033227,inference-start,8\n1793494037320,decode-steps,18\n1793494037321,decode-resets,0\n1793494037321,inference-end,4093\n1793494037322,output-chars,78\n1793494037322,output-words,13\n1793494037322,output-tokens,17\n1793494037323,final-end,0\n1793494037323,prepare-start,0\n"
+
+    },
+
+    {
+
+      "run": 2,
+
+      "processCpuSeconds": 31.546875,
+
+      "releaseThroughFinalObservedWallSeconds": 4.221213500015438,
+
+      "trace": "1793494045104,key-up,0\n1793494045106,final-start,0\n1793494045106,queue-submit,0\n1793494045106,queue-start,0\n1793494045106,inference-start,8\n1793494049182,decode-steps,18\n1793494049182,decode-resets,0\n1793494049182,inference-end,4075\n1793494049182,output-chars,78\n1793494049182,output-words,13\n1793494049183,output-tokens,17\n1793494049183,final-end,0\n1793494049183,prepare-start,0\n"
+
+    },
+
+    {
+
+      "run": 3,
+
+      "processCpuSeconds": 32.546875,
+
+      "releaseThroughFinalObservedWallSeconds": 4.324817000073381,
+
+      "trace": "1793494056958,key-up,0\n1793494056960,final-start,0\n1793494056961,queue-submit,0\n1793494056961,queue-start,0\n1793494056961,inference-start,8\n1793494061138,decode-steps,18\n1793494061138,decode-resets,0\n1793494061139,inference-end,4176\n1793494061139,output-chars,78\n1793494061139,output-words,13\n1793494061139,output-tokens,17\n1793494061139,final-end,0\n1793494061140,prepare-start,0\n"
+
+    }
+
+  ]
+
+}

@@ -1,0 +1,230 @@
+[
+  {
+    "model": "small",
+    "clip": 1,
+    "retries": 1,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.3,
+        "text": "Bu maddede monotistik ve henote istiktanları anlayışı ve sözcüğün tarihi sürece açıklanmakta da.\r",
+        "words": 13
+      },
+      {
+        "run": 2,
+        "seconds": 0.17,
+        "text": "Bu maddede monotistik ve henote istiktanları anlayışı ve sözcüğün tarihi sürece açıklanmakta da.\r",
+        "words": 13
+      }
+    ]
+  },
+  {
+    "model": "small",
+    "clip": 1,
+    "retries": 0,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.19,
+        "text": "Bu maddede monotistik ve henote istiktanları anlayışı ve sözcüğün tarihi sürece açıklanmakta da.\r",
+        "words": 13
+      },
+      {
+        "run": 2,
+        "seconds": 0.18,
+        "text": "Bu maddede monotistik ve henote istiktanları anlayışı ve sözcüğün tarihi sürece açıklanmakta da.\r",
+        "words": 13
+      }
+    ]
+  },
+  {
+    "model": "small",
+    "clip": 2,
+    "retries": 1,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.17,
+        "text": "ve Tanrıça anlayışları için Tanrı, Eril ve Tanrıça maddelerine bakınız.\r",
+        "words": 10
+      },
+      {
+        "run": 2,
+        "seconds": 0.16,
+        "text": "ve Tanrıça anlayışları için Tanrı, Eril ve Tanrıça maddelerine bakınız.\r",
+        "words": 10
+      }
+    ]
+  },
+  {
+    "model": "small",
+    "clip": 2,
+    "retries": 0,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.16,
+        "text": "ve Tanrıça anlayışları için Tanrı, Eril ve Tanrıça maddelerine bakınız.\r",
+        "words": 10
+      },
+      {
+        "run": 2,
+        "seconds": 0.15,
+        "text": "ve Tanrıça anlayışları için Tanrı, Eril ve Tanrıça maddelerine bakınız.\r",
+        "words": 10
+      }
+    ]
+  },
+  {
+    "model": "small",
+    "clip": 3,
+    "retries": 1,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.12,
+        "text": "ve yöneşi.\r",
+        "words": 2
+      },
+      {
+        "run": 2,
+        "seconds": 0.13,
+        "text": "ve yöneşi.\r",
+        "words": 2
+      }
+    ]
+  },
+  {
+    "model": "small",
+    "clip": 3,
+    "retries": 0,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.08,
+        "text": "ve yöneşi.\r",
+        "words": 2
+      },
+      {
+        "run": 2,
+        "seconds": 0.08,
+        "text": "ve yöneşi.\r",
+        "words": 2
+      }
+    ]
+  },
+  {
+    "model": "large-v3-v20240930_626MB",
+    "clip": 1,
+    "retries": 1,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.26,
+        "text": "Bu maddede monoteistlik ve henoteistlik tanrı anlayışı ve sözcüğün tarihi süreci açıklanmaktadır.\r",
+        "words": 12
+      },
+      {
+        "run": 2,
+        "seconds": 0.25,
+        "text": "Bu maddede monoteistlik ve henoteistlik tanrı anlayışı ve sözcüğün tarihi süreci açıklanmaktadır.\r",
+        "words": 12
+      }
+    ]
+  },
+  {
+    "model": "large-v3-v20240930_626MB",
+    "clip": 1,
+    "retries": 0,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.26,
+        "text": "Bu maddede monoteistlik ve henoteistlik tanrı anlayışı ve sözcüğün tarihi süreci açıklanmaktadır.\r",
+        "words": 12
+      },
+      {
+        "run": 2,
+        "seconds": 0.25,
+        "text": "Bu maddede monoteistlik ve henoteistlik tanrı anlayışı ve sözcüğün tarihi süreci açıklanmaktadır.\r",
+        "words": 12
+      }
+    ]
+  },
+  {
+    "model": "large-v3-v20240930_626MB",
+    "clip": 2,
+    "retries": 1,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.27,
+        "text": "Teistik Tanrı ve Tanrıçağ anlayışları için Tanrı, Eril ve Tanrıçağ maddelerine bakınız.\r",
+        "words": 12
+      },
+      {
+        "run": 2,
+        "seconds": 0.27,
+        "text": "Teistik Tanrı ve Tanrıçağ anlayışları için Tanrı, Eril ve Tanrıçağ maddelerine bakınız.\r",
+        "words": 12
+      }
+    ]
+  },
+  {
+    "model": "large-v3-v20240930_626MB",
+    "clip": 2,
+    "retries": 0,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.26,
+        "text": "Teistik Tanrı ve Tanrıçağ anlayışları için Tanrı, Eril ve Tanrıçağ maddelerine bakınız.\r",
+        "words": 12
+      },
+      {
+        "run": 2,
+        "seconds": 0.27,
+        "text": "Teistik Tanrı ve Tanrıçağ anlayışları için Tanrı, Eril ve Tanrıçağ maddelerine bakınız.\r",
+        "words": 12
+      }
+    ]
+  },
+  {
+    "model": "large-v3-v20240930_626MB",
+    "clip": 3,
+    "retries": 1,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.25,
+        "text": "Tanrı ya da ilah. Özellikle tek tanrıcılar tarafından evrenin tek yaratıcı ve yöneticilerin\r",
+        "words": 13
+      },
+      {
+        "run": 2,
+        "seconds": 0.25,
+        "text": "Tanrı ya da ilah. Özellikle tek tanrıcılar tarafından evrenin tek yaratıcı ve yöneticilerin\r",
+        "words": 13
+      }
+    ]
+  },
+  {
+    "model": "large-v3-v20240930_626MB",
+    "clip": 3,
+    "retries": 0,
+    "runs": [
+      {
+        "run": 1,
+        "seconds": 0.26,
+        "text": "Tanrı ya da ilah. Özellikle tek tanrıcılar tarafından evrenin tek yaratıcı ve yöneticilerin\r",
+        "words": 13
+      },
+      {
+        "run": 2,
+        "seconds": 0.26,
+        "text": "Tanrı ya da ilah. Özellikle tek tanrıcılar tarafından evrenin tek yaratıcı ve yöneticilerin\r",
+        "words": 13
+      }
+    ]
+  }
+]

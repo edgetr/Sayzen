@@ -1,0 +1,102 @@
+[
+    {
+        "tid":  24668,
+        "name":  ""
+    },
+    {
+        "tid":  32072,
+        "name":  "tokio-rt-worker"
+    },
+    {
+        "tid":  26584,
+        "name":  "tokio-rt-worker"
+    },
+    {
+        "tid":  36384,
+        "name":  "CrRendererMain"
+    },
+    {
+        "tid":  20652,
+        "name":  "ThreadPoolForegroundWorker"
+    },
+    {
+        "tid":  27684,
+        "name":  "CrBrowserMain"
+    },
+    {
+        "tid":  4604,
+        "name":  "tokio-rt-worker"
+    },
+    {
+        "tid":  12916,
+        "name":  "ThreadPoolForegroundWorker"
+    },
+    {
+        "tid":  39892,
+        "name":  "ThreadPoolServiceThread"
+    },
+    {
+        "tid":  31020,
+        "name":  "unavailable"
+    },
+    {
+        "tid":  45824,
+        "name":  "unavailable"
+    },
+    {
+        "tid":  12788,
+        "name":  "unavailable"
+    },
+    {
+        "tid":  3336,
+        "name":  "unavailable"
+    },
+    {
+        "tid":  29040,
+        "name":  "CacheThread_BlockFile"
+    },
+    {
+        "tid":  35836,
+        "name":  "network.CrUtilityMain"
+    },
+    {
+        "tid":  13596,
+        "name":  "Chrome_ChildIOThread"
+    },
+    {
+        "tid":  19020,
+        "name":  "GpuWatchdog"
+    },
+    {
+        "tid":  9808,
+        "name":  "CrRendererMain"
+    },
+    {
+        "tid":  2964,
+        "name":  "CrRendererMain"
+    },
+    {
+        "tid":  28156,
+        "name":  "ThreadPoolForegroundWorker"
+    },
+    {
+        "tid":  4304,
+        "name":  "tokio-rt-worker"
+    },
+    {
+        "tid":  4136,
+        "name":  "CrRendererMain"
+    },
+    {
+        "tid":  29228,
+        "name":  "ThreadPoolForegroundWorker"
+    },
+    {
+        "tid":  40432,
+        "name":  "ThreadPoolForegroundWorker"
+    },
+    {
+        "tid":  39144,
+        "name":  "Font thread"
+    }
+]

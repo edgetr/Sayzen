@@ -1,0 +1,425 @@
+cargo : warning: variable does not need to be mutable
+At D:\dev\tools\speech-perf\final-tests.ps1:4 char:1
++ cargo test -j 2 --manifest-path D:/dev/Sayzen/windows/Cargo.toml --lo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: variab...d to be mutable:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+   --> vendor\whisper-rs-sys\build.rs:137:13
+    |
+137 |         let mut bindings = bindgen::Builder::default()
+    |             ----^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `whisper-rs-sys` (build script) generated 1 warning
+   Compiling sayzen v2.1.0 (D:\dev\Sayzen\windows)
+warning: unused import: `crate::engine::Platform`
+   --> src\win\overlays.rs:746:25
+    |
+746 |                     use crate::engine::Platform;
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `0` is never read
+  --> src\engine\agents\process.rs:73:108
+   |
+73 |     Exit(#[cfg_attr(not(test), allow(dead_code, reason = "a task ends the same way whatever the status"))] i32),
+   |     ---- field in this variant                                                                             ^^^
+   |
+   = note: `Event` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code
+analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or
+remove the field
+   |
+73 -     Exit(#[cfg_attr(not(test), allow(dead_code, reason = "a task ends the same way whatever the status"))] i32),
+73 +     Exit(#[cfg_attr(not(test), allow(dead_code, reason = "a task ends the same way whatever the status"))] ()),
+   |
+
+warning: field `0` is never read
+  --> src\engine\agents\process.rs:74:127
+   |
+74 |     Failure(#[cfg_attr(not(test), allow(dead_code, reason = "the task says the stream couldn't be read, whatever
+broke it"))] CommandError),
+   |     ------- field in this variant
+            ^^^^^^^^^^^^
+   |
+   = note: `Event` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code
+analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or
+remove the field
+   |
+74 -     Failure(#[cfg_attr(not(test), allow(dead_code, reason = "the task says the stream couldn't be read, whatever
+broke it"))] CommandError),
+74 +     Failure(#[cfg_attr(not(test), allow(dead_code, reason = "the task says the stream couldn't be read, whatever
+broke it"))] ()),
+   |
+
+warning: function `host_for` is never used
+  --> src\engine\agents\tests.rs:10:8
+   |
+10 | pub fn host_for() -> (Host, PathBuf) {
+   |        ^^^^^^^^
+
+warning: field `0` is never read
+   --> src\engine\process.rs:301:18
+    |
+301 |     struct Group(Option<u32>);
+    |            ----- ^^^^^^^^^^^
+    |            |
+    |            field in this struct
+    |
+    = help: consider removing this field
+
+warning: constant `SAMPLE_RATE` is never used
+  --> src\win\speech.rs:15:11
+   |
+15 | pub const SAMPLE_RATE: u32 = 16_000;
+   |           ^^^^^^^^^^^
+
+warning: variant `UnknownModel` is never constructed
+  --> src\win\speech.rs:65:5
+   |
+64 | pub enum SpeechError {
+   |          ----------- variant in this enum
+65 |     UnknownModel(String),
+   |     ^^^^^^^^^^^^
+   |
+   = note: `SpeechError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code
+analysis
+
+warning: method `transcribe` is never used
+   --> src\win\speech.rs:259:12
+    |
+204 | impl Transcriber {
+    | ---------------- method in this implementation
+...
+259 |     pub fn transcribe(&self, samples: &[f32], language: Option<&str>, prompt: Option<&str>) ->
+Result<Transcript, SpeechError> {
+    |            ^^^^^^^^^^
+
+warning: `sayzen` (bin "Sayzen" test) generated 8 warnings
+    Finished `release` profile [optimized] target(s) in 3m 41s
+     Running unittests src\main.rs (D:\szg\x86_64-pc-windows-msvc\release\deps\Sayzen-f210373a5d4b1501.exe)
+
+running 314 tests
+test engine::agents::catalog::tests::claude_sessions_name_their_folder ... ok
+test engine::agents::environment::tests::powershell_arguments_stay_literal ... ok
+test engine::agents::catalog::tests::codex_threads_and_workspace_roots ... ok
+test engine::agents::handoff::tests::attachments_belong_to_their_request ... ok
+test engine::agents::kind::tests::install_step_for_each_agent ... ok
+test engine::agents::handoff::tests::the_reply_hint_names_commands_shortcut ... ok
+test engine::agents::git::tests::names_and_arguments ... ok
+test engine::agents::names::tests::names_are_corrected_only_where_an_agent_is_meant ... ok
+test engine::agents::paths::tests::posix_paths_keep_their_rules ... ok
+test engine::agents::paths::tests::windows_paths_are_one_place_however_they_are_written ... ok
+test engine::agents::handoff::tests::history_payloads_keep_the_macs_shape ... ok
+test engine::agents::permissions::tests::refusals_answer_in_each_protocol ... ok
+test engine::agents::permissions::tests::usage_windows ... ok
+test engine::agents::plan::tests::claude_todos_and_tasks_become_steps ... ok
+test engine::agents::plan::tests::codex_plans_number_their_steps ... ok
+test engine::agents::process::tests::lines_split_anywhere_and_stay_bounded ... ok
+test engine::agents::t3::tests::launches_failures_arguments_and_links ... ok
+test engine::agents::t3::tests::threads_parse_with_their_runs_requests_and_messages ... ok
+test engine::agents::permissions::tests::claude_requests_and_answers ... ok
+test engine::agents::t3::tests::progress_maps_each_status ... ok
+test engine::agents::t3::tests::a_stop_while_the_project_is_added_never_starts_the_thread ... ok
+test engine::agents::permissions::tests::codex_requests_and_answers ... ok
+test engine::agents::risky::tests::pushes_that_cant_be_undone_are_named ... ok
+test engine::assistant::tests::daily_weekdays_weekly_and_zones ... ok
+test engine::agents::risky::tests::every_delete_is_checked ... ok
+test engine::assistant::tests::dst_gap_uses_next_time_and_fold_uses_first_occurrence ... ok
+test engine::agents::risky::tests::windows_paths_and_commands_are_placed ... ok
+test engine::assistant::tests::fractional_once_dates_are_normalized_to_utc ... ok
+test engine::agents::tests::only_the_island_answers_and_only_the_main_window_deletes ... ok
+test engine::assistant::tests::interval_once_and_catch_up_math ... ok
+test engine::artwork::tests::artwork_and_provider_null_contract ... ok
+test engine::assistant::tests::notices_hold_and_reject_stale_callbacks ... ok
+test engine::agents::environment::tests::programs_are_found_by_their_extension ... ok
+test engine::assistant::tests::notice_preemption_continuation_and_close_events ... ok
+test engine::assistant::tests::a_handoff_waits_for_its_agent_and_takes_its_result ... ok
+test engine::assistant::tests::schedule_validation_matches_swift_codes ... ok
+test engine::assistant::tests::retained_command_context_and_cancelled_refinement ... ok
+test engine::agents::risky::tests::deletes_follow_links_and_wildcards ... ok
+test engine::agents::catalog::tests::entries_are_allowed_projects_newest_first ... ok
+test engine::agents::tests::a_result_joins_the_saved_turn_that_handed_it_over ... ok
+test engine::agents::tests::install_and_sign_in_open_powershell_or_the_download_page ... ok
+test engine::assistant::tests::pulse_filters_and_claim_is_atomic ... ok
+test engine::connections::google::tests::the_client_file_and_id_token_are_read ... ok
+test engine::connections::google::tests::tools_carry_their_read_only_hints ... ok
+test engine::connections::oauth::error_wording_tests::a_servers_own_words_never_reach_a_page ... ok
+test engine::connections::google::tests::mail_text_is_decoded_like_the_mac ... ok
+test engine::assistant::tests::explicit_checkpoint_replaces_long_history ... ok
+test engine::clipboard::tests::fake_platform_filters_secrets_transients_and_bounds_history ... ok
+test engine::assistant::tests::unattended_refuses_ask_without_creating_an_approval ... ok
+test engine::connections::tests::an_answer_with_another_state_is_ignored ... ok
+test engine::agents::permissions::tests::modes_start_from_the_clis_own_defaults ... ok
+test engine::connections::tests::pkce_matches_rfc_7636_and_is_random ... ok
+test engine::connections::tests::discovery_addresses_and_challenges_are_read_like_the_mac ... ok
+test engine::connections::tests::refreshes_run_once_and_a_refused_one_asks_to_sign_in_again ... ok
+test engine::connections::tests::the_authorization_address_carries_pkce_state_and_the_resource ... ok
+test engine::connections::tests::tokens_go_only_to_the_address_they_were_signed_in_for ... ok
+test engine::connections::tests::a_sign_in_registers_checks_state_and_trades_the_code_with_its_verifier ... ok
+test engine::assistant::tests::worker_limit_correction_identity_and_stale_executor ... ok
+test engine::assistant::tests::orchestrator_routes_to_worker_without_a_real_api_call ... ok
+test engine::connections::tests::discovery_follows_the_resource_metadata_to_the_authorization_server ... ok
+test engine::conversation::capture_health::tests::a_requested_stop_is_not_a_device_failure ... ok
+test engine::conversation::capture_health::tests::capture_errors_and_panics_are_reported_as_lost ... ok
+test engine::conversation::tests::a_click_is_dropped_and_speech_still_going_is_kept_at_the_end ... ok
+test engine::conversation::background::tests::an_unwritable_ledger_prevents_reduction ... ok
+test engine::conversation::background::tests::a_crashed_sayzens_turned_down_apps_get_their_volume_back_at_the_next_launch ... ok
+test engine::connections::tests::connections_are_set_up_from_the_main_window ... ok
+test engine::assistant::tests::an_agent_that_ends_first_failed_or_was_stopped_settles_its_task ... ok
+test engine::assistant::tests::schedules_are_available_to_workers_and_reset_times_on_change ... ok
+test engine::conversation::background::tests::failed_recovery_keeps_the_lease_for_the_next_launch ... ok
+test engine::conversation::background::tests::the_ledger_lasts_exactly_as_long_as_something_is_turned_down ... ok
+test engine::assistant::tests::every_command_has_the_expected_shape_and_surface ... ok
+test engine::conversation::tests::answers_are_read_as_plain_words ... ok
+test engine::conversation::background::tests::new_work_preserves_an_unrestored_lease_from_launch ... ok
+test engine::conversation::tests::a_failed_microphone_shows_a_toast ... ok
+test engine::conversation::tests::hey_sayzen_is_heard_by_sound ... ok
+test engine::conversation::tests::completing_a_task_keeps_wake_listening_for_twelve_seconds ... ok
+test engine::assistant::tests::persistence_reopen_and_corruption_refusal ... ok
+test engine::assistant::tests::the_pulse_runs_in_the_chosen_agent_or_falls_back_to_sayzen ... ok
+test engine::conversation::tests::missing_model_and_failed_microphone_show_actionable_toasts ... ok
+test engine::agents::tests::settings_are_validated_and_saved ... ok
+test engine::conversation::tests::saying_youre_done_is_matched_on_its_own ... ok
+test engine::conversation::tests::silent_mode_plays_nothing ... ok
+test engine::conversation::tests::slow_transcription_cannot_accumulate_unbounded_audio ... ok
+test engine::agents::tests::the_list_has_three_agents_and_missing_ones_can_be_installed ... ok
+test engine::conversation::tests::speech_is_cut_at_a_pause_between_thoughts ... ok
+test engine::conversation::tests::hey_sayzen_listens_only_when_it_may ... ok
+test engine::connections::tests::a_forged_callback_fails_the_sign_in ... ok
+test engine::conversation::tests::an_unplugged_picked_microphone_still_ends_the_conversation ... ok
+test engine::conversation::tests::esc_stops_listening_then_folds_the_conversation_away ... ok
+test engine::conversation::tests::switching_output_to_speakers_disables_interruption_at_once ... ok
+test engine::conversation::tests::a_locked_screen_stops_listening_and_nothing_starts ... ok
+test engine::conversation::tests::the_quiet_level_follows_the_room ... ok
+test engine::conversation::tests::the_speech_test_and_stop_come_from_the_main_window ... ok
+test engine::conversation::tests::the_voice_follows_the_answers_language ... ok
+test engine::conversation::tests::the_minutes_of_quiet_come_from_settings ... ok
+test engine::conversation::tests::the_hands_free_key_toggles_and_close_dismisses ... ok
+test engine::agents::tests::a_t3_task_adds_its_project_then_follows_the_thread_to_its_answer ... ok
+test engine::conversation::tests::whisper_phantoms_are_noise_only_when_short ... ok
+test engine::credentials::tests::a_missing_master_key_refuses_everything ... ok
+test engine::conversation::tests::what_sayzen_says_on_its_own_waits_for_the_conversation ... ok
+test engine::credentials::tests::sealed_bytes_are_bound_to_their_context ... ok
+test engine::credentials::tests::a_wrong_master_key_refuses_and_keeps_the_file ... ok
+test engine::hotkeys::tests::defaults_read_in_windows_words ... ok
+test engine::hotkeys::tests::letters_and_function_keys_have_names ... ok
+test engine::credentials::tests::secrets_survive_a_reopen_and_never_appear_in_the_file ... ok
+test engine::library::corrections::tests::an_observation_reports_the_settled_edit ... ok
+test engine::library::corrections::tests::suggestions_expire_and_skip_duplicates ... ok
+test engine::library::dictionary::tests::project_names_merge_after_hand_written_words ... ok
+test engine::library::dictionary::tests::terms_merge_misspellings_and_refuse_conflicts ... ok
+test engine::library::corrections::tests::a_name_fix_is_found_and_a_rewrite_or_typo_is_not ... ok
+test engine::conversation::tests::a_dictation_pauses_the_conversation_and_it_listens_again_after ... ok
+test engine::library::formatting::tests::drafts_are_validated ... ok
+test engine::library::dictionary::tests::the_hand_written_limit_leaves_project_names_out ... ok
+test engine::library::formatting::tests::migration_fills_in_the_built_in_rules_once ... ok
+test engine::library::formatting::tests::prompts_carry_the_style_and_layout ... ok
+test engine::library::formatting::tests::site_identity_and_cleanup_policy_follow_the_mac ... ok
+test engine::library::formatting::tests::resolving_prefers_the_most_specific_place ... ok
+test engine::library::history::tests::usage_counts_spoken_dictations_only ... ok
+test engine::library::history::tests::streaks_count_days_in_a_row ... ok
+test engine::library::history::tests::wav_round_trips_and_resamples ... ok
+test engine::library::projects::tests::names_come_from_manifests_and_folders ... ok
+test engine::library::projects::tests::a_scan_finds_projects_in_common_roots_and_skips_guarded_folders ... ok
+test engine::library::projects::tests::agents_records_name_projects_and_removed_worktrees ... ok
+test engine::library::tests::command_presets_save_choose_and_delete ... ok
+test engine::library::tests::dictionary_terms_persist_and_validate ... ok
+test engine::library::tests::formatting_rules_apps_and_places ... ok
+test engine::conversation::tests::stop_words_end_listening_and_are_never_sent ... ok
+test engine::library::tests::insights_follow_history ... ok
+test engine::library::tests::history_lists_pages_details_and_searches_sessions ... ok
+test engine::library::tests::project_names_join_the_dictionary_and_stay_dismissed ... ok
+test engine::conversation::tests::a_missing_key_is_said_in_the_island ... ok
+test engine::library::tests::recordings_play_download_and_go_with_their_session ... ok
+test engine::conversation::tests::other_apps_play_quieter_while_a_recording_listens ... ok
+test engine::conversation::tests::a_tool_call_while_the_reply_is_answered_and_end_conversation ... ok
+test engine::library::tests::retention_prunes_loaded_history_before_reads_and_appends ... ok
+test engine::library::tests::retention_and_unreadable_history ... ok
+test engine::library::toolcard::tests::envelopes_pass_through_and_text_is_wrapped ... ok
+test engine::library::vocabulary::tests::cleanup_instructions_list_the_dictionary ... ok
+test engine::library::vocabulary::tests::dynamic_tags_fill_in ... ok
+test engine::conversation::tests::speaking_over_sayzen_stops_it_only_with_a_matching_headset ... ok
+test engine::library::tests::save_history_shows_what_history_does ... ok
+test engine::library::vocabulary::tests::sound_keys_match_the_mac ... ok
+test engine::library::tests::snippets_persist_and_refuse_duplicates ... ok
+test engine::library::tests::wispr_flow_imports_what_was_chosen ... ok
+test engine::locations::tests::answer_paths_are_validated_as_finder_reveal_does ... ok
+test engine::library::vocabulary::tests::snippets_expand_inside_sentences_and_mark_the_cleanup_input ... ok
+test engine::locations::tests::reveal_in_finder_answers_a_bool_for_the_island_and_main_window_only ... ok
+test engine::locations::tests::storage_usage_and_locations_have_the_macs_shapes ... ok
+test engine::conversation::tests::device_changes_reach_the_pages_and_an_unplugged_default_keeps_the_conversation ... ok
+test engine::library::tests::a_recording_is_heard_again_with_the_dictionary ... ok
+test engine::monitor::tests::it_never_runs_alongside_a_recording ... ok
+test engine::monitor::tests::the_meter_measures_whole_50_ms_windows_and_falls_to_zero ... ok
+test engine::process::tests::batch_arguments_arrive_as_written ... ok
+test engine::process::tests::children_get_only_the_allowlist_and_the_search_path ... ok
+test engine::monitor::tests::a_blocked_or_failing_microphone_is_reported ... ok
+test engine::providers::agent_catalog::tests::claude_aliases_name_the_current_model_and_keep_unknown_ones ... ok
+test engine::providers::agent_catalog::tests::codex_levels_come_from_the_selected_model_only ... ok
+test engine::providers::anthropic::tests::a_plain_prompt_is_not_marked_and_an_old_model_gets_no_effort ... ok
+test engine::providers::anthropic::tests::a_tool_round_keeps_thinking_and_returns_only_text ... ok
+test engine::process::tests::the_path_is_built_like_a_new_terminals ... ok
+test engine::providers::anthropic::tests::an_unfinished_or_failing_stream_is_an_error ... ok
+test engine::providers::anthropic::tests::a_tool_without_arguments_has_empty_input_and_mismatched_stops_are_refused ... ok
+test engine::providers::anthropic::tests::the_body_marks_the_last_tool_the_stable_system_and_the_newest_message ... ok
+test engine::providers::catalog::tests::anthropic_features_the_newest_of_each_family ... ok
+test engine::providers::catalog::tests::natural_order_compares_numbers_as_numbers ... ok
+test engine::providers::catalog::tests::openai_groups_families_and_leaves_out_non_chat_models ... ok
+test engine::providers::catalog::tests::openrouter_ranks_popular_models_or_falls_back_to_listed_picks ... ok
+test engine::providers::catalog::tests::openrouter_search_ranks_and_folds ... ok
+test engine::providers::chat_completions::tests::a_stream_without_a_finish_or_cut_by_length_fails ... ok
+test engine::providers::chat_completions::tests::bodies_match_the_mac ... ok
+test engine::library::vocabulary::tests::dictionary_words_are_written_as_spelled ... ok
+test engine::providers::chat_completions::tests::openrouter_reasoning_is_joined_and_replayed_but_never_shown ... ok
+test engine::providers::chat_completions::tests::pictures_become_data_urls_for_users_only ... ok
+test engine::process::tests::programs_resolve_by_name_with_extensions_and_never_relative ... ok
+test engine::providers::chat_completions::tests::text_and_a_split_tool_call_are_reassembled ... ok
+test engine::providers::client::tests::cancelling_stops_the_request ... ok
+test engine::providers::client::tests::an_anthropic_prompt_streams_text_and_usage_with_the_key_only_in_its_header ... ok
+test engine::providers::client::tests::dates_are_utc_days ... ok
+test engine::providers::client::tests::a_tool_round_runs_the_executor_and_replays_the_round ... ok
+test engine::providers::client::tests::openai_retries_without_an_effort_the_model_refuses ... ok
+test engine::providers::formatting::tests::a_cleanup_is_one_uncached_prompt_with_the_snippets_after_the_marker ... ok
+test engine::providers::client::tests::redirects_errors_and_wrong_content_are_refused ... ok
+test engine::providers::formatting::tests::the_dictionary_and_snippets_follow_the_base ... ok
+test engine::providers::messages::tests::tool_errors_are_read_like_the_mac ... ok
+test engine::providers::messages::tests::tool_rounds_become_tool_use_and_one_result_message ... ok
+test engine::providers::formatting::tests::layouts_follow_the_mac_word_for_word ... ok
+test engine::providers::messages::tests::unpaired_or_malformed_rounds_are_refused ... ok
+test engine::providers::preferences::tests::the_macs_key_names_round_trip_and_unknown_keys_stay ... ok
+test engine::providers::preferences::tests::tasks_use_their_own_model_only_when_the_roles_are_separate ... ok
+test engine::providers::reasoning::tests::a_refused_level_is_left_out_for_that_model_only ... ok
+test engine::providers::sse::tests::a_last_event_without_a_blank_line_still_arrives ... ok
+test engine::providers::reasoning::tests::only_claude_5_and_gpt_5_families_take_a_level ... ok
+test engine::providers::sse::tests::events_survive_any_split_crlf_and_comments ... ok
+test engine::providers::sse::tests::oversized_or_invalid_input_is_refused ... ok
+test engine::providers::catalog::tests::the_store_keeps_catalogs_across_launches ... ok
+test engine::providers::tests::a_refused_key_reads_like_the_mac ... ok
+test engine::providers::tests::a_typed_question_without_a_key_fails_with_the_macs_words ... ok
+test engine::providers::tests::a_typed_question_streams_its_answer_to_the_island ... ok
+test engine::providers::tests::catalogs_answer_from_the_cache_and_refresh_from_the_provider ... ok
+test engine::providers::tests::openrouter_search_loads_the_public_list_once_without_the_key ... ok
+test engine::providers::tests::provider_settings_have_the_macs_fields_and_no_keys ... ok
+test engine::recording::clipboard::tests::failed_publication_restores_previous_contents ... ok
+test engine::recording::jobs::tests::obsolete_jobs_are_skipped_and_queue_is_bounded ... ok
+test engine::providers::tests::keys_are_checked_saved_sealed_and_removed_without_ever_reaching_a_page ... ok
+test engine::providers::tests::provider_settings_are_validated_and_kept_in_the_frontend_state ... ok
+test engine::library::tests::corrections_are_learned_suggested_and_undone ... ok
+test engine::recording::tests::a_dictation_sends_the_macs_events_in_order ... ok
+test engine::recording::tests::a_final_spoken_enter_is_found_and_removed ... ok
+test engine::recording::tests::a_new_start_is_admitted_by_the_macs_rules ... ok
+test engine::recording::tests::a_pause_is_reported_once_as_it_begins ... ok
+test engine::library::vocabulary::tests::spelled_letters_become_capitals ... ok
+test engine::conversation::tests::what_hey_sayzen_hears_is_dropped_unless_it_is_the_name ... ok
+test engine::monitor::tests::it_listens_on_the_chosen_microphone_and_a_settings_change_stops_it ... ok
+test engine::recording::tests::a_stop_under_400_ms_is_a_short_press ... ok
+test engine::recording::tests::a_surface_is_anchored_once_per_turn ... ok
+test engine::recording::tests::a_commands_tool_call_runs_through_the_executor_and_is_kept ... ok
+test engine::recording::tests::cancelled_blocking_insertion_has_no_side_effects ... ok
+test engine::recording::tests::a_short_press_and_silence_are_not_transcribed ... ok
+test engine::recording::tests::commands_outcomes_have_their_own_names_and_payloads ... ok
+test engine::recording::tests::commands_without_a_key_never_open_the_microphone ... ok
+test engine::recording::tests::a_dictation_is_heard_typed_in_and_kept_in_history ... ok
+test engine::recording::tests::copied_picture_null_and_stale_command_contract ... ok
+test engine::recording::tests::cues_follow_the_capture_not_the_text ... ok
+test engine::recording::tests::completion_notice_followup_retains_task_and_needs_no_provider_key ... ok
+test engine::recording::tests::insertion_refuses_a_changed_window_or_field ... ok
+test engine::recording::tests::live_words_show_once_two_passes_agree ... ok
+test engine::recording::tests::only_a_processing_commands_turn_can_be_interrupted ... ok
+test engine::recording::tests::only_english_and_turkish_are_heard ... ok
+test engine::recording::tests::silence_is_not_speech_and_the_meter_follows_decibels ... ok
+test engine::conversation::tests::what_was_said_since_the_last_reply_is_one_turn ... ok
+test engine::recording::tests::the_detector_waits_for_the_speaker_to_stop ... ok
+test engine::recording::tests::the_overlay_snapshot_has_the_macs_fields ... ok
+test engine::recording::tests::the_pages_recording_commands_answer_in_the_macs_shapes ... ok
+test engine::recording::tests::the_surfaces_follow_the_web_interface ... ok
+test engine::recording::tests::the_ten_minute_limit_reports_only_when_reached ... ok
+test engine::recording::tests::watcher_refuses_other_fields_and_expired_reads ... ok
+test engine::recording::tests::whisper_models_are_listed_loaded_and_deleted_as_on_the_mac ... ok
+test engine::recording::tests::a_third_language_is_heard_again_as_english_or_turkish ... ok
+test engine::library::vocabulary::tests::markers_are_filled_kept_or_recovered ... ok
+test engine::recording::tests::words_without_timings_share_the_span_by_length ... ok
+test engine::settings::tests::first_launch_has_not_onboarded_and_saves_the_flag ... ok
+test engine::recording::tests::cancelling_a_follow_up_recording_brings_the_answer_back ... ok
+test engine::settings::tests::intents_validate_and_persist ... ok
+test engine::recording::tests::a_spoken_question_sees_the_screen_streams_and_follows_up ... ok
+test engine::settings::tests::reassigning_a_shortcut_clears_the_slot_it_came_from ... ok
+test engine::shortcuts::tests::a_conversation_takes_plain_escape_only ... ok
+test engine::shortcuts::tests::altgr_typing_cancels_without_swallow ... ok
+test engine::shortcuts::tests::capture_escape ... ok
+test engine::recording::tests::dictation_keeps_its_starting_field_through_transcription ... ok
+test engine::shortcuts::tests::chord_and_late_chord ... ok
+test engine::shortcuts::tests::double_tap_promotes_and_expiry_cancels ... ok
+test engine::shortcuts::tests::early_typing_does_not_seed_a_double_tap ... ok
+test engine::shortcuts::tests::capture_records_right_modifier_chord ... ok
+test engine::shortcuts::tests::enter_stops_and_escape_cancels ... ok
+test engine::shortcuts::tests::hold_and_repeat ... ok
+test engine::shortcuts::tests::injected_is_ignored ... ok
+test engine::recording::tests::a_spoken_enter_finishes_the_recording_by_itself ... ok
+test engine::shortcuts::tests::injected_release_cannot_end_capture ... ok
+test engine::shortcuts::tests::late_typing_keeps_hold ... ok
+test engine::shortcuts::tests::left_ctrl_is_not_right_ctrl_chord ... ok
+test engine::shortcuts::tests::timer_follows_pending_decisions ... ok
+test engine::tests::a_blocked_microphone_opens_windows_privacy_settings ... ok
+test engine::settings::tests::unknown_saved_keys_survive_a_save ... ok
+test engine::settings::tests::unreadable_state_is_never_overwritten ... ok
+test engine::tests::profile_splits_the_name_and_reports_onboarding ... ok
+test engine::tests::open_at_login_drives_and_follows_the_system ... ok
+test engine::tools::builtin::open_tests::programs_scripts_and_shortcuts_are_not_opened ... ok
+test engine::tools::builtin::tests::arithmetic_is_bounded_and_exact ... ok
+test engine::tools::builtin::tests::date_reports_name_each_zone_once ... ok
+test engine::tools::builtin::tests::page_links_are_resolved_before_the_approval ... ok
+test engine::tools::config::tests::invalid_entries_are_refused ... ok
+test engine::tests::settings_change_only_from_the_main_window ... ok
+test engine::tools::config::tests::names_and_slugs_match_the_mac ... ok
+test engine::tools::config::tests::options_change_only_to_offered_values ... ok
+test engine::tools::config::tests::servers_parse_with_relative_paths_made_absolute_and_save_back ... ok
+test engine::tests::unported_commands_fail_with_a_clear_code ... ok
+test engine::tools::tests::policies_decide_before_anything_runs ... ok
+test engine::tests::settings_changes_reach_every_page ... ok
+test engine::tools::tests::remote_servers_get_a_token_only_over_a_secure_address_and_refresh_once ... ok
+test engine::tests::try_it_makes_sure_of_the_shortcut_listener ... ok
+test engine::tools::tests::servers_are_configured_from_the_main_window_and_saved_like_the_mac ... ok
+test engine::recording::tests::speaking_while_an_approval_waits_declines_it_and_refines ... ok
+test engine::tools::tests::the_inventory_lists_what_windows_has ... ok
+test engine::tools::tests::the_stdio_framing_survives_limits_garbage_and_hangs ... ok
+test engine::tools::tests::edits_made_outside_sayzen_are_applied_and_a_broken_file_is_kept ... ok
+test engine::tools::web::tests::docs_are_listed_from_the_sitemap_and_ranked ... ok
+test engine::tools::web::tests::literals_local_names_and_credentials_are_refused ... ok
+test engine::tools::web::tests::names_that_resolve_privately_are_refused_before_any_request ... ok
+test engine::tools::web::tests::redirects_are_checked_like_the_first_request ... ok
+test engine::tools::tests::web_searches_stop_at_the_answers_limit ... ok
+test engine::updates::plist_tests::the_shared_feed_and_key_are_read_from_info_plist ... ok
+test engine::tools::web::tests::pages_become_text_and_search_results_are_parsed ... ok
+test engine::updates::tests::download_hosts_and_tls_are_restricted ... ok
+test engine::conversation::tests::the_quiet_timeout_ends_listening_but_not_mid_speech ... ok
+test engine::updates::tests::shared_feed_selects_windows_and_filters_notes ... ok
+test engine::tools::tests::work_nobody_watches_is_refused_instead_of_asking ... ok
+test engine::updates::tests::signatures_and_length_are_mandatory ... ok
+test win::audio::tests::meter_follows_the_macs_decibel_scale ... ok
+test win::speech::tests::every_mac_model_has_a_file ... ok
+test engine::updates::tests::sparkle_versions_and_unversioned_notes ... ok
+test engine::updates::tests::status_contract_and_install_surface ... ok
+test engine::tools::tests::tool_calls_wait_for_the_islands_answer ... ok
+test engine::recording::tests::with_no_text_box_the_words_go_to_the_clipboard_with_a_notice ... ok
+test engine::conversation::tests::recording_takes_the_microphone_from_wake_listening_immediately ... ok
+test engine::recording::tests::with_a_key_the_formatting_rule_sends_the_cleanup_to_the_provider ... ok
+test engine::tools::tests::an_unanswered_approval_expires_and_is_forgotten ... ok
+test engine::conversation::tests::system_microphone_changes_reopen_conversation_and_wake_listening ... ok
+test engine::conversation::tests::replies_are_read_aloud_only_when_asked_and_never_to_a_locked_pc ... ok
+test engine::monitor::tests::levels_go_to_the_main_window_at_20_hz_until_stopped ... ok
+test engine::updates::tests::release_script_windows_enclosure_round_trips ... ok
+test engine::providers::tests::an_unreachable_directory_is_a_retryable_network_error ... ok
+test engine::recording::tests::a_corrected_word_in_the_pasted_text_is_learned ... ok
+test engine::conversation::tests::a_request_and_its_retraction_arrive_together_from_the_microphone ... ok
+test engine::updates::tests::current_notice_clears_and_old_timers_preserve_new_status ... ok
+
+test result: ok. 314 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.22s

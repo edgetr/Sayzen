@@ -1,0 +1,25 @@
+audio: 8.00 s
+
+transcribe.exe : download 100%
+
+At D:\dev\tools\speech-perf\follow-accuracy.ps1:11 char:2
+
++  & "$r/gpu/transcribe.exe" "$r/follow-accuracy-$clip.wav" --model $mo ...
+
++  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: (download 100%:String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+model: small (D:/dev/tools/speech-perf/data\Models\ggml-small.bin) ready in 0.0 s
+
+backend: gpu: NVIDIA GeForce RTX 3060 Laptop GPU; loaded in 1.07 s
+
+warm-up: 0.11 s
+
+run 1: 0.12 s, language tr: ve yöneşi.
+
+run 2: 0.13 s, language tr: ve yöneşi.

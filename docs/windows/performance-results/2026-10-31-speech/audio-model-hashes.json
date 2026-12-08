@@ -1,0 +1,81 @@
+{
+  "Models/ggml-base.bin": {
+    "bytes": 147951465,
+    "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+  },
+  "Models/ggml-small.bin": {
+    "bytes": 487601967,
+    "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
+  },
+  "Models/ggml-large-v3-turbo-q5_0.bin": {
+    "bytes": 574041195,
+    "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
+  },
+  "en.wav": {
+    "seconds": 5.0,
+    "rate": 16000,
+    "channels": 1,
+    "bits": 16,
+    "sha256": "867edc775a38ec2448b11c3ab5887d82842b764f0da34ec9cd93b9e29ebb53f0"
+  },
+  "tr.wav": {
+    "seconds": 5.0,
+    "rate": 16000,
+    "channels": 1,
+    "bits": 16,
+    "sha256": "04e0e2394cd747d79cdf70866a84b5c84bc1a795df81b8d89e26ff9b846330a8"
+  },
+  "non-name.wav": {
+    "seconds": 6.845,
+    "rate": 16000,
+    "channels": 1,
+    "bits": 16,
+    "sha256": "bdb88e2cde55f638b19980909ade81ae8df84be617121f0fa8fd2a34ad0cd8b9"
+  },
+  "wake-baseline.wav": {
+    "seconds": 660.0,
+    "rate": 16000,
+    "channels": 1,
+    "bits": 16,
+    "sha256": "acbcd97883bfe003eb51695e8d501d52c9adf6a59ffaac477ca601e0743e7f41"
+  },
+  "DLL/ggml-base.dll": {
+    "sha256": "aadf3a84727f10c46e9354b92c58228a3c2313c82d148f247b84287e5bef1360"
+  },
+  "DLL/ggml-cpu-alderlake.dll": {
+    "sha256": "f91fa6c2395fac3a894bc51686403d7116139506d353a1db2dfbf5c540636b88"
+  },
+  "DLL/ggml-cpu-cannonlake.dll": {
+    "sha256": "51b75ec5029da76ca0c7afe0e2bf335922cff104ad7390b68f7f788cf854fcce"
+  },
+  "DLL/ggml-cpu-cascadelake.dll": {
+    "sha256": "031679c9f93d69012a63ff8830b6c8eb2bbe376bf066d42329725fd32af0a952"
+  },
+  "DLL/ggml-cpu-haswell.dll": {
+    "sha256": "6a6e96c22679eb47e851b7030d56c1d0a2d544861e896be8bfc78d75204316d0"
+  },
+  "DLL/ggml-cpu-icelake.dll": {
+    "sha256": "f5c0f206e5e30780f4901510570cdd2a0a5a009c9c97e39a4b2fa6b131839cf4"
+  },
+  "DLL/ggml-cpu-sandybridge.dll": {
+    "sha256": "c3536cd27bc63d5191cad2e85c69fe8867c098f06afcf2b6e0317042605beed9"
+  },
+  "DLL/ggml-cpu-skylakex.dll": {
+    "sha256": "6de11052388949826463db12ff0635d745e3997ddf2ad8696fee2f4c076a8015"
+  },
+  "DLL/ggml-cpu-sse42.dll": {
+    "sha256": "1b4fca30ced5552ccedef2b7c8ce0c5060f35ce3790e6365d94ce7178e7e44eb"
+  },
+  "DLL/ggml-cpu-x64.dll": {
+    "sha256": "a6285ddefa6576f74246b980abbee029d585df30e8ee9bbbe7ed1a437e21512f"
+  },
+  "DLL/ggml-vulkan.dll": {
+    "sha256": "b3d10111ec42f4a7359c6d4f982c8f90a511ec79114dd5e45cfd4ab0a52e55ec"
+  },
+  "DLL/ggml.dll": {
+    "sha256": "786030712f90b94f626ea9260c44076199f02857882ee3d65e4eb320f2e6c5cb"
+  },
+  "DLL/whisper.dll": {
+    "sha256": "4d2e33a9186bf7fc6052344d4b182b6eb2f133474ed4e9bb0194bbbe43dae447"
+  }
+}

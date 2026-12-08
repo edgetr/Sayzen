@@ -1,0 +1,492 @@
+[
+  {
+    "args": {
+      "name": "swapper"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 0,
+    "tid": 0,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "PerfettoTrace"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 43956,
+    "tid": 10352,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "tracing.CrUtilityMain"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 43956,
+    "tid": 42304,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "CrRendererMain"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 19692,
+    "tid": 34976,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "PerfettoTrace"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 19692,
+    "tid": 25128,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "PerfettoTrace"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 24536,
+    "tid": 29420,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "CrBrowserMain"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 24536,
+    "tid": 26784,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "PerfettoTrace"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 35624,
+    "tid": 10604,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "CrRendererMain"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 35624,
+    "tid": 15884,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "PerfettoTrace"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 17872,
+    "tid": 19160,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "CrRendererMain"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 17872,
+    "tid": 24524,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "CrRendererMain"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 19176,
+    "tid": 23768,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "PerfettoTrace"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 19176,
+    "tid": 42180,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Chrome_ChildIOThread"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 12264,
+    "tid": 44588,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "PerfettoTrace"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 12264,
+    "tid": 41680,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "PerfettoTrace"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 936,
+    "tid": 20320,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "PerfettoTrace"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 37624,
+    "tid": 22440,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Chrome_DevToolsHandlerThread"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 24536,
+    "tid": 10096,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Chrome_IOThread"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 24536,
+    "tid": 46028,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Chrome_ChildIOThread"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 35624,
+    "tid": 10476,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Compositor"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 35624,
+    "tid": 10852,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "VizCompositorThread"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 37624,
+    "tid": 38960,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "GpuVSyncThread"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 37624,
+    "tid": 37456,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Chrome_ChildIOThread"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 19692,
+    "tid": 18788,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Chrome_ChildIOThread"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 19176,
+    "tid": 8360,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Compositor"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 19176,
+    "tid": 8792,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Chrome_ChildIOThread"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 17872,
+    "tid": 37732,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "ThreadPoolServiceThread"
+    },
+    "cat": "__metadata",
+    "name": "thread_name",
+    "ph": "M",
+    "pid": 19692,
+    "tid": 44848,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Service: tracing.mojom.TracingService"
+    },
+    "cat": "__metadata",
+    "name": "process_name",
+    "ph": "M",
+    "pid": 43956,
+    "tid": 0,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Service: storage.mojom.StorageService"
+    },
+    "cat": "__metadata",
+    "name": "process_name",
+    "ph": "M",
+    "pid": 936,
+    "tid": 0,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Service: network.mojom.NetworkService"
+    },
+    "cat": "__metadata",
+    "name": "process_name",
+    "ph": "M",
+    "pid": 12264,
+    "tid": 0,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Renderer"
+    },
+    "cat": "__metadata",
+    "name": "process_name",
+    "ph": "M",
+    "pid": 17872,
+    "tid": 0,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Renderer"
+    },
+    "cat": "__metadata",
+    "name": "process_name",
+    "ph": "M",
+    "pid": 19176,
+    "tid": 0,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Renderer"
+    },
+    "cat": "__metadata",
+    "name": "process_name",
+    "ph": "M",
+    "pid": 19692,
+    "tid": 0,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Browser"
+    },
+    "cat": "__metadata",
+    "name": "process_name",
+    "ph": "M",
+    "pid": 24536,
+    "tid": 0,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "Renderer"
+    },
+    "cat": "__metadata",
+    "name": "process_name",
+    "ph": "M",
+    "pid": 35624,
+    "tid": 0,
+    "ts": 0
+  },
+  {
+    "args": {
+      "name": "GPU Process"
+    },
+    "cat": "__metadata",
+    "name": "process_name",
+    "ph": "M",
+    "pid": 37624,
+    "tid": 0,
+    "ts": 0
+  },
+  {
+    "args": {},
+    "cat": "disabled-by-default-devtools.timeline",
+    "name": "TracingStartedInBrowser",
+    "ph": "I",
+    "pid": 24536,
+    "s": "t",
+    "tid": 26784,
+    "ts": 883558004879,
+    "tts": 1234912
+  },
+  {
+    "args": {
+      "data": {
+        "callTime": 883558014861,
+        "navigationId": "5C481723B976C1147EBED8A2116BF05F",
+        "sampleTraceId": 4361756794824846,
+        "startTime": 1044342
+      }
+    },
+    "cat": "blink.user_timing",
+    "name": "sayzen-map:/app/toast.html",
+    "ph": "I",
+    "pid": 35624,
+    "s": "t",
+    "tid": 15884,
+    "ts": 883558014831,
+    "tts": 201482
+  },
+  {
+    "args": {
+      "data": {
+        "callTime": 883558020578,
+        "navigationId": "15BFBEA3FD64E36DBBC9AD2FB7EC1A71",
+        "sampleTraceId": 5054864949653899,
+        "startTime": 1044525.200000048
+      }
+    },
+    "cat": "blink.user_timing",
+    "name": "sayzen-map:/app/island.html",
+    "ph": "I",
+    "pid": 19692,
+    "s": "t",
+    "tid": 34976,
+    "ts": 883558020554,
+    "tts": 660051
+  },
+  {
+    "args": {
+      "data": {
+        "callTime": 883558027631,
+        "navigationId": "3DD939CB54DAECBDC3C8A98B594C5A66",
+        "sampleTraceId": 2002722746385301,
+        "startTime": 1044705.700000048
+      }
+    },
+    "cat": "blink.user_timing",
+    "name": "sayzen-map:/app/voice.html",
+    "ph": "I",
+    "pid": 19176,
+    "s": "t",
+    "tid": 23768,
+    "ts": 883558027606,
+    "tts": 247368
+  },
+  {
+    "args": {
+      "data": {
+        "callTime": 883558033652,
+        "navigationId": "C811C06CDF6C9F835765EFF4FFDE0986",
+        "sampleTraceId": 1629155198693676,
+        "startTime": 1044927.100000024
+      }
+    },
+    "cat": "blink.user_timing",
+    "name": "sayzen-map:/app/index.html",
+    "ph": "I",
+    "pid": 17872,
+    "s": "t",
+    "tid": 24524,
+    "ts": 883558033628,
+    "tts": 2257178
+  }
+]

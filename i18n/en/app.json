@@ -1,0 +1,111 @@
+{
+  "nav": {
+    "home": "Home",
+    "notes": "Notes",
+    "dictionary": "Dictionary",
+    "snippets": "Snippets",
+    "formatting": "Formatting",
+    "commands": "Commands",
+    "insights": "Insights",
+    "settings": "Settings",
+    "agents": "Agents",
+    "history": "History"
+  },
+  "state": {
+    "label": "Sayzen is",
+    "working": "Working",
+    "listening": "Listening",
+    "speaking": "Speaking",
+    "watching": "Standing by",
+    "resting": "Resting"
+  },
+  "palette": {
+    "search": "Search",
+    "label": "Search and go",
+    "placeholder": "Search screens, notes and history",
+    "empty": "Nothing matches “{query}”",
+    "failed": "Couldn’t do that",
+    "groups": {
+      "screens": "Go to",
+      "settings": "Settings",
+      "actions": "Do",
+      "notes": "Notes",
+      "history": "History",
+      "recent_notes": "Recent notes"
+    },
+    "actions": {
+      "new_note": "New note",
+      "add_word": "Add a word",
+      "add_snippet": "Add a snippet",
+      "add_rule": "Add a formatting rule",
+      "talk": "Talk to Sayzen",
+      "update": "Check for updates"
+    },
+    "keywords": {
+      "general": "startup login dock menu bar sounds clipboard mute",
+      "appearance": "theme light dark accent colour color pill",
+      "dictation": "microphone input language shortcuts keys hotkeys speech model parakeet whisper corrections",
+      "ai": "provider api key model anthropic openai openrouter cleanup reasoning",
+      "assistant": "conversation hey sayzen wake pulse schedules voice read aloud approve",
+      "meetings": "calls record recording transcript audio zoom meet teams",
+      "annotate": "screen draw pen recording",
+      "connections": "tools connectors mcp calendar reminders mail gmail drive notion linear web search",
+      "account": "sign in sharing shared notes email",
+      "agents": "claude code codex t3 permissions worktrees coding",
+      "privacy": "history recordings delete permissions accessibility screen recording storage data",
+      "about": "version updates licences licenses"
+    }
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "copy": "Copy",
+    "retry": "Try again",
+    "close": "Close",
+    "dismiss": "Dismiss"
+  },
+  "loading": "Loading",
+  "errors": {
+    "generic": "Something went wrong.",
+    "load": "This could not be loaded."
+  },
+  "storage": {
+    "failed": "That didn’t work",
+    "reveal": "Show in Finder",
+    "reveal_failed": "The file couldn’t be shown",
+    "restart": "Restart Sayzen",
+    "settings": {
+      "title": "Sayzen couldn’t read your saved settings",
+      "body": "Until this is fixed, changes to settings, the Dictionary, snippets and formatting aren’t saved. The file is kept as it was.",
+      "start_over": "Save again",
+      "confirm_title": "Save your settings again?",
+      "confirm_description": "Sayzen keeps what it could read, uses its defaults for the rest, and saves. The unreadable file stays beside the new one.",
+      "fixed": "Settings are saved again"
+    },
+    "history": {
+      "title": "Sayzen couldn’t open your History",
+      "body": "New dictations and answers aren’t kept in History until this is fixed. The file is kept as it was.",
+      "keychain": "Sayzen couldn’t get its key from the Keychain. Restart Sayzen and allow it to use its Keychain item.",
+      "start_over": "Start a new History",
+      "confirm_title": "Start a new History?",
+      "confirm_description": "History starts empty. The unreadable one stays beside it, untouched, and recordings stay where they are.",
+      "fixed": "A new History has started"
+    }
+  },
+  "update": {
+    "button": "Update",
+    "label": "Update to {version}",
+    "label_unknown": "Install the update",
+    "checking": "Checking",
+    "current": "Up to date",
+    "downloading": "Downloading {percent}%",
+    "downloading_unknown": "Downloading",
+    "restarting": "Restarting",
+    "failed_detail": "The update could not be verified or downloaded. Please try again later.",
+    "failed": "Update failed",
+    "retry": "Try again",
+    "notes_title": "What’s in {version}",
+    "notes_title_unknown": "What’s new"
+  }
+}

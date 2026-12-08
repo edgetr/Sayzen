@@ -1,0 +1,3 @@
+Start { slot: "command", persistent: false }
+Promote("persistent_command")
+Cancel

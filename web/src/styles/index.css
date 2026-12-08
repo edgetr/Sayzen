@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@import "./fonts.css";
+@import "./motion.css";
+@import "./accent.css";
+@import "./tokens.css";
+@import "./shimmer.css";
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font: 400 14px/1.5 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    cursor: default;
+  }
+  /* Text the person writes or may want to copy stays selectable. */
+  input, textarea, [data-selectable] { user-select: text; }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  ::selection { background: color-mix(in oklab, var(--sz-accent) 22%, transparent); }
+  button { cursor: default; }
+  a { color: var(--color-accent-ink); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+}
+
+@layer components {
+  /* An in-page panel: a solid raised surface with a hairline. Nothing behind it needs blurring, so nothing is. */
+  .sz-glass {
+    background: var(--sz-raised-base);
+    box-shadow: inset 0 0 0 1px var(--sz-line);
+  }
+  /* A panel floating over other content (menus, dialogs, popovers, the palette): a little of what is behind shows
+     through, frosted enough to read on, following the system's Liquid Glass setting. */
+  .sz-glass.shadow-pop {
+    --sz-raised: color-mix(in oklab, var(--sz-raised-base) max(92%, var(--sz-glass-panel)), transparent);
+    background: var(--sz-raised);
+    -webkit-backdrop-filter: blur(16px) saturate(var(--sz-glass-saturate));
+    backdrop-filter: blur(16px) saturate(var(--sz-glass-saturate));
+    box-shadow: inset 0 0 0 1px var(--sz-glass-line), var(--sz-shadow-pop);
+  }
+  /* Reduce Transparency: nothing is blurred, nothing shows through. */
+  [data-transparency="reduced"] .sz-glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Small text that says what something is: a field's label, a count, a time, an app's name. */
+  .sz-label { font: 450 12px/1.4 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--color-faint); }
+  /* A section's title: a quiet sentence-case heading. */
+  .sz-title { font: 500 13px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--color-ink-2); }
+  /* A status in a word or two (Connected, Done, Failed, Paused), coloured by what it says. */
+  .sz-status { font: 500 12px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; color: var(--color-muted); }
+  /* Engravings are retired. A screen that still names one draws nothing rather than a filled square. */
+  .sz-engraving { display: none; }
+}
+
+/* Panels that float over other content are fully solid under Reduce Transparency. Outside the layers, so it wins. */
+[data-transparency="reduced"] .sz-glass.shadow-pop { background: var(--sz-raised-base); }
+
+/* The main window's sidebar: a full-height column along the window's left edge, its only line the edge it shares with
+   the page. In the app on macOS 26 and later it is the system's own Liquid Glass, placed behind the page (WindowGlass
+   in VoiceGlass.swift): the page leaves the sidebar see-through, lays a light wash of its surface colour over the
+   glass for its text, and paints paper everywhere else. Elsewhere (the browser, older macOS) it is a solid surface. */
+.sz-sidebar {
+  background: var(--sz-surface);
+  box-shadow: inset -1px 0 0 var(--sz-line);
+}
+[data-glass="native"] .sz-sidebar {
+  --wash: var(--sz-glass-wash);
+  /* The desktop is not our paper: use full-strength ink on native glass. */
+  --sz-ink-2: var(--sz-ink);
+  --sz-faint: var(--sz-ink);
+  --sz-muted: var(--sz-ink);
+  /* The current screen's row stays clearly marked over whatever the desktop shows. */
+  --sz-tint: color-mix(in oklab, var(--sz-ink) 8%, transparent);
+  --sz-tint-strong: color-mix(in oklab, var(--sz-ink) 13%, transparent);
+  background: color-mix(in oklab, var(--sz-surface) var(--wash), transparent);
+}
+/* Dark ink needs a lighter base than light ink does: clear light glass over a dark desktop turns grey. */
+[data-theme="light"][data-glass="native"] .sz-sidebar { --wash: calc(50% + var(--sz-glass-wash) / 2); }
+/* Light ink needs enough body over a bright desktop; the wash still follows the system's glass setting. */
+[data-theme="dark"][data-glass="native"] .sz-sidebar { --wash: calc(60% + var(--sz-glass-wash) / 2); }
+.sz-window-paper { display: none; }
+
+/* The strip the page scrolls under at the top of the main window, and the veil behind a dialog. Under Reduce
+   Transparency nothing is blurred and the strip is plain paper. */
+.sz-topbar { background: color-mix(in oklab, var(--sz-page) 82%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.sz-scrim { background: rgb(0 0 0 / 22%); }
+[data-theme="dark"] .sz-scrim { background: rgb(0 0 0 / 45%); }
+[data-transparency="reduced"] .sz-topbar { background: var(--sz-page); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* index.html paints the paper on <html> before the styles arrive; where native glass sits behind the sidebar, the
+   page must stay see-through. */
+[data-glass="native"]:has(.sz-sidebar), [data-glass="native"]:has(.sz-sidebar) body { background: transparent; }
+[data-glass="native"] .sz-window-paper { display: block; box-shadow: 0 0 0 100vmax var(--sz-page); }
+
+@keyframes sz-rise { from { opacity: 0; transform: translateY(4px); } }
+@keyframes sz-fade { from { opacity: 0; } }
+@keyframes sz-spin { to { transform: rotate(360deg); } }
+/* A tab's content arriving from the side of the tab that was picked. */
+@keyframes sz-from-right { from { opacity: 0; transform: translateX(8px); } }
+@keyframes sz-from-left { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes sz-pop { from { opacity: 0; transform: translateY(4px) scale(0.98); } }
+/* A page or tab arriving: a short fade and rise, opacity and transform only, so it stays on the compositor.
+   --sz-enter-from and --sz-enter-time vary it. */
+.sz-enter { animation: sz-enter var(--sz-enter-time, 160ms) var(--ease-out-soft); }
+@keyframes sz-enter { from { opacity: 0; transform: var(--sz-enter-from, translateY(4px)); } }
+
+/* Reduce Motion: every animation jumps to its end, once. A looping one (the spinner, the indeterminate bar) would
+   otherwise restart every millisecond and strobe; played once it rests as a still ring or bar. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}

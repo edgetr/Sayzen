@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<!--
+  Sayzen motion · 7 · Insights bars on first view
+  Insights' daily columns (screens/insights/DailyChart.tsx) and its two bar lists (BarList.tsx) grow once when the
+  screen is first shown. Switching Words / Sessions keeps today's behaviour in every variant: the capsule slides and
+  the chart fades in (sz-fade 240 ms on the keyed chart), with no growing.
+
+  Building it in: easy for all three. A `grow` flag that is true only on the first render of the screen (a ref set
+  after mount, or a module-level "seen" so it plays once per app launch, like History's lastFirstPage); with it, each
+  <path> gets a CSS animation and without it none, so a tab switch or a "history-updated" refresh never replays it.
+  The columns need transform-box: fill-box and transform-origin: bottom (WebKit supports both on SVG).
+  A · Staggered: animation-delay: index × 16 ms on each column, the bar lists start 200 ms later, 60 ms apart.
+  B · Together: one shared 560 ms animation.
+  C · Sweep: a single clip-path: inset(0 100% 0 0) → inset(0) on the chart's column group and on each bar; no per-bar work.
+
+  Self-contained prototype. The shared kit (tokens copied from web/src/styles, the timeline, controls) is inlined below
+  the page's own part. Controls: Play, Pause, Slow 0.25×, Replay, Reduced, Light/Dark, a scrubber; space pauses.
+  URL: ?theme=light|dark, ?t=seconds (freeze a frame), ?reduced=1, ?rate=0.25.
+-->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayzen motion · 7 · Insights bars on first view</title>
+<style>
+@font-face { font-family: "Sofia Sans Extra Condensed"; font-weight: 100 900; font-display: block;
+  src: url("../../../node_modules/@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Sofia Sans Extra Condensed"; font-weight: 100 900; font-display: block; unicode-range: U+0100-024F, U+1E00-1EFF;
+  src: url("../../../node_modules/@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-ext-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Geist"; font-weight: 100 900; font-display: block;
+  src: url("../../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Geist"; font-weight: 100 900; font-display: block; unicode-range: U+0100-024F, U+1E00-1EFF;
+  src: url("../../../node_modules/@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; font-display: block;
+  src: url("../../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2") format("woff2-variations"); }
+
+/* Tokens copied from web/src/styles/accent.css and tokens.css (Iris, clear Liquid Glass). */
+:root {
+  --sz-accent: #8b80f9; --sz-on-accent: #ffffff; --sz-grain: 0.5;
+  --sz-glass-fill: 42%; --sz-glass-panel: 80%; --sz-glass-blur: 12px; --sz-glass-saturate: 1.9; --sz-glass-rim: 1;
+  --sz-paper: color-mix(in oklab, var(--sz-accent) 6%, #fbfaf8);
+  --sz-ink: color-mix(in oklab, var(--sz-accent) 62%, #15122a);
+  --sz-ink-2: color-mix(in oklab, var(--sz-ink) 68%, transparent);
+  --sz-glass: color-mix(in oklab, var(--sz-paper) var(--sz-glass-fill), transparent);
+  --sz-glass-edge: rgb(255 255 255 / calc(75% * var(--sz-glass-rim)));
+  --sz-glass-line: rgb(255 255 255 / calc(12% * var(--sz-glass-rim)));
+  --sz-glass-filter: blur(var(--sz-glass-blur)) saturate(var(--sz-glass-saturate));
+  --sz-feature: var(--sz-accent); --sz-feature-ink: var(--sz-on-accent);
+  --sz-page: var(--sz-paper);
+  --sz-surface: color-mix(in oklab, var(--sz-paper) 70%, #ffffff);
+  --sz-raised-base: color-mix(in oklab, var(--sz-paper) 35%, #ffffff);
+  --sz-raised: var(--sz-raised-base);
+  --sz-muted: color-mix(in oklab, var(--sz-ink) 62%, var(--sz-paper));
+  --sz-faint: color-mix(in oklab, var(--sz-ink) 40%, var(--sz-paper));
+  --sz-line: color-mix(in oklab, var(--sz-ink) 10%, transparent);
+  --sz-line-strong: color-mix(in oklab, var(--sz-ink) 18%, transparent);
+  --sz-accent-ink: color-mix(in oklab, var(--sz-accent) 75%, var(--sz-ink));
+  --sz-tint: color-mix(in oklab, var(--sz-accent) 9%, var(--sz-paper));
+  --sz-tint-strong: color-mix(in oklab, var(--sz-accent) 16%, var(--sz-paper));
+  --sz-kbd: color-mix(in oklab, var(--sz-ink) 7%, var(--sz-paper));
+  --sz-danger: #c2304b; --sz-danger-tint: color-mix(in oklab, #c2304b 10%, var(--sz-paper));
+  --sz-success: #2b7a52; --sz-success-tint: color-mix(in oklab, #2b7a52 10%, var(--sz-paper));
+  --sz-shadow-pop: 0 2px 6px rgb(20 10 40 / 6%), 0 18px 44px -12px rgb(20 10 40 / 22%);
+  --sz-shadow-card: inset 0 1px 0 var(--sz-glass-edge), 0 10px 30px -22px rgb(20 10 40 / 40%);
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.06);
+  --display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --text: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+  /* The prototype page around the mock windows. */
+  --desk: color-mix(in oklab, var(--sz-ink) 7%, var(--sz-paper));
+  /* Shimmer: the band is a lighter mix of the text's own colour. */
+  --shine: var(--sz-paper);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --sz-paper: color-mix(in oklab, var(--sz-accent) 9%, #0e0d11);
+  --sz-ink: color-mix(in oklab, var(--sz-accent) 58%, #f3f1f8);
+  --sz-glass: color-mix(in oklab, var(--sz-paper) calc(var(--sz-glass-fill) + 10%), transparent);
+  --sz-glass-edge: rgb(255 255 255 / calc(12% * var(--sz-glass-rim)));
+  --sz-glass-line: rgb(255 255 255 / calc(7% * var(--sz-glass-rim)));
+  --sz-feature: color-mix(in oklab, var(--sz-accent) 20%, var(--sz-paper));
+  --sz-feature-ink: color-mix(in oklab, var(--sz-accent) 50%, #ffffff);
+  --sz-grain: 0.32;
+  --sz-surface: color-mix(in oklab, var(--sz-paper) 82%, #ffffff);
+  --sz-raised-base: color-mix(in oklab, var(--sz-paper) 88%, #ffffff);
+  --sz-danger: #ff8fa3; --sz-danger-tint: color-mix(in oklab, #ff8fa3 14%, var(--sz-paper));
+  --sz-success: #8fe3b4; --sz-success-tint: color-mix(in oklab, #8fe3b4 12%, var(--sz-paper));
+  --sz-shadow-pop: 0 2px 6px rgb(0 0 0 / 30%), 0 18px 44px -12px rgb(0 0 0 / 60%);
+  --sz-shadow-card: inset 0 1px 0 var(--sz-glass-edge), 0 10px 30px -22px rgb(0 0 0 / 70%);
+  --desk: color-mix(in oklab, var(--sz-paper) 55%, #000000);
+  --shine: #ffffff;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; background: var(--desk); color: var(--sz-ink); font: 400 14.5px/1.5 var(--text); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: default; }
+
+/* ---------- Prototype chrome ---------- */
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 40px; flex-wrap: wrap; padding: 26px 32px 22px; }
+.top .back { font: 500 11px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--sz-faint); text-decoration: none; }
+.top .back:hover { color: var(--sz-ink); }
+.top h1 { margin: 10px 0 0; font: 300 54px/0.86 var(--display); text-transform: uppercase; letter-spacing: -.01em; }
+.top p { margin: 10px 0 0; max-width: 72ch; color: var(--sz-muted); font-size: 14px; }
+.ctl-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.ctl { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in oklab, var(--sz-raised-base) 70%, transparent); box-shadow: inset 0 1px 0 var(--sz-glass-edge), inset 0 0 0 1px var(--sz-line); }
+.ctl button { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--sz-ink-2); font: 500 10.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.ctl button:hover { color: var(--sz-ink); background: var(--sz-line); }
+.ctl button[aria-pressed="true"] { background: var(--sz-accent); color: var(--sz-on-accent); }
+.ctl .sep { width: 1px; height: 16px; margin: 0 3px; background: var(--sz-line-strong); }
+.scrub { display: flex; align-items: center; gap: 12px; width: 100%; }
+.scrub input { flex: 1; min-width: 200px; accent-color: var(--sz-accent); }
+.scrub .phase { min-width: 190px; text-align: right; font: 500 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--sz-faint); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, var(--win-w)); justify-content: center; gap: 28px 24px; padding: 4px 32px 40px; }
+.card-head { display: flex; align-items: flex-start; gap: 12px; margin: 0 4px 12px; min-height: 58px; }
+.card-head > div { padding-top: 2px; }
+.card-head b { font: 300 40px/0.8 var(--display); color: var(--sz-accent-ink); }
+.card-head strong { display: block; font: 650 12px/1.25 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
+.card-head span { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--sz-muted); }
+/* The mock window: paper, a hairline edge, and the app's own page inside. */
+.win { position: relative; overflow: hidden; width: var(--win-w); height: var(--win-h); border-radius: 16px; background: var(--sz-page); box-shadow: 0 0 0 1px var(--sz-line-strong), 0 30px 60px -40px rgb(0 0 0 / 55%); isolation: isolate; }
+.win > .app { position: absolute; inset: 0; }
+.cursor { position: absolute; left: 0; top: 0; z-index: 100; width: 20px; height: 22px; pointer-events: none; transform-origin: 4px 3px; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 35%)); }
+.cursor path { fill: #111; stroke: #fff; stroke-width: 1.3; stroke-linejoin: round; }
+
+/* ---------- The app's look (web/src/ui, index.css) ---------- */
+.label { font: 500 11px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--sz-faint); }
+.title { font: 650 12px/1.25 var(--mono); letter-spacing: .13em; text-transform: uppercase; color: var(--sz-ink); }
+.display { font-family: var(--display); font-weight: 300; line-height: .86; letter-spacing: -.01em; text-transform: uppercase; color: var(--sz-ink); }
+.muted { color: var(--sz-muted); } .faint { color: var(--sz-faint); } .ink2 { color: var(--sz-ink-2); } .accent-ink { color: var(--sz-accent-ink); }
+.glass { --sz-raised: color-mix(in oklab, var(--sz-raised-base) var(--sz-glass-panel), transparent); background: var(--sz-glass);
+  -webkit-backdrop-filter: var(--sz-glass-filter); backdrop-filter: var(--sz-glass-filter); box-shadow: inset 0 1px 0 var(--sz-glass-edge), inset 0 0 0 1px var(--sz-glass-line); }
+.glass.pop { --sz-raised: color-mix(in oklab, var(--sz-raised-base) max(92%, var(--sz-glass-panel)), transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(var(--sz-glass-saturate)); backdrop-filter: blur(24px) saturate(var(--sz-glass-saturate)); box-shadow: var(--sz-shadow-pop); }
+.r70 { background-color: color-mix(in oklab, var(--sz-raised) 70%, transparent); }
+.r80 { background-color: color-mix(in oklab, var(--sz-raised) 80%, transparent); }
+.r90 { background-color: color-mix(in oklab, var(--sz-raised) 90%, transparent); }
+.shadow-card { box-shadow: var(--sz-shadow-card); }
+.grain { position: relative; isolation: isolate; }
+.grain::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: url("../../../src/assets/grain.png") 0 0 / 128px 128px; mix-blend-mode: soft-light; opacity: var(--sz-grain); }
+svg.i { display: block; flex: none; fill: currentColor; }
+
+.btn { display: inline-flex; flex: none; align-items: center; justify-content: center; border: 0; background: transparent; font-weight: 500; white-space: nowrap; }
+.btn.sm { height: 32px; gap: 6px; border-radius: 999px; padding: 0 14px; font-size: 13px; }
+.btn.md { height: 40px; gap: 8px; border-radius: 999px; padding: 0 20px; font-size: 14px; }
+.btn.primary { background: var(--sz-accent); color: var(--sz-on-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%); }
+.btn.secondary { color: var(--sz-ink); box-shadow: inset 0 1px 0 var(--sz-glass-edge), inset 0 0 0 1px var(--sz-line-strong), 0 1px 2px rgb(20 10 40 / 7%); }
+.btn.ghost { color: var(--sz-ink-2); box-shadow: inset 0 0 0 1px var(--sz-line-strong); }
+.btn.danger { color: var(--sz-danger); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sz-danger) 38%, transparent); }
+.btn.destructive { background: var(--sz-danger); color: var(--sz-page); box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%); }
+.ibtn { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent; color: var(--sz-muted); }
+.ibtn.lg { width: 40px; height: 40px; }
+
+/* Lists (library-shared ListHeader, ColumnHeader, ListRow). */
+.lh { display: flex; min-height: 34px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--sz-line); padding-bottom: 10px; }
+.row { position: relative; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--sz-line); padding: 14px 0; }
+.fold { overflow: hidden; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 2px 0 24px; }
+.page-head h1 { margin: 0; font-size: 50px; }
+.page-head .label { margin-bottom: 10px; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 500 11px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--sz-faint); }
+
+/* Shimmer (from the AI Elements idea, written for Sayzen): a soft band of a lighter mix of the text's own colour
+   moves through the letters with background-clip: text. --c is the text's colour. .shimmer loops; .reveal is a
+   single sweep that writes the text in. Both rest on plain text (background-position 0% = no band). */
+.shimmer, .reveal { --c: var(--sz-ink); --hl: color-mix(in oklab, var(--c) 30%, var(--shine)); display: inline-block; color: transparent;
+  -webkit-background-clip: text; background-clip: text; background-repeat: no-repeat; background-size: 250% 100%; background-position: 0% 0; }
+.shimmer { background-image: linear-gradient(100deg, var(--c) 43%, var(--hl) 50%, var(--c) 57%); }
+.reveal { background-image: linear-gradient(100deg, var(--c) 42%, var(--hl) 48%, transparent 56%); }
+
+/* ---------- This page ---------- */
+.pg { position: absolute; inset: 0; padding: 30px 26px; }
+.chartcard { padding: 20px 22px 14px; border-radius: 24px; }
+.ch { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.ch .total { margin-top: 8px; font-size: 34px; white-space: nowrap; }
+.tabs { position: relative; display: inline-flex; padding: 4px; border-radius: 999px; flex: none; }
+.tabs .ind { position: absolute; left: 0; top: 4px; height: 32px; border-radius: 999px; background: var(--sz-raised); box-shadow: var(--sz-shadow-card); }
+.tabs button { position: relative; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; font-size: 13.5px; font-weight: 500; color: var(--sz-muted); }
+.charts { position: relative; height: 170px; }
+.charts svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.charts .col { fill: var(--sz-accent); transform-box: fill-box; transform-origin: 50% 100%; }
+.charts .tick { font: 400 10.5px var(--mono); fill: var(--sz-faint); }
+.lists { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 30px; }
+.lists header { border-bottom: 1px solid var(--sz-line); padding-bottom: 12px; }
+.bl li { list-style: none; border-bottom: 1px solid var(--sz-line); padding: 10px 0; }
+.bl ul { margin: 0; padding: 0; }
+.bl .nm { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.bl .nm span { font-size: 13.5px; color: var(--sz-ink-2); }
+.bl .nm b { font: 300 24px/.9 var(--display); }
+.bl .bar { height: 6px; margin-top: 8px; }
+.bl .bar i { display: block; height: 100%; border-radius: 0 3px 3px 0; background: var(--sz-accent); transform-origin: 0 50%; }
+</style>
+</head>
+<body>
+<template id="mock">
+<div class="pg">
+  <div class="page-head"><div><div class="label">All time</div><h1 class="display">Insights</h1></div></div>
+  <section class="chartcard glass r70 shadow-card">
+    <div class="ch">
+      <div><h2 class="title" style="margin:0">Last 30 days</h2><div class="display total">12,480 words</div></div>
+      <div class="tabs glass"><span class="ind"></span><button class="tw">Words</button><button class="ts">Sessions</button></div>
+    </div>
+    <div class="charts"></div>
+  </section>
+  <div class="lists">
+    <section class="bl"><header><h2 class="title" style="margin:0">Sessions</h2></header><ul class="l1"></ul></section>
+    <section class="bl"><header><h2 class="title" style="margin:0">Top apps</h2></header><ul class="l2"></ul></section>
+  </div>
+</div>
+</template>
+<script>
+"use strict";
+/* ---------- Shared prototype kit (the same in every page) ----------
+   Every moment is a scrubbable timeline: each animation is a paused Web Animation (el.animate, the same call the app
+   would make) or a small per-frame function of t, so Play, Pause, Slow, Replay, the scrubber and ?t= all show the
+   exact same frame. URL switches: ?theme=light|dark, ?t=seconds (freeze), ?reduced=1, ?rate=0.25. */
+const Q = new URLSearchParams(location.search);
+const root = document.documentElement;
+root.dataset.theme = Q.get("theme") || "dark";
+const reduceQuery = matchMedia("(prefers-reduced-motion: reduce)");
+let reduced = Q.has("reduced") ? Q.get("reduced") !== "0" : reduceQuery.matches;
+
+/* Easing. Strings for Web Animations, functions for per-frame code. */
+function bezier(x1, y1, x2, y2) {
+  const ax = 1 - 3 * x2 + 3 * x1, bx = 3 * x2 - 6 * x1, cx = 3 * x1;
+  const ay = 1 - 3 * y2 + 3 * y1, by = 3 * y2 - 6 * y1, cy = 3 * y1;
+  const X = t => ((ax * t + bx) * t + cx) * t, Y = t => ((ay * t + by) * t + cy) * t;
+  return x => {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    let lo = 0, hi = 1, t = x;
+    for (let i = 0; i < 24; i++) { t = (lo + hi) / 2; if (X(t) < x) lo = t; else hi = t; }
+    return Y(t);
+  };
+}
+const EASE = {
+  soft: "cubic-bezier(0.2, 0.7, 0.2, 1)",      // --ease-out-soft
+  spring: "cubic-bezier(0.2, 0.9, 0.25, 1.06)", // --ease-spring
+  std: "cubic-bezier(0.4, 0, 0.2, 1)",
+  in: "cubic-bezier(0.4, 0, 1, 1)",
+  out: "cubic-bezier(0, 0, 0.2, 1)",
+  inOut: "cubic-bezier(0.65, 0, 0.35, 1)",
+  lin: "linear",
+};
+const F = { soft: bezier(0.2, 0.7, 0.2, 1), spring: bezier(0.2, 0.9, 0.25, 1.06), std: bezier(0.4, 0, 0.2, 1), in: bezier(0.4, 0, 1, 1), out: bezier(0, 0, 0.2, 1), inOut: bezier(0.65, 0, 0.35, 1), lin: x => x };
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const mix = (a, b, k) => a + (b - a) * k;
+/** Progress through [a, a + d] ms, eased. */
+const prog = (t, a, d, e = F.lin) => e(clamp((t - a) / Math.max(1, d)));
+
+/** A damped spring from 0 to 1 as a CSS linear() easing (one line in the app) plus its duration and a JS function. */
+function spring({ stiffness = 380, damping = 30, mass = 1 } = {}) {
+  const dt = 1 / 600; let x = 0, v = 0, time = 0; const pts = [0];
+  while (time < 2) {
+    const a = (-stiffness * (x - 1) - damping * v) / mass; v += a * dt; x += v * dt; time += dt; pts.push(x);
+    if (Math.abs(x - 1) < 0.0015 && Math.abs(v) < 0.02) break;
+  }
+  pts[pts.length - 1] = 1;
+  const n = 40, samples = Array.from({ length: n + 1 }, (_, i) => pts[Math.round((i / n) * (pts.length - 1))]);
+  const f = p => { const k = clamp(p) * (pts.length - 1), i = Math.floor(k); return i >= pts.length - 1 ? 1 : mix(pts[i], pts[i + 1], k - i); };
+  return { easing: `linear(${samples.map(s => +s.toFixed(4)).join(", ")})`, duration: Math.round(time * 1000), f };
+}
+
+/* ---------- Timeline ---------- */
+const STRIP = ["transform", "translate", "scale", "rotate", "filter", "backgroundPosition", "clipPath"];
+const LAYOUT = ["height", "width", "top", "left", "right", "bottom", "marginTop", "marginBottom", "maxHeight", "borderRadius"];
+class Timeline {
+  constructor() { this.anims = []; this.fns = []; }
+  /** One Web Animation, starting `at` ms into the loop. fill "both" holds the first frame before it starts: give the
+   *  first animation of a property "both" and later ones on the same element "forwards", created in time order.
+   *  Reduced motion: movement, blur and shimmer are dropped, size changes jump, fades stay (at most 160 ms). */
+  add(el, keyframes, { at = 0, dur = 240, ease = EASE.soft, fill = "both", iterations = 1, keep = false } = {}) {
+    if (!el) return null;
+    if (reduced && !keep) {
+      if (iterations !== 1) return null;
+      keyframes = keyframes.map(k => Object.fromEntries(Object.entries(k).filter(([p]) => !STRIP.includes(p))));
+      const props = new Set(keyframes.flatMap(k => Object.keys(k)).filter(p => p !== "offset" && p !== "easing"));
+      if (!props.size) return null;
+      dur = [...props].some(p => LAYOUT.includes(p)) ? 1 : Math.min(dur, 160);
+      ease = EASE.lin;
+    }
+    const a = el.animate(keyframes, { duration: dur, delay: at, easing: ease, fill, iterations });
+    a.pause(); a.currentTime = 0; this.anims.push(a); return a;
+  }
+  /** Code run on every frame with the loop time in ms. */
+  fn(f) { this.fns.push(f); }
+  seek(t) { for (const a of this.anims) a.currentTime = t; for (const f of this.fns) f(t); }
+  clear() { for (const a of this.anims) a.cancel(); this.anims = []; this.fns = []; }
+}
+
+/* ---------- Pieces ---------- */
+const ICONS = {
+  download: "M13 10H18L12 16L6 10H11V3H13V10ZM4 19H20V12H22V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V12H4V19Z",
+  downArrow: "M13 10H18L12 16L6 10H11V3H13V10Z",
+  downTray: "M4 19H20V12H22V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V12H4V19Z",
+  back: "M7.82843 10.9999H20V12.9999H7.82843L13.1924 18.3638L11.7782 19.778L4 11.9999L11.7782 4.22168L13.1924 5.63589L7.82843 10.9999Z",
+  more: "M12 3C10.9 3 10 3.9 10 5C10 6.1 10.9 7 12 7C13.1 7 14 6.1 14 5C14 3.9 13.1 3 12 3ZM12 17C10.9 17 10 17.9 10 19C10 20.1 10.9 21 12 21C13.1 21 14 20.1 14 19C14 17.9 13.1 17 12 17ZM12 10C10.9 10 10 10.9 10 12C10 13.1 10.9 14 12 14C13.1 14 14 13.1 14 12C14 10.9 13.1 10 12 10Z",
+  bin: "M17 6H22V8H20V21C20 21.5523 19.5523 22 19 22H5C4.44772 22 4 21.5523 4 21V8H2V6H7V3C7 2.44772 7.44772 2 8 2H16C16.5523 2 17 2.44772 17 3V6ZM18 8H6V20H18V8ZM9 11H11V17H9V11ZM13 11H15V17H13V11ZM9 4V6H15V4H9Z",
+  arrow: "M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z",
+  copy: "M6.9998 6V3C6.9998 2.44772 7.44752 2 7.9998 2H19.9998C20.5521 2 20.9998 2.44772 20.9998 3V17C20.9998 17.5523 20.5521 18 19.9998 18H16.9998V20.9991C16.9998 21.5519 16.5499 22 15.993 22H4.00666C3.45059 22 3 21.5554 3 20.9991L3.0026 7.00087C3.0027 6.44811 3.45264 6 4.00942 6H6.9998ZM5.00242 8L5.00019 20H14.9998V8H5.00242ZM8.9998 6H16.9998V16H18.9998V4H8.9998V6Z",
+  stop: "M7 7V17H17V7H7ZM6 5H18C18.5523 5 19 5.44772 19 6V18C19 18.5523 18.5523 19 18 19H6C5.44772 19 5 18.5523 5 18V6C5 5.44772 5.44772 5 6 5Z",
+  pencil: "M15.7279 9.57627L14.3137 8.16206L5 17.4758V18.89H6.41421L15.7279 9.57627ZM17.1421 8.16206L18.5563 6.74785L17.1421 5.33363L15.7279 6.74785L17.1421 8.16206ZM7.24264 20.89H3V16.6473L16.435 3.21231C16.8256 2.82179 17.4587 2.82179 17.8492 3.21231L20.6777 6.04074C21.0682 6.43126 21.0682 7.06443 20.6777 7.45495L7.24264 20.89Z",
+  add: "M11 11V5H13V11H19V13H13V19H11V13H5V11H11Z",
+  close: "M11.9997 10.5865L16.9495 5.63672L18.3637 7.05093L13.4139 12.0007L18.3637 16.9504L16.9495 18.3646L11.9997 13.4149L7.04996 18.3646L5.63574 16.9504L10.5855 12.0007L5.63574 7.05093L7.04996 5.63672L11.9997 10.5865Z",
+  search: "M18.031 16.6168L22.3137 20.8995L20.8995 22.3137L16.6168 18.031C15.0769 19.263 13.124 20 11 20C6.032 20 2 15.968 2 11C2 6.032 6.032 2 11 2C15.968 2 20 6.032 20 11C20 13.124 19.263 15.0769 18.031 16.6168ZM16.0247 15.8748C17.2475 14.6146 18 12.8956 18 11C18 7.1325 14.8675 4 11 4C7.1325 4 4 7.1325 4 11C4 14.8675 7.1325 18 11 18C12.8956 18 14.6146 17.2475 15.8748 16.0247L16.0247 15.8748Z",
+  play: "M19.376 12.4161L8.77735 19.4818C8.54759 19.635 8.23715 19.5729 8.08397 19.3432C8.02922 19.261 8 19.1645 8 19.0658V4.93433C8 4.65818 8.22386 4.43433 8.5 4.43433C8.59871 4.43433 8.69522 4.46355 8.77735 4.5183L19.376 11.584C19.6057 11.7372 19.6678 12.0477 19.5146 12.2774C19.478 12.3323 19.4309 12.3795 19.376 12.4161Z",
+  save: "M18 21V13H6V21H4C3.44772 21 3 20.5523 3 20V4C3 3.44772 3.44772 3 4 3H17L21 7V20C21 20.5523 20.5523 21 20 21H18ZM16 21H8V15H16V21Z",
+  refresh: "M5.46257 4.43262C7.21556 2.91688 9.5007 2 12 2C17.5228 2 22 6.47715 22 12C22 14.1361 21.3302 16.1158 20.1892 17.7406L17 12H20C20 7.58172 16.4183 4 12 4C9.84982 4 7.89777 4.84827 6.46023 6.22842L5.46257 4.43262ZM18.5374 19.5674C16.7844 21.0831 14.4993 22 12 22C6.47715 22 2 17.5228 2 12C2 9.86386 2.66979 7.88416 3.8108 6.25944L7 12H4C4 16.4183 7.58172 20 12 20C14.1502 20 16.1022 19.1517 17.5398 17.7716L18.5374 19.5674Z",
+};
+function icon(name, size = 18) { return `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`; }
+
+/** Where `el` sits inside `ref`, in its layout before any animation (call before adding animations). */
+function rel(el, ref) { const a = el.getBoundingClientRect(), b = ref.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }; }
+
+/** A pointer that shows what the person does. Steps: { at, to: element | [x, y], dx, dy, glide, click, hide }.
+ *  It arrives at each step at `at` (gliding for `glide` ms before), clicks there if asked. */
+function cursor(win, tl, steps) {
+  const el = document.createElement("div");
+  el.className = "cursor";
+  el.innerHTML = '<svg width="20" height="22" viewBox="0 0 20 22"><path d="M4 2.5V18.2L8.1 14.4L10.9 20.6L13.7 19.4L11 13.3H16.6Z"/></svg>';
+  win.append(el);
+  const pts = steps.map(s => {
+    let x, y;
+    if (Array.isArray(s.to)) [x, y] = s.to; else { const r = rel(s.to, win); x = r.x + (s.dx ?? r.w / 2); y = r.y + (s.dy ?? r.h / 2); }
+    return { ...s, x, y, glide: s.glide ?? 520 };
+  });
+  tl.fn(t => {
+    let x = pts[0].x, y = pts[0].y, scale = 1, hidden = !!pts[0].hide;
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i], q = pts[i - 1];
+      if (t >= p.at - p.glide) { const k = prog(t, p.at - p.glide, p.glide, F.inOut); x = mix(q.x, p.x, k); y = mix(q.y, p.y, k); hidden = !!p.hide && k >= 1; }
+    }
+    for (const p of pts) if (p.click && t >= p.at && t < p.at + 160) scale = 0.84;
+    el.style.transform = `translate(${(x - 4).toFixed(1)}px, ${(y - 3).toFixed(1)}px) scale(${scale})`;
+    el.style.opacity = hidden ? "0" : "1";
+  });
+  return el;
+}
+
+/** Measured height of an element (offsetHeight), for folding it open or shut. */
+const H = el => el.getBoundingClientRect().height;
+/** Fold an element (usually a .fold wrapper) open from 0 or shut to 0. */
+function foldOpen(tl, el, at, dur = 260, ease = EASE.soft, fill = "both") { const h = H(el); return tl.add(el, [{ height: "0px" }, { height: `${h}px` }], { at, dur, ease, fill }); }
+function foldShut(tl, el, at, dur = 240, ease = EASE.soft, fill = "both") { const h = H(el); return tl.add(el, [{ height: `${h}px` }, { height: "0px" }], { at, dur, ease, fill }); }
+/** A tint laid on a row that fades out: holds, then fades. */
+function tintFade(tl, el, at, hold = 500, fade = 1100, color = "var(--sz-tint-strong)", fill = "forwards") {
+  return tl.add(el, [{ backgroundColor: color, offset: 0 }, { backgroundColor: color, offset: hold / (hold + fade) }, { backgroundColor: "transparent" }], { at, dur: hold + fade, ease: EASE.lin, fill, keep: true });
+}
+/** A single shimmer sweep across a .shimmer or .reveal element. */
+function sweep(tl, el, at, dur = 700, fill = "both") { return tl.add(el, [{ backgroundPosition: "100% 0" }, { backgroundPosition: "0% 0" }], { at, dur, ease: EASE.inOut, fill }); }
+/** A looping shimmer on a .shimmer element (about 2 s a pass), from `at` until `until`. */
+function shimmerLoop(tl, el, at, until, period = 2000) {
+  if (reduced) return;
+  const a = tl.add(el, [{ backgroundPosition: "100% 0" }, { backgroundPosition: "0% 0" }], { at, dur: period, ease: EASE.lin, fill: "none", iterations: Math.max(1, Math.floor((until - at) / period)) });
+  return a;
+}
+
+/* ---------- Page ---------- */
+let PAGE_DEF, tl = new Timeline(), t = 0, playing = true, rate = Number(Q.get("rate")) || 1, last = performance.now();
+const $ = id => document.getElementById(id);
+
+function header(P) {
+  const top = document.createElement("header");
+  top.className = "top";
+  top.innerHTML = `
+    <div><a class="back" href="./index.html">Main window motion</a><h1>${P.number} · ${P.title}</h1><p>${P.desc}</p></div>
+    <div class="ctl-wrap">
+      <nav class="ctl" aria-label="Playback">
+        <button id="bPlay">Play</button><button id="bPause">Pause</button><button id="bSlow">Slow 0.25×</button><button id="bReplay">Replay</button>
+        <span class="sep"></span><button id="bReduced">Reduced</button><button id="bTheme">Light</button>
+      </nav>
+      <div class="scrub"><input id="scrub" type="range" min="0" step="1" aria-label="Time"><span class="phase" id="phase"></span></div>
+    </div>`;
+  document.body.prepend(top);
+}
+function sync() {
+  $("bPlay").setAttribute("aria-pressed", String(playing));
+  $("bPause").setAttribute("aria-pressed", String(!playing));
+  $("bSlow").setAttribute("aria-pressed", String(rate < 1));
+  $("bReduced").setAttribute("aria-pressed", String(reduced));
+  $("bTheme").textContent = root.dataset.theme === "dark" ? "Light" : "Dark";
+}
+function draw() {
+  tl.seek(t);
+  let phase = "";
+  for (const [at, name] of PAGE_DEF.phases) if (t >= at) phase = name;
+  $("phase").textContent = phase;
+  $("scrub").value = String(Math.round(t));
+}
+function build() {
+  tl.clear();
+  const grid = $("grid");
+  grid.innerHTML = "";
+  const wins = PAGE_DEF.variants.map(v => {
+    const card = document.createElement("section");
+    card.className = "card";
+    card.innerHTML = `<div class="card-head"><b>${v.id}</b><div><strong>${v.name}</strong><span>${v.line}</span></div></div><div class="win"><div class="app"></div></div>`;
+    card.querySelector(".app").append($("mock").content.cloneNode(true));
+    card.querySelectorAll("[data-icon]").forEach(el => { el.outerHTML = icon(el.dataset.icon, Number(el.dataset.size || 18)); });
+    grid.append(card);
+    return card.querySelector(".win");
+  });
+  wins.forEach((win, i) => {
+    const v = PAGE_DEF.variants[i];
+    PAGE_DEF.build(win, v, tl, win.querySelector(".app"));
+    // The loop starts and ends on the same picture: the mock fades out just before the loop and back in after.
+    if (PAGE_DEF.fade !== false) {
+      tl.add(win.querySelector(".app"), [{ opacity: 0 }, { opacity: 1 }], { at: 0, dur: 260, ease: EASE.lin, keep: true });
+      tl.add(win.querySelector(".app"), [{ opacity: 1 }, { opacity: 0 }], { at: PAGE_DEF.loop - 260, dur: 240, ease: EASE.lin, fill: "forwards", keep: true });
+    }
+  });
+  draw();
+}
+function frame(now) {
+  const dt = Math.min(50, now - last); last = now;
+  if (playing) { t += dt * rate; if (t >= PAGE_DEF.loop) t %= PAGE_DEF.loop; draw(); }
+  requestAnimationFrame(frame);
+}
+async function boot(P) {
+  PAGE_DEF = P;
+  document.title = `Sayzen motion · ${P.number} · ${P.title}`;
+  document.body.style.setProperty("--win-w", `${P.size[0]}px`);
+  document.body.style.setProperty("--win-h", `${P.size[1]}px`);
+  header(P);
+  const grid = document.createElement("main"); grid.className = "grid"; grid.id = "grid"; document.body.append(grid);
+  $("scrub").max = String(P.loop);
+  $("bPlay").onclick = () => { playing = true; last = performance.now(); sync(); };
+  $("bPause").onclick = () => { playing = false; sync(); };
+  $("bSlow").onclick = () => { rate = rate < 1 ? 1 : 0.25; sync(); };
+  $("bReplay").onclick = () => { t = 0; playing = true; last = performance.now(); sync(); draw(); };
+  $("bReduced").onclick = () => { reduced = !reduced; sync(); build(); };
+  $("bTheme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; sync(); build(); };
+  $("scrub").oninput = e => { t = Number(e.target.value); playing = false; sync(); draw(); };
+  addEventListener("keydown", e => { if (e.key === " ") { e.preventDefault(); playing = !playing; last = performance.now(); sync(); } });
+  reduceQuery.addEventListener("change", e => { if (!Q.has("reduced")) { reduced = e.matches; sync(); build(); } });
+  try {
+    await Promise.race([Promise.all([
+      document.fonts.load('300 40px "Sofia Sans Extra Condensed"'), document.fonts.load('400 14px "Geist"'), document.fonts.load('500 11px "Geist Mono"'),
+    ]), new Promise(r => setTimeout(r, 2000))]);
+  } catch {}
+  if (Q.has("t")) { t = Number(Q.get("t")) * 1000; playing = false; }
+  build(); sync();
+  window.__times = P.times; window.__loop = P.loop;
+  window.__seek = ms => { t = ms; playing = false; sync(); draw(); };
+  window.__ready = true;
+  requestAnimationFrame(frame);
+}
+
+</script>
+<script>
+"use strict";
+const WORDS = [420, 610, 0, 0, 780, 940, 520, 690, 1120, 0, 260, 880, 1010, 640, 300, 0, 0, 720, 1240, 860, 590, 410, 0, 370, 960, 1080, 450, 510, 330, 0];
+const SESSIONS = [12, 18, 0, 0, 21, 26, 14, 19, 31, 0, 8, 24, 28, 17, 9, 0, 0, 20, 34, 23, 16, 11, 0, 10, 27, 29, 12, 15, 9, 0];
+const L1 = [["Dictation", 412], ["Commands", 96]], L2 = [["Notes", 180], ["Slack", 122], ["Mail", 64]];
+const T = { grow: 200, tab1: 3400, tab2: 5300, loop: 7200 };
+const HEIGHT = 170, TOP = 8, BOTTOM = 22, LEFT = 34;
+const niceMax = v => { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)); return ([1, 2, 5, 10].find(s => s * p >= v) ?? 10) * p; };
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }), number = new Intl.NumberFormat("en");
+const day = i => { const d = new Date(2026, 9, 24 - (29 - i)); return d.toLocaleDateString("en", { day: "numeric", month: "short" }); };
+
+/** The chart as DailyChart draws it: hairline ticks, columns rounded at the data end, a calm set of day labels. */
+function chart(values, width, fmt) {
+  const max = niceMax(Math.max(...values)), plotW = width - LEFT, plotH = HEIGHT - TOP - BOTTOM, slot = plotW / values.length, bar = Math.min(24, Math.max(3, slot * 0.6));
+  const y = v => TOP + plotH - (v / max) * plotH;
+  let s = `<svg width="${width}" height="${HEIGHT}" viewBox="0 0 ${width} ${HEIGHT}">`;
+  for (const tick of [0, max / 2, max]) s += `<line x1="${LEFT}" x2="${width}" y1="${y(tick)}" y2="${y(tick)}" stroke="var(${tick === 0 ? "--sz-line-strong" : "--sz-line"})" shape-rendering="crispEdges"/><text class="tick" x="${LEFT - 8}" y="${y(tick)}" dy="0.32em" text-anchor="end">${fmt(tick)}</text>`;
+  s += `<g class="cols">`;
+  values.forEach((v, i) => {
+    if (!v) return;
+    const x = LEFT + slot * i + slot / 2, h = (v / max) * plotH, r = Math.min(3, h, bar / 2), top = TOP + plotH - h, l = x - bar / 2;
+    s += `<path class="col" data-i="${i}" d="M${l},${TOP + plotH}V${top + r}Q${l},${top} ${l + r},${top}H${l + bar - r}Q${l + bar},${top} ${l + bar},${top + r}V${TOP + plotH}Z"/>`;
+  });
+  s += `</g>`;
+  values.forEach((_, i) => { if ((29 - i) % 5 === 0) s += `<text class="tick" x="${LEFT + slot * i + slot / 2}" y="${HEIGHT - 5}" text-anchor="middle">${day(i)}</text>`; });
+  return s + "</svg>";
+}
+
+const PAGE = {
+  number: 7, title: "Insights bars on first view", size: [440, 660], loop: T.loop,
+  desc: "The columns and bars grow once when Insights is first shown. Switching to Sessions and back only fades the chart, as today: nothing grows again.",
+  variants: [
+    { id: "A", name: "Staggered", line: "Columns rise left to right, 16 ms apart; the bar lists follow." },
+    { id: "B", name: "Together", line: "Every column and bar grows at once, 560 ms." },
+    { id: "C", name: "Sweep", line: "One clean edge reveals the columns and bars from the left, 700 ms." },
+  ],
+  phases: [[0, "Insights opens: first view"], [1600, "Insights"], [T.tab1, "Sessions: a fade, no growing"], [T.tab2, "Words: a fade, no growing"]],
+  times: { growing: 420, grown: 1300, tab: T.tab1 + 120, sessions: T.tab1 + 900 },
+  build(win, v, tl, app) {
+    const charts = app.querySelector(".charts"), w = charts.clientWidth;
+    charts.innerHTML = `<div class="cw">${chart(WORDS, w, n => compact.format(n))}</div><div class="cs">${chart(SESSIONS, w, n => number.format(n))}</div>`;
+    const cw = charts.querySelector(".cw"), cs = charts.querySelector(".cs"), total = app.querySelector(".total");
+    const fill = (ul, items) => { const max = Math.max(...items.map(i => i[1])); ul.innerHTML = items.map(([n, val]) => `<li><div class="nm"><span>${n}</span><b>${number.format(val)}</b></div><div class="bar"><i style="width:${(val / max) * 100}%"></i></div></li>`).join(""); };
+    fill(app.querySelector(".l1"), L1); fill(app.querySelector(".l2"), L2);
+    const cols = [...cw.querySelectorAll(".col")], bars = [...app.querySelectorAll(".bl .bar i")];
+
+    // First view only.
+    if (v.id === "A") {
+      cols.forEach(c => tl.add(c, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { at: T.grow + Number(c.dataset.i) * 16, dur: 420 }));
+      bars.forEach((b, j) => tl.add(b, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { at: T.grow + 200 + j * 60, dur: 480 }));
+    }
+    if (v.id === "B") {
+      cols.forEach(c => tl.add(c, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { at: T.grow, dur: 560 }));
+      bars.forEach(b => tl.add(b, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { at: T.grow, dur: 560 }));
+    }
+    if (v.id === "C") {
+      tl.add(cw.querySelector(".cols"), [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], { at: T.grow, dur: 700, ease: EASE.inOut });
+      bars.forEach(b => tl.add(b, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], { at: T.grow + 120, dur: 620, ease: EASE.inOut }));
+    }
+
+    // Tabs, as today in every variant: the capsule slides (240 ms) and the keyed chart fades in (sz-fade 240 ms).
+    const ind = app.querySelector(".ind"), tw = app.querySelector(".tw"), ts = app.querySelector(".ts");
+    const bw = { x: tw.offsetLeft, w: tw.offsetWidth }, bs = { x: ts.offsetLeft, w: ts.offsetWidth };
+    const pos = b => ({ transform: `translateX(${b.x}px)`, width: `${b.w}px` });
+    tl.add(ind, [pos(bw), pos(bs)], { at: T.tab1, dur: 240 });
+    tl.add(ind, [pos(bs), pos(bw)], { at: T.tab2, dur: 240, fill: "forwards" });
+    tl.fn(t => {
+      const sessions = t >= T.tab1 && t < T.tab2;
+      tw.style.color = sessions ? "var(--sz-muted)" : "var(--sz-ink)"; ts.style.color = sessions ? "var(--sz-ink)" : "var(--sz-muted)";
+      total.textContent = sessions ? "419 sessions" : "16,250 words";
+      cw.style.visibility = sessions ? "hidden" : "visible"; cs.style.visibility = sessions ? "visible" : "hidden";
+    });
+    tl.add(cs, [{ opacity: 0 }, { opacity: 1 }], { at: T.tab1, dur: 240, ease: EASE.soft });
+    tl.add(cw, [{ opacity: 0 }, { opacity: 1 }], { at: T.tab2, dur: 240, ease: EASE.soft, fill: "forwards" });
+
+    cursor(win, tl, [
+      { at: 0, to: [400, 620] },
+      { at: T.tab1, to: [rel(ts, win).x + bs.w / 2, rel(ts, win).y + 16], click: true, glide: 800 },
+      { at: T.tab2, to: [rel(tw, win).x + bw.w / 2, rel(tw, win).y + 16], click: true, glide: 700 },
+      { at: 7000, to: [400, 620], glide: 900 },
+    ]);
+  },
+};
+boot(PAGE);
+</script>
+</body>
+</html>

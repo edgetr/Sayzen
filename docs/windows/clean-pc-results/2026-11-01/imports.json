@@ -1,0 +1,1047 @@
+[
+
+  {
+
+    "binary": "ggml-base.dll",
+
+    "sha256": "aadf3a84727f10c46e9354b92c58228a3c2313c82d148f247b84287e5bef1360",
+
+    "imports": [
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml-cpu-alderlake.dll",
+
+    "sha256": "f91fa6c2395fac3a894bc51686403d7116139506d353a1db2dfbf5c540636b88",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml-cpu-cannonlake.dll",
+
+    "sha256": "51b75ec5029da76ca0c7afe0e2bf335922cff104ad7390b68f7f788cf854fcce",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml-cpu-cascadelake.dll",
+
+    "sha256": "031679c9f93d69012a63ff8830b6c8eb2bbe376bf066d42329725fd32af0a952",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml-cpu-haswell.dll",
+
+    "sha256": "6a6e96c22679eb47e851b7030d56c1d0a2d544861e896be8bfc78d75204316d0",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml-cpu-icelake.dll",
+
+    "sha256": "f5c0f206e5e30780f4901510570cdd2a0a5a009c9c97e39a4b2fa6b131839cf4",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml-cpu-sandybridge.dll",
+
+    "sha256": "c3536cd27bc63d5191cad2e85c69fe8867c098f06afcf2b6e0317042605beed9",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml-cpu-skylakex.dll",
+
+    "sha256": "6de11052388949826463db12ff0635d745e3997ddf2ad8696fee2f4c076a8015",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml-cpu-sse42.dll",
+
+    "sha256": "1b4fca30ced5552ccedef2b7c8ce0c5060f35ce3790e6365d94ce7178e7e44eb",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml-cpu-x64.dll",
+
+    "sha256": "a6285ddefa6576f74246b980abbee029d585df30e8ee9bbbe7ed1a437e21512f",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml-vulkan.dll",
+
+    "sha256": "b3d10111ec42f4a7359c6d4f982c8f90a511ec79114dd5e45cfd4ab0a52e55ec",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "vulkan-1.dll",
+
+        "linkage": "PE import",
+
+        "category": "optional Vulkan driver loader",
+
+        "flagged": true
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "ggml.dll",
+
+    "sha256": "786030712f90b94f626ea9260c44076199f02857882ee3d65e4eb320f2e6c5cb",
+
+    "imports": [
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "Sayzen-2.1.0-setup.exe",
+
+    "sha256": "e2346ae05b2c46c27f329a299d5864f765561230c20c56cbbdcb911479bcbe2d",
+
+    "imports": [
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "comctl32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "user32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "oleaut32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "delay import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "user32.dll",
+
+        "linkage": "delay import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "delay import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "Sayzen.exe",
+
+    "sha256": "7c733863c709ccb27eb1cf3ed7ab2406fa1d9d5955d0d60fce08204e3d72639a",
+
+    "imports": [
+
+      {
+
+        "name": "bcryptprimitives.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "ntdll.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "oleaut32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "api-ms-win-core-winrt-l1-1-0.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows API set",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "combase.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "user32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "api-ms-win-core-synch-l1-2-0.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows API set",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "crypt32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "ole32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "shell32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "gdi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "dwmapi.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "imm32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "shlwapi.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "api-ms-win-shcore-scaling-l1-1-1.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows API set",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "comctl32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "wtsapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "propsys.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "advapi32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "winmm.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "secur32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "api-ms-win-core-winrt-error-l1-1-0.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows API set",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "ws2_32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "whisper.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "ggml.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "winsqlite3.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  },
+
+  {
+
+    "binary": "whisper.dll",
+
+    "sha256": "4d2e33a9186bf7fc6052344d4b182b6eb2f133474ed4e9bb0194bbbe43dae447",
+
+    "imports": [
+
+      {
+
+        "name": "ggml.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "ggml-base.dll",
+
+        "linkage": "PE import",
+
+        "category": "shipped",
+
+        "flagged": false
+
+      },
+
+      {
+
+        "name": "kernel32.dll",
+
+        "linkage": "PE import",
+
+        "category": "Windows system",
+
+        "flagged": false
+
+      }
+
+    ]
+
+  }
+
+]

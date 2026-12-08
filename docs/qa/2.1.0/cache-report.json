@@ -1,0 +1,50 @@
+{
+  "error" : "",
+  "estimatedCostUsd" : 0.0010170399999999999,
+  "model" : "claude-haiku-5-5",
+  "passed" : true,
+  "requests" : [
+    {
+      "cacheRead" : 0,
+      "cacheWrite" : 2906,
+      "input" : 13,
+      "output" : 3
+    },
+    {
+      "cacheRead" : 2906,
+      "cacheWrite" : 0,
+      "input" : 13,
+      "output" : 3
+    },
+    {
+      "cacheRead" : 2906,
+      "cacheWrite" : 29,
+      "input" : 4,
+      "output" : 6
+    },
+    {
+      "cacheRead" : 2935,
+      "cacheWrite" : 34,
+      "input" : 4,
+      "output" : 7
+    },
+    {
+      "cacheRead" : 2969,
+      "cacheWrite" : 34,
+      "input" : 4,
+      "output" : 90
+    },
+    {
+      "cacheRead" : 0,
+      "cacheWrite" : 3273,
+      "input" : 4,
+      "output" : 28
+    },
+    {
+      "cacheRead" : 3273,
+      "cacheWrite" : 42,
+      "input" : 2,
+      "output" : 9
+    }
+  ]
+}

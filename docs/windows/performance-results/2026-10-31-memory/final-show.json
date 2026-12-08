@@ -1,0 +1,46 @@
+{
+  "metric": "bridge request to visible DOM and next frame; not physical DWM presentation",
+  "rows": {
+    "pill": [
+      58.51909999999998,
+      28.014099999999985,
+      23.84400000000005,
+      25.801400000000058,
+      22.8420000000001
+    ],
+    "island": [
+      224.03909999999996,
+      24.05099999999993,
+      25.892700000000332,
+      21.004599999999755,
+      21.754100000000108
+    ],
+    "toast": [
+      79.4344000000001,
+      37.899100000000544,
+      36.23530000000028,
+      48.357600000000275,
+      33.141200000000026
+    ],
+    "noticeRepeats": [
+      188.42649999999958,
+      189.72359999999935,
+      186.1987999999983
+    ],
+    "approvalRepeats": [
+      456.6239000000005,
+      439.5005000000001,
+      417.6270999999997
+    ],
+    "notice": {
+      "milliseconds": 186.1987999999983,
+      "ok": true,
+      "text": "PULSE\n\nPerformance notice\n\nOpen Home\nesc\nDismiss"
+    },
+    "approval": {
+      "milliseconds": 417.6270999999997,
+      "ok": true,
+      "text": "SAYZEN\nPERFORMANCE_PROBE\n\nAllow Performance approval?\n\ntext: Performance argument\n↵\nAllow\nAlways\nesc\nDon’t allow"
+    }
+  }
+}

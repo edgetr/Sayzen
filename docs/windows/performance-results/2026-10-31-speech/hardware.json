@@ -1,0 +1,24 @@
+{
+    "gpu":  [
+                {
+                    "Name":  "NVIDIA GeForce RTX 3060 Laptop GPU",
+                    "DriverVersion":  "32.0.15.9621"
+                },
+                {
+                    "Name":  "Intel(R) UHD Graphics",
+                    "DriverVersion":  "31.0.101.1999"
+                }
+            ],
+    "cpu":  [
+                {
+                    "Name":  "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+                    "NumberOfCores":  8,
+                    "NumberOfLogicalProcessors":  16
+                }
+            ],
+    "os":  {
+               "Caption":  "Microsoft Windows 11 Home Single Language",
+               "Version":  "10.0.26200",
+               "BuildNumber":  "26200"
+           }
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Sayzen task island simulator</title>
+<style>
+  body { margin: 0; background: #e8e7ee; color: #332b53; font: 14px system-ui; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 24px; }
+  section { min-width: 0; } h2 { font: 500 16px system-ui; }
+  iframe { width: 100%; height: 530px; border: 0; background: #cfd6e4; border-radius: 12px; }
+  nav { padding: 16px 24px; display: flex; gap: 12px; }
+  button { padding: 8px 16px; border: 0; border-radius: 20px; cursor: pointer; background: #8b80f9; color: white; }
+</style>
+<nav><button data-action="hover">Hover</button><button data-action="think">Think</button><button data-action="correct">Correct announcement</button><button data-action="finish">Finish out of order</button><button data-action="stoptask">Stop task 2</button><button data-action="stop">Stop listening</button><button data-action="close">Close conversation</button></nav>
+<main><section><h2>MacBook</h2><iframe id="black"></iframe></section><section><h2>External display</h2><iframe id="glass"></iframe></section></main>
+<script type="module">
+  const params = new URLSearchParams(location.search);
+  // The engine leaves stopped tasks out of the island, and with no conversation on screen, finished ones too.
+  let expanded = false, phase = 'listening', thinking = false, closed = false;
+  const titles = ['Website menu', 'Model comparison', 'Release announcement', 'Domain shortlist', 'Screenshot names'];
+  let tasks = titles.map((title, i) => ({ id: `task-${i + 1}`, number: i + 1, title, status: i < 3 ? 'running' : 'queued', reply: '' }));
+  const heard = [{ id: 'h1', text: 'Compare the new models, draft the release announcement and shortlist a few domains.', pending: false }];
+  const steps = [{ id: 's1', name: 'mcp__sayzen__assistant_task', status: 'done', arguments: { op: 'start', title: 'Model comparison' } }];
+  const shown = () => closed ? tasks.filter(t => ['queued', 'running', 'delegated', 'waiting'].includes(t.status)) : tasks.filter(t => t.status !== 'stopped');
+  function show() {
+    for (const id of ['black', 'glass']) {
+      const frame = document.getElementById(id);
+      const glass = id === 'glass';
+      frame.contentWindow.__sim?.apply({ mode: 'command', phase: 'idle', theme: params.get('theme') || 'light', accent: 'iris', notchWidth: 188, notchHeight: glass ? 0 : 32,
+        islandGlass: glass, menuBarHeight: glass ? 24 : 32, glass: false, agentsExpanded: expanded, agentsWorking: [], assistantTasks: shown(),
+        conversation: closed ? null : { id: 'session', phase, thinking, speaking: false, heard, steps, reply: thinking ? 'On it: five tasks are' : 'On it: five tasks are running, and I’ll tell you as each one finishes.', levels: [], turns: 3 } });
+    }
+  }
+  for (const frame of document.querySelectorAll('iframe')) {
+    frame.src = "./sim-island.html" + location.search;
+    frame.addEventListener('load', () => {
+    const paint = setInterval(() => { if (frame.contentWindow.SayzenOverlayAdapter) { clearInterval(paint); show(); } }, 50);
+    });
+  }
+  document.querySelector('nav').addEventListener('click', e => {
+    switch (e.target.dataset.action) {
+      case 'hover': expanded = !expanded; break;
+      case 'correct': tasks[2].status = 'running'; tasks[2].reply = 'Revising the announcement, under 80 words.'; break;
+      case 'finish': for (const index of [3, 4, 2, 1]) { tasks[index].status = 'completed'; tasks[index].reply = index === 2 ? 'Your announcement draft is ready.' : `${tasks[index].title} is ready.`; } break;
+      case 'think': thinking = !thinking; break;
+      case 'stoptask': tasks[1].status = 'stopped'; break;
+      case 'stop': phase = 'ended'; expanded = false; break;
+      case 'close': closed = true; expanded = false; break;
+    }
+    show();
+  });
+</script>
+</html>

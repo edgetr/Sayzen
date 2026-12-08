@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Built-in commands: Sayzen docs</title>
+  <meta name="description" content="Ask by voice with Commands, and the built-in tools they can use.">
+  <meta property="og:title" content="Built-in commands: Sayzen docs">
+  <meta property="og:description" content="Ask by voice with Commands, and the built-in tools they can use.">
+  <meta property="og:url" content="https://sayzen-app.vercel.app/docs/features/built-in-commands">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Sayzen">
+  <link rel="canonical" href="https://sayzen-app.vercel.app/docs/features/built-in-commands">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/Geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+  <script src="/site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top wrap">
+    <div class="top-in">
+      <a class="brand" href="/"><img src="/icon-384.webp" width="22" height="22" alt=""><span>Sayzen</span></a>
+      <nav aria-label="Main">
+        <a href="/docs" aria-current="page">Docs</a>
+        <a href="/privacy">Privacy</a>
+      </nav>
+      <div class="appearance" role="group" aria-label="Appearance">
+        <div class="swatches">
+          <button class="swatch" type="button" data-accent="graphite" data-set-accent="graphite" aria-pressed="true" aria-label="Graphite accent" title="Graphite"></button>
+          <button class="swatch" type="button" data-accent="ultramarine" data-set-accent="ultramarine" aria-pressed="false" aria-label="Ultramarine accent" title="Ultramarine"></button>
+          <button class="swatch" type="button" data-accent="clay" data-set-accent="clay" aria-pressed="false" aria-label="Clay accent" title="Clay"></button>
+          <button class="swatch" type="button" data-accent="iris" data-set-accent="iris" aria-pressed="false" aria-label="Iris accent" title="Iris"></button>
+          <button class="swatch" type="button" data-accent="rose" data-set-accent="rose" aria-pressed="false" aria-label="Rose accent" title="Rose"></button>
+        </div>
+        <button class="theme-toggle" type="button" data-toggle-theme aria-pressed="false" aria-label="Switch to dark appearance"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></svg></button>
+      </div>
+      <a class="button small" href="/download">Download</a>
+    </div>
+  </header>
+    <div class="docs wrap">
+      <nav class="side" aria-label="Docs">
+        <h4>Start</h4>
+        <a href="/docs">Overview</a>
+        <a href="/docs/getting-started">Getting started</a>
+        <h4>Personalization</h4>
+        <a href="/docs/personalization/dictionary">Dictionary</a>
+        <a href="/docs/personalization/snippets">Snippets</a>
+        <a href="/docs/personalization/formatting-rules">Formatting rules</a>
+        <h4>Commands and agents</h4>
+        <a href="/docs/features/built-in-commands" aria-current="page">Built-in commands</a>
+        <a href="/docs/beta/tools">Tools and MCP servers</a>
+        <a href="/docs/features/annotate">Annotate</a>
+        <h4>Notes</h4>
+        <a href="/docs/features/notes">Notes</a>
+        <a href="/docs/features/meetings">Meetings</a>
+        <a href="/docs/features/shared-notes">Shared notes</a>
+        <h4>Help</h4>
+        <a href="/docs/support">Support</a>
+      </nav>
+      <main id="main">
+        <article>
+          <h1>Built-in commands</h1>
+<p class="intro">Commands answer questions and carry out small tasks by voice. Hold Right Command, ask, and let go. The answer streams into an island at the top of your screen, around the notch, or at the top center on displays without one.</p>
+
+<h2 id="asking">Asking</h2>
+<ul>
+  <li>Hold Right Command (Right Alt on Windows) while you speak, then let go.</li>
+  <li>For a hands-free conversation, tap Right Command twice to talk with the Assistant. Say “Stop” or press Escape to end it.</li>
+  <li>Ask a follow-up while the answer is open and the conversation continues with everything said so far.</li>
+  <li>Press Enter to paste the answer into the app you’re in, or Escape to close.</li>
+</ul>
+<p>Commands use the AI provider and model you chose in Settings › AI, with your own key.</p>
+
+<h2 id="tools">Built-in tools</h2>
+<p>The model picks a tool when your request needs one. You can switch tools on and off, and choose which ones ask for approval, on the Commands screen under Built-in.</p>
+<table>
+  <thead><tr><th>Tool</th><th>Try saying</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Web search</strong><br>Searches the web and reads the top results.</td><td>“What’s new in the latest Swift release?”</td></tr>
+    <tr><td><strong>Read a page</strong><br>Reads a public page. With a browser in front, it uses the page you’re on or the link you selected.</td><td>“Summarize this page.”</td></tr>
+    <tr><td><strong>Deep research</strong><br>Runs several searches and reads sources, with links back.</td><td>“Compare the main e-bike rules in Istanbul and Berlin.”</td></tr>
+    <tr><td><strong>Video summaries</strong><br>Summarizes a YouTube video from its public captions.</td><td>“What does this video say about sleep?”</td></tr>
+    <tr><td><strong>Files and apps</strong><br>Finds files in a folder you name, reads text files, opens files, folders, links and apps.</td><td>“Open the budget file in Documents.”</td></tr>
+    <tr><td><strong>Math and dates</strong><br>Arithmetic, today’s date and the time in any time zone.</td><td>“What time is it in Tokyo?”</td></tr>
+    <tr><td><strong>Analyze image</strong><br>Looks at an image you copied, after you approve sending it.</td><td>“What does the chart I copied show?”</td></tr>
+    <tr><td><strong>Search your history</strong><br>Searches your saved dictations and answers on this Mac.</td><td>“What did I say about the launch date?”</td></tr>
+    <tr><td><strong>Clipboard history</strong><br>Finds text, files and images you copied today.</td><td>“Paste the address I copied this morning.”</td></tr>
+  </tbody>
+</table>
+
+<h2 id="images">About images</h2>
+<p>Sayzen only looks at a copied image when you ask about it, and shows an approval card before the picture goes to your provider. Approved pictures stay available for follow-up questions in the same conversation. You can set image analysis to ask every time or always approve.</p>
+
+<h2 id="more">More tools</h2>
+<p>Add your own tools through MCP servers, or hand bigger jobs to Claude Code or Codex. See <a href="/docs/beta/tools">Tools and MCP servers</a>.</p>
+          <nav class="docs-next" aria-label="Previous and next">
+            <a href="/docs/personalization/formatting-rules">Previous: Formatting rules</a>
+            <a href="/docs/beta/tools">Next: Tools and MCP servers</a>
+          </nav>
+        </article>
+      </main>
+    </div>
+  <footer class="site wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/"><span>Sayzen</span></a>
+        <p>A free voice layer for your Mac or PC. Made by Edgetr.</p>
+      </div>
+      <div>
+        <h4>Sayzen</h4>
+        <a href="/download">Download</a>
+        <a href="/docs">Docs</a>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/docs/support">Support</a>
+      </div>
+      <div>
+        <h4>Edgetr</h4>
+        <a href="https://edgetr.tech">edgetr.tech</a>
+        <a href="https://volplane.me">Volplane</a>
+        <a href="https://fitlink.page">FitLink</a>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <a href="mailto:founder@edgetr.tech">founder@edgetr.tech</a>
+      </div>
+    </div>
+    <p class="foot-line"><span>© 2026 Edgetr</span><span class="made">Made in Istanbul</span></p>
+  </footer>
+</body>
+</html>

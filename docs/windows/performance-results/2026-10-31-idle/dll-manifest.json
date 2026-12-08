@@ -1,0 +1,54 @@
+[
+    {
+        "file":  "ggml-base.dll",
+        "Hash":  "AADF3A84727F10C46E9354B92C58228A3C2313C82D148F247B84287E5BEF1360"
+    },
+    {
+        "file":  "ggml-cpu-alderlake.dll",
+        "Hash":  "F91FA6C2395FAC3A894BC51686403D7116139506D353A1DB2DFBF5C540636B88"
+    },
+    {
+        "file":  "ggml-cpu-cannonlake.dll",
+        "Hash":  "51B75EC5029DA76CA0C7AFE0E2BF335922CFF104AD7390B68F7F788CF854FCCE"
+    },
+    {
+        "file":  "ggml-cpu-cascadelake.dll",
+        "Hash":  "031679C9F93D69012A63FF8830B6C8EB2BBE376BF066D42329725FD32AF0A952"
+    },
+    {
+        "file":  "ggml-cpu-haswell.dll",
+        "Hash":  "6A6E96C22679EB47E851B7030D56C1D0A2D544861E896BE8BFC78D75204316D0"
+    },
+    {
+        "file":  "ggml-cpu-icelake.dll",
+        "Hash":  "F5C0F206E5E30780F4901510570CDD2A0A5A009C9C97E39A4B2FA6B131839CF4"
+    },
+    {
+        "file":  "ggml-cpu-sandybridge.dll",
+        "Hash":  "C3536CD27BC63D5191CAD2E85C69FE8867C098F06AFCF2B6E0317042605BEED9"
+    },
+    {
+        "file":  "ggml-cpu-skylakex.dll",
+        "Hash":  "6DE11052388949826463DB12FF0635D745E3997DDF2AD8696FEE2F4C076A8015"
+    },
+    {
+        "file":  "ggml-cpu-sse42.dll",
+        "Hash":  "1B4FCA30CED5552CCEDEF2B7C8CE0C5060F35CE3790E6365D94CE7178E7E44EB"
+    },
+    {
+        "file":  "ggml-cpu-x64.dll",
+        "Hash":  "A6285DDEFA6576F74246B980ABBEE029D585DF30E8EE9BBBE7ED1A437E21512F"
+    },
+    {
+        "file":  "ggml-vulkan.dll",
+        "Hash":  "B3D10111EC42F4A7359C6D4F982C8F90A511EC79114DD5E45CFD4AB0A52E55EC"
+    },
+    {
+        "file":  "ggml.dll",
+        "Hash":  "786030712F90B94F626EA9260C44076199F02857882EE3D65E4EB320F2E6C5CB"
+    },
+    {
+        "file":  "whisper.dll",
+        "Hash":  "4D2E33A9186BF7FC6052344D4B182B6EB2F133474ED4E9BB0194BBBE43DAE447"
+    }
+]

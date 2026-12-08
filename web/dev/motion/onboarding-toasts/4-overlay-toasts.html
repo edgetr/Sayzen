@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<!--
+  Sayzen · onboarding and toast motion · 4 · Overlay toast stack
+  The notifications in the screen's bottom-right corner (overlay/toast.tsx, .sz-toast in overlay/overlay.css, native
+  window ToastSurface.swift: 520 points of content, 16 of padding, 16 from the screen's edge, as tall as the stack).
+  Script: "No speech detected" arrives, then "Copied", then "Volplane added to the dictionary" with Undo; the
+  same "No speech detected" comes again and refreshes in place; Undo is pressed and that toast leaves from the
+  bottom while the others slide down; an error arrives; "Copied" times out from the middle; the rest time out.
+
+  Variants
+  - A · Rise and settle: toasts rise in on a spring (as today), leave with a small drop and fade, and the others glide into place (FLIP); a repeat bobs up once.
+  - B · From the edge: toasts slide in from the screen's right edge and leave back toward it; the others glide (FLIP); a repeat is nudged in from the edge.
+  - C · Fold: the stack's rows open and close (grid rows 0fr ↔ 1fr), so the others move by layout alone, no measuring; a repeat swells a touch.
+  All three flash a thin accent rim on a repeat; under reduced motion that rim is the only movement.
+
+  Mapping to the app
+  - Today a repeat (same id) is moved to the end of the list and its entrance can replay; here it keeps its place
+    and nudges: in Toasts(), update the existing entry in place (version + 1) instead of filter-and-push, and play
+    the nudge from a useLayoutEffect keyed on `version` (Element.animate, no state).
+  - A and B: FLIP needs each toast's rect before the change (useLayoutEffect with a ref map, or a small
+    useFlip hook) and the leaving toast held absolutely positioned for its exit (it is already kept for LEAVE_MS).
+  - The native window is exactly as tall as the stack. While a toast leaves the window must not shrink until the
+    exit and the glide have finished (report the height after LEAVE_MS, or report the larger of the two), or the
+    toasts above would jump down.
+  - C is CSS only: wrap each toast in a grid row and transition grid-template-rows; the window height then
+    follows smoothly through the ResizeObserver already there.
+  - Reduced motion: fades only; the rim flash marks a repeat.
+
+  Prototype switches: ?v=a|b|c, ?theme=light|dark, ?reduced=1, ?rate=0.25.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayzen motion · 4 · Overlay toasts</title>
+<style>
+@font-face { font-family: "Sofia Sans Extra Condensed"; font-weight: 100 900; font-display: block;
+  src: url("../../../node_modules/@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Geist"; font-weight: 100 900; font-display: block;
+  src: url("../../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; font-display: block;
+  src: url("../../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2") format("woff2-variations"); }
+
+/* Tokens copied from web/src/styles/accent.css and tokens.css (Iris, clear Liquid Glass). */
+:root {
+  --sz-accent: #8b80f9; --sz-on-accent: #fff; --grain: 0.5;
+  --sz-glass-fill: 42%; --sz-glass-panel: 80%; --sz-glass-blur: 12px; --sz-glass-saturate: 1.9; --sz-glass-rim: 1;
+  --sz-paper: color-mix(in oklab, var(--sz-accent) 6%, #fbfaf8);
+  --sz-ink: color-mix(in oklab, var(--sz-accent) 62%, #15122a);
+  --ink-2: color-mix(in oklab, var(--sz-ink) 68%, transparent);
+  --sz-glass: color-mix(in oklab, var(--sz-paper) var(--sz-glass-fill), transparent);
+  --glass-edge: rgb(255 255 255 / calc(75% * var(--sz-glass-rim)));
+  --glass-line: rgb(255 255 255 / calc(12% * var(--sz-glass-rim)));
+  --glass-filter: blur(var(--sz-glass-blur)) saturate(var(--sz-glass-saturate));
+  --surface: color-mix(in oklab, var(--sz-paper) 70%, #fff);
+  --raised-base: color-mix(in oklab, var(--sz-paper) 35%, #fff);
+  --raised: color-mix(in oklab, var(--raised-base) var(--sz-glass-panel), transparent);
+  --muted: color-mix(in oklab, var(--sz-ink) 62%, var(--sz-paper));
+  --faint: color-mix(in oklab, var(--sz-ink) 40%, var(--sz-paper));
+  --line: color-mix(in oklab, var(--sz-ink) 10%, transparent);
+  --line-strong: color-mix(in oklab, var(--sz-ink) 18%, transparent);
+  --accent-ink: color-mix(in oklab, var(--sz-accent) 75%, var(--sz-ink));
+  --tint: color-mix(in oklab, var(--sz-accent) 9%, var(--sz-paper));
+  --tint-strong: color-mix(in oklab, var(--sz-accent) 16%, var(--sz-paper));
+  --kbd: color-mix(in oklab, var(--sz-ink) 7%, var(--sz-paper));
+  --success: #2b7a52; --success-tint: color-mix(in oklab, #2b7a52 10%, var(--sz-paper));
+  --success-glint: color-mix(in oklab, #2b7a52 25%, #ffffff);
+  --shadow-card: inset 0 1px 0 var(--glass-edge), 0 10px 30px -22px rgb(20 10 40 / 40%);
+  --ui-bg: rgb(255 255 255 / 70%);
+  --display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --text: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --sz-paper: color-mix(in oklab, var(--sz-accent) 9%, #0e0d11);
+  --sz-ink: color-mix(in oklab, var(--sz-accent) 58%, #f3f1f8);
+  --sz-glass: color-mix(in oklab, var(--sz-paper) min(100%, calc(var(--sz-glass-fill) + 10%)), transparent);
+  --glass-edge: rgb(255 255 255 / calc(12% * var(--sz-glass-rim)));
+  --glass-line: rgb(255 255 255 / calc(7% * var(--sz-glass-rim)));
+  --surface: color-mix(in oklab, var(--sz-paper) 82%, #fff);
+  --raised-base: color-mix(in oklab, var(--sz-paper) 88%, #fff);
+  --success: #8fe3b4; --success-tint: color-mix(in oklab, #8fe3b4 12%, var(--sz-paper));
+  --success-glint: #ffffff;
+  --shadow-card: inset 0 1px 0 var(--glass-edge), 0 10px 30px -22px rgb(0 0 0 / 70%);
+  --ui-bg: rgb(30 29 37 / 80%); --grain: 0.32;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--sz-paper); color: var(--sz-ink); font: 400 14.5px/1.5 var(--text); -webkit-font-smoothing: antialiased; overflow: hidden; }
+
+/* ---------- App parts (Tailwind classes of the real components, written out) ---------- */
+.label { font: 500 11px/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+.sec { font: 650 12px/1.25 var(--mono); letter-spacing: 0.13em; text-transform: uppercase; color: var(--sz-ink); margin: 0 4px 12px; }
+.card { border-radius: 20px; background: color-mix(in oklab, var(--raised) 70%, transparent); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); box-shadow: var(--shadow-card); }
+.rows > * + * { border-top: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; }
+.row .ic { display: flex; width: 32px; height: 32px; flex: none; align-items: center; justify-content: center; color: var(--accent-ink); }
+.row .ic svg { width: 20px; height: 20px; fill: currentColor; }
+.row .tx { min-width: 0; flex: 1; }
+.row .t { font-size: 14.5px; font-weight: 500; }
+.row .d { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.btn { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 20px; border: 0; border-radius: 999px;
+  font: 500 14px/1 var(--text); white-space: nowrap; color: var(--sz-ink); background: var(--sz-glass);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--line-strong), 0 1px 2px rgb(20 10 40 / 7%); transition: opacity 300ms ease-out; }
+.btn.sm { height: 32px; gap: 6px; padding: 0 14px; font-size: 13px; }
+.btn.primary { isolation: isolate; background: var(--sz-accent); color: var(--sz-on-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%); }
+.btn.primary::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: url("../../../src/assets/grain.png") 0 0 / 128px 128px; mix-blend-mode: soft-light; opacity: var(--grain); }
+.btn.ghost { background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.btn[disabled] { opacity: 0.5; }
+.btn svg { width: 16px; height: 16px; fill: currentColor; }
+.btn.bare { background: transparent !important; box-shadow: none !important; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.foot > div { display: flex; align-items: center; gap: 8px; }
+.select { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px 0 14px; border-radius: 12px; background: var(--sz-glass); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--line-strong); font-size: 14px; }
+.select svg { width: 16px; height: 16px; fill: currentColor; color: var(--muted); }
+.meter { display: flex; align-items: center; gap: 3px; height: 96px; }
+.meter i { display: block; flex: 1; min-width: 2px; height: 100%; border-radius: 99px; background: var(--sz-accent); transform: scaleY(0.04); }
+.bar { height: 6px; width: 100%; overflow: hidden; border-radius: 99px; background: var(--tint-strong); }
+.bar > i { display: block; height: 100%; width: 35%; border-radius: 99px; background: var(--sz-accent); animation: pulse 1.2s ease-in-out infinite alternate; }
+.name { font: 300 56px/0.9 var(--display); text-transform: uppercase; }
+.note { margin: 12px 0 0; font-size: 13.5px; color: var(--muted); }
+
+/* Done(): a check mark and a few words in mono. The check is a stroke here so it can draw. */
+.done { position: relative; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font: 500 11.5px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--success); }
+.done svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.done .w { display: inline-block; }
+/* C: a soft-edged mask sweeps the words in, a glint riding its edge (background-clip: text from the success colour). */
+.done.reveal { -webkit-mask-image: linear-gradient(90deg, #000 0 33%, transparent 50%); mask-image: linear-gradient(90deg, #000 0 33%, transparent 50%);
+  -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; padding: 2px 2px 2px 0; }
+.done.reveal .w { color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, var(--success) 0 37%, var(--success-glint) 44%, var(--success) 51% 100%); background-size: 300% 100%; background-repeat: no-repeat; }
+/* A slot holds the thing that turns into Done; it keeps the row's height so nothing below moves. */
+.slot { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; min-height: 32px; }
+.slot.block { display: flex; justify-content: flex-start; min-height: 24px; }
+.slot .label { white-space: nowrap; }
+.slot .cap { position: absolute; display: block; border-radius: 999px; pointer-events: none; }
+
+/* A desktop made of flat shapes and windows, busy enough that the glass has something to bend. */
+:root { --desk: #e6e0d4; --s1: #df7a5e; --s2: #3d5a80; --s3: #f0c987; --s4: #7fb09a; --s5: #2f2b3a; --win: #fbfaf7; --win-bar: #ece7de; --win-line: rgb(40 36 50 / 16%); --win-line-2: rgb(40 36 50 / 9%); }
+[data-theme="dark"] { --desk: #16151c; --s1: #9a4a3a; --s2: #2b4a6e; --s3: #8a6a2e; --s4: #2f6656; --s5: #c9c3d9; --win: #24232b; --win-bar: #2d2c35; --win-line: rgb(255 255 255 / 17%); --win-line-2: rgb(255 255 255 / 8%); }
+body { background: var(--desk); }
+.desk { position: fixed; inset: 0; overflow: hidden; }
+.desk > * { position: absolute; }
+.desk .c1 { width: 46vw; height: 46vw; left: 6vw; top: 34vh; border-radius: 50%; background: var(--s1); }
+.desk .c2 { width: 30vw; height: 30vw; right: 4vw; top: 46vh; border-radius: 50%; background: var(--s3); }
+.desk .b1 { width: 120vw; height: 13vh; left: -10vw; top: 76vh; background: var(--s2); transform: rotate(-7deg); }
+.desk .b2 { width: 22vw; height: 60vh; left: 58vw; top: 18vh; background: var(--s4); border-radius: 28px; }
+.desk .win { border-radius: 12px; background: var(--win); box-shadow: 0 0 0 1px var(--win-line-2), 0 20px 50px -30px rgb(0 0 0 / 50%); overflow: hidden; }
+.desk .win::before { content: ""; display: block; height: 30px; background: var(--win-bar); }
+.desk .w1 { left: 22vw; top: 24vh; width: 38vw; height: 60vh; }
+.desk .w2 { left: 54vw; top: 56vh; width: 30vw; height: 40vh; }
+.desk .ln { position: static; height: 9px; margin: 12px 22px 0; border-radius: 3px; background: var(--win-line); }
+.desk .ln.s { width: 40%; } .desk .ln.m { width: 66%; } .desk .ln.l { width: 82%; }
+.desk .ln.h { height: 18px; width: 50%; margin-top: 22px; background: var(--s5); opacity: 0.8; }
+.head { padding: 14px 18px 16px; border-radius: 18px; background: var(--ui-bg); box-shadow: 0 0 0 1px var(--line-strong); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+
+/* The toast window: bottom-right, 520 points of content, 16 of padding; the stack grows upward. */
+.stage { position: fixed; inset: 0; }
+.toasts { position: absolute; right: 16px; bottom: 16px; width: 552px; display: flex; flex-direction: column; padding: 6px 16px 16px; isolation: isolate; }
+.item { display: grid; grid-template-rows: 1fr; padding-top: 10px; }
+.clip { min-height: 0; }
+/* .sz-toast and its parts, from overlay.css. */
+.sz-toast { position: relative; padding: 14px 18px 16px; border-radius: 20px; background: var(--sz-glass); color: var(--sz-ink);
+  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-line), 0 14px 36px -20px rgb(20 10 40 / 45%); font: 400 14px/1.45 var(--text); }
+[data-theme="dark"] .sz-toast { background: rgb(16 14 22 / min(100%, calc(var(--sz-glass-fill) + 44%))); color: color-mix(in oklab, var(--sz-accent) 25%, #ece9f3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(8% * var(--sz-glass-rim))), inset 0 0 0 1px var(--glass-line), 0 14px 36px -20px rgb(0 0 0 / 60%); }
+.sz-toast-title { margin: 0; font-weight: 500; font-size: 15px; }
+.sz-toast-body { margin: 2px 0 0; color: var(--ink-2); }
+[data-theme="dark"] .sz-toast-body { color: color-mix(in oklab, currentColor 68%, transparent); }
+.sz-toast.error .sz-toast-title { color: color-mix(in oklab, #d4183d 70%, var(--sz-ink)); }
+[data-theme="dark"] .sz-toast.error .sz-toast-title { color: #f5a3ad; }
+.sz-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.sz-button { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in oklab, var(--sz-ink) 12%, transparent); color: inherit; font: 500 13px/1 var(--text); }
+.sz-button.primary { background: var(--sz-accent); color: var(--sz-on-accent); }
+/* A repeat: a thin accent rim that comes and goes. */
+.flash { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px var(--sz-accent); opacity: 0; pointer-events: none; }
+
+/* ---------- Prototype chrome (same on every page) ---------- */
+.head { position: fixed; left: 24px; top: 20px; max-width: min(560px, 42vw); z-index: 5; }
+.head h1 { margin: 0; font: 600 34px/0.95 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
+.head p { margin: 6px 0 0; font: 400 13px/1.45 var(--text); color: var(--muted); }
+.head a { color: inherit; }
+.head .vnote { color: var(--sz-ink); }
+.ctl { position: fixed; right: 20px; top: 20px; z-index: 5; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: calc(100vw - 600px); padding: 5px; border-radius: 22px; background: var(--ui-bg); box-shadow: 0 0 0 1px var(--line-strong); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.ctl button { height: 26px; padding: 0 11px; border: 0; border-radius: 999px; background: transparent; color: var(--sz-ink); font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.ctl button:hover { background: var(--line); }
+.ctl button[aria-pressed="true"] { background: var(--sz-accent); color: #fff; }
+.ctl .sep { width: 1px; margin: 4px 2px; background: var(--line-strong); }
+.phase { position: fixed; right: 26px; bottom: 20px; z-index: 5; color: var(--faint); font: 500 10.5px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<header class="head">
+  <h1>4 · Overlay toasts</h1>
+  <p>Toasts in the screen's corner: one arriving, a repeat refreshing in place, Undo, one leaving from the middle while the rest close the gap. <a href="./index.html">All pages</a></p>
+  <p class="vnote" id="vnote"></p>
+</header>
+<nav class="ctl" aria-label="Playback">
+  <span id="vbtns" style="display:contents"></span><span class="sep"></span>
+  <button id="bPlay">Play</button><button id="bPause">Pause</button><button id="bSlow">Slow 0.25×</button><button id="bReplay">Replay</button>
+  <span class="sep"></span><button id="bReduced">Reduced</button><button id="bTheme">Dark</button>
+</nav>
+<div class="phase" id="phase"></div>
+<div class="desk" aria-hidden="true">
+  <div class="c1"></div><div class="b2"></div><div class="c2"></div>
+  <div class="win w1"><div class="ln h"></div><div class="ln l"></div><div class="ln m"></div><div class="ln l"></div><div class="ln s"></div><div class="ln m"></div><div class="ln l"></div><div class="ln s"></div><div class="ln m"></div><div class="ln l"></div><div class="ln m"></div><div class="ln s"></div><div class="ln l"></div></div>
+  <div class="b1"></div>
+  <div class="win w2"><div class="ln h"></div><div class="ln m"></div><div class="ln l"></div><div class="ln s"></div><div class="ln l"></div><div class="ln m"></div><div class="ln l"></div><div class="ln s"></div></div>
+</div>
+<main class="stage" id="stage"></main>
+
+<script>
+"use strict";
+const VARIANTS = [
+  { id: "a", name: "A · Rise and settle", note: "Toasts rise in on a spring, leave with a small drop and fade, and the others glide into place; a repeat bobs up once." },
+  { id: "b", name: "B · From the edge", note: "Toasts slide in from the screen's edge and leave back toward it; the others glide; a repeat is nudged in from the edge." },
+  { id: "c", name: "C · Fold", note: "Rows open and close, so the others move by layout alone; a repeat swells a touch." },
+];
+
+/* ---------- Shared prototype clock: one virtual time drives the scripted events and every animation ---------- */
+const Q = new URLSearchParams(location.search);
+const root = document.documentElement;
+root.dataset.theme = Q.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+const reduceQuery = matchMedia("(prefers-reduced-motion: reduce)");
+let reduced = Q.has("reduced") ? Q.get("reduced") !== "0" : reduceQuery.matches;
+reduceQuery.addEventListener("change", e => { if (!Q.has("reduced")) { reduced = e.matches; restart(); } });
+let variant = VARIANTS.find(v => v.id === Q.get("v"))?.id ?? VARIANTS[0].id;
+const clock = { t: 0, rate: Number(Q.get("rate")) || 1, playing: true, stopAt: null };
+let queue = [], generation = 0;
+const held = new Set();
+const $ = id => document.getElementById(id);
+const EASE = "cubic-bezier(0.2, 0.7, 0.2, 1)", SPRING = "cubic-bezier(0.2, 0.9, 0.25, 1.06)", IN = "cubic-bezier(0.4, 0, 1, 1)", INOUT = "cubic-bezier(0.65, 0, 0.35, 1)";
+/** Runs fn at virtual time `time` (seconds since the loop began). */
+function at(time, fn) { const i = queue.findIndex(e => e.time > time); queue.splice(i < 0 ? queue.length : i, 0, { time, fn }); }
+const later = (dt, fn) => at(clock.t + dt, fn);
+/** A WAAPI animation that holds its end state, created at the clock's rate (and paused if the clock is). */
+function play(el, frames, duration, opts = {}) {
+  const a = el.animate(frames, { duration, easing: EASE, fill: "both", ...opts });
+  a.playbackRate = clock.rate;
+  if (!clock.playing) { a.pause(); held.add(a); }
+  return a;
+}
+/** Runs fn when the animation ends, unless the loop restarted first. */
+function then(a, fn) { const g = generation; a.finished.then(() => { if (g === generation) fn(); }, () => {}); }
+const phaseEl = $("phase"), stageEl = $("stage");
+const setPhase = text => { phaseEl.textContent = text; };
+function restart(looped = false) {
+  generation++;
+  for (const a of document.getAnimations()) a.cancel();
+  held.clear(); queue = []; clock.t = 0;
+  root.classList.toggle("reduced", reduced);
+  SCENE.build();
+  SCENE.script();
+  if (!(looped && SCENE.seamless)) play(stageEl, [{ opacity: 0 }, { opacity: 1 }], reduced ? 120 : 280, { fill: "none" });
+  sync();
+}
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (clock.playing) {
+    clock.t += dt * clock.rate;
+    while (queue.length && queue[0].time <= clock.t) queue.shift().fn();
+    if (clock.stopAt != null && clock.t >= clock.stopAt) { clock.playing = false; clock.stopAt = null; sync(); }
+    else if (clock.t >= SCENE.loop) restart(true);
+  }
+  SCENE.frame?.(clock.playing ? dt * clock.rate : 0);
+  for (const a of document.getAnimations()) {
+    if (a.playbackRate !== clock.rate) a.playbackRate = clock.rate;
+    if (!clock.playing && a.playState === "running") { a.pause(); held.add(a); }
+  }
+  requestAnimationFrame(tick);
+}
+function resume() { clock.playing = true; for (const a of held) if (a.playState === "paused") a.play(); held.clear(); sync(); }
+const vbtns = VARIANTS.map(v => { const b = document.createElement("button"); b.textContent = v.name; b.onclick = () => choose(v.id); $("vbtns").append(b); return b; });
+function choose(id) { variant = id; const u = new URL(location.href); u.searchParams.set("v", id); history.replaceState(null, "", u); clock.playing = true; restart(); }
+function sync() {
+  vbtns.forEach((b, i) => b.setAttribute("aria-pressed", String(VARIANTS[i].id === variant)));
+  $("bPlay").setAttribute("aria-pressed", String(clock.playing));
+  $("bPause").setAttribute("aria-pressed", String(!clock.playing));
+  $("bSlow").setAttribute("aria-pressed", String(clock.rate < 1));
+  $("bReduced").setAttribute("aria-pressed", String(reduced));
+  $("bTheme").textContent = root.dataset.theme === "dark" ? "Light" : "Dark";
+  const v = VARIANTS.find(x => x.id === variant);
+  $("vnote").textContent = `${v.name}: ${v.note}${reduced ? " Reduced motion: a plain cross-fade." : ""}`;
+}
+$("bPlay").onclick = resume;
+$("bPause").onclick = () => { clock.playing = false; sync(); };
+$("bSlow").onclick = () => { clock.rate = clock.rate < 1 ? 1 : 0.25; sync(); };
+$("bReplay").onclick = () => { clock.playing = true; restart(); };
+$("bReduced").onclick = () => { reduced = !reduced; clock.playing = true; restart(); };
+$("bTheme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; sync(); };
+addEventListener("keydown", e => {
+  if (e.key === " ") { e.preventDefault(); clock.playing ? $("bPause").click() : resume(); }
+  const n = Number(e.key); if (n >= 1 && n <= VARIANTS.length) choose(VARIANTS[n - 1].id);
+  if (e.key === "r") $("bReplay").click();
+  if (e.key === "s") $("bSlow").click();
+});
+window.__pauseAt = time => { clock.stopAt = time; };
+window.__clock = clock;
+async function start() {
+  try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch {}
+  restart();
+  window.__ready = true;
+  requestAnimationFrame(tick);
+}
+
+/* ---------- This page ---------- */
+/* ---------- A bottom-anchored stack of toasts, newest last (shared by the two toast pages) ----------
+   Every toast sits in an .item (its gap is the item's padding-top) holding a .clip holding the toast itself, so
+   the FLIP (translate on .item), the entrance and exit (transform and opacity on .item), the fold (rows on .item)
+   and the nudge (transform on the toast) never fight over one property. */
+const SPRING_SOFT = "cubic-bezier(0.25, 1.1, 0.4, 1)";
+function Stack(el, { max, make }) {
+  const items = [];
+  const live = () => items.filter(i => !i.leaving);
+  // The window may be scaled to fit; rects are in screen points, styles in layout points.
+  const unit = () => el.getBoundingClientRect().width / el.offsetWidth || 1;
+  const snapshot = () => new Map(live().map(i => [i, i.node.getBoundingClientRect()]));
+  function flip(before, delay = 0) {
+    if (reduced || variant === "c") return;
+    const k = unit();
+    for (const [item, r0] of before) {
+      if (item.leaving) continue;
+      item.flip?.cancel();
+      const r1 = item.node.getBoundingClientRect(), dy = (r0.top - r1.top) / k;
+      if (Math.abs(dy) < 0.5) continue;
+      item.flip = play(item.node, [{ translate: `0 ${dy}px` }, { translate: "0 0" }], variant === "a" ? 460 : 380, { delay, easing: variant === "a" ? SPRING_SOFT : EASE, fill: "backwards" });
+    }
+  }
+  /** Takes a leaving toast out of the stack and plays its exit; the others close the gap. */
+  function detach(item, r0) {
+    item.leaving = true;
+    const node = item.node, clip = node.firstElementChild;
+    const gone = a => then(a, () => { node.remove(); items.splice(items.indexOf(item), 1); });
+    node.setAttribute("aria-hidden", "true");
+    if (variant === "c" && !reduced) {
+      // Fold: the toast fades and shrinks a little, then its row closes; the others follow by layout alone.
+      clip.style.overflow = "hidden";
+      play(clip, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.98)" }], 200, { easing: "ease-out" });
+      gone(play(node, [{ gridTemplateRows: "1fr", paddingTop: getComputedStyle(node).paddingTop }, { gridTemplateRows: "0fr", paddingTop: "0px" }], 300, { delay: 90, easing: EASE }));
+      return;
+    }
+    // Out of the flow, held where it was seen (anchored to the stack's bottom, which never moves).
+    const k = unit(), c = el.getBoundingClientRect();
+    item.flip?.cancel();
+    Object.assign(node.style, { position: "absolute", left: "auto", right: `${(c.right - r0.right) / k}px`, bottom: `${(c.bottom - r0.bottom) / k}px`, width: `${r0.width / k}px`, zIndex: "-1" });
+    if (reduced) gone(play(node, [{ opacity: 1 }, { opacity: 0 }], 150, { easing: "linear" }));
+    else if (variant === "a") gone(play(node, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(6px) scale(0.97)" }], 220, { easing: "ease-out" }));
+    else gone(play(node, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(72px)" }], 260, { easing: IN }));
+  }
+  function enter(item) {
+    const node = item.node, clip = node.firstElementChild;
+    // Entrances hold nothing once finished (fill: backwards): an ancestor left with an opacity effect would cut the
+    // toast's backdrop blur off from the desktop behind it.
+    if (reduced) { play(node, [{ opacity: 0 }, { opacity: 1 }], 160, { easing: "linear", fill: "backwards" }); return; }
+    if (variant === "a") play(node, [{ opacity: 0, transform: "translateY(16px) scale(0.97)" }, { opacity: 1, transform: "none" }], 420, { easing: SPRING, fill: "backwards" });
+    else if (variant === "b") play(node, [{ opacity: 0, transform: "translateX(56px)" }, { opacity: 1, transform: "none" }], 440, { easing: EASE, fill: "backwards" });
+    else {
+      clip.style.overflow = "hidden";
+      then(play(node, [{ gridTemplateRows: "0fr", paddingTop: "0px" }, { gridTemplateRows: "1fr", paddingTop: getComputedStyle(node).paddingTop }], 340, { easing: EASE, fill: "backwards" }), () => { clip.style.overflow = ""; });
+      play(clip, [{ opacity: 0, transform: "scale(0.98)" }, { opacity: 1, transform: "none" }], 280, { delay: 90, easing: "ease-out", fill: "backwards" });
+    }
+  }
+  /** The same toast again: it stays where it is and gives a small nudge (its timer would restart). */
+  function nudge(item) {
+    const toast = item.node.querySelector("[data-toast]"), flash = toast.querySelector(".flash");
+    play(flash, [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], reduced ? 700 : 620, { easing: "ease-out", fill: "none" });
+    if (reduced) return;
+    if (variant === "a") play(toast, [{ transform: "none" }, { transform: "translateY(-5px) scale(1.012)", offset: 0.3 }, { transform: "none" }], 420, { easing: "ease-out", fill: "none" });
+    else if (variant === "b") play(toast, [{ transform: "none" }, { transform: "translateX(-10px)", offset: 0.3 }, { transform: "none" }], 420, { easing: "ease-out", fill: "none" });
+    else play(toast, [{ transform: "none" }, { transform: "scale(1.018)", offset: 0.3 }, { transform: "none" }], 420, { easing: "ease-out", fill: "none" });
+  }
+  return {
+    add(spec) {
+      const same = live().find(i => i.id === spec.id);
+      if (same) { nudge(same); return "refresh"; }
+      const before = snapshot();
+      const node = document.createElement("div");
+      node.className = "item";
+      node.innerHTML = `<div class="clip"></div>`;
+      node.firstElementChild.append(make(spec));
+      const item = { id: spec.id, node };
+      items.push(item); el.append(node);
+      const over = live().slice(0, Math.max(0, live().length - max));
+      for (const old of over) detach(old, before.get(old));
+      enter(item);
+      flip(before);
+      return over.length ? "cap" : "add";
+    },
+    remove(id) {
+      const item = live().find(i => i.id === id);
+      if (!item) return;
+      const before = snapshot();
+      detach(item, before.get(item));
+      // The leaving toast gets a head start before the others close the gap, so they don't slide across it.
+      flip(before, variant === "b" ? 90 : 50);
+    },
+    button(id, selector) { return live().find(i => i.id === id)?.node.querySelector(selector); },
+  };
+}
+const NOTICES = {
+  nospeech: { title: "No speech detected", body: "Nothing was typed. Check your microphone and try again." },
+  copied: { title: "Copied to clipboard", body: "Press ⌘V to paste it where you need it." },
+  learned: { title: "Volplane added to the dictionary", body: "“Vole plane” becomes Volplane from now on.", actions: ["Undo"] },
+  micfail: { title: "The microphone didn’t start", body: "Check the input in Settings › Dictation, then try again.", error: true },
+};
+function makeToast({ id }) {
+  const n = NOTICES[id], el = document.createElement("div");
+  el.className = `sz-toast${n.error ? " error" : ""}`;
+  el.dataset.toast = id;
+  el.setAttribute("role", n.error ? "alert" : "status");
+  el.innerHTML = `<p class="sz-toast-title">${n.title}</p><p class="sz-toast-body">${n.body}</p>${n.actions ? `<div class="sz-actions">${n.actions.map((a, i) => `<button class="sz-button${i ? "" : " primary"}">${a}</button>`).join("")}</div>` : ""}<i class="flash"></i>`;
+  return el;
+}
+let stack = null;
+function press(el) { if (el && !reduced) play(el, [{ transform: "scale(1)" }, { transform: "scale(0.94)", offset: 0.4 }, { transform: "scale(1)" }], 220, { easing: "ease-out", fill: "none" }); }
+
+const SCENE = {
+  loop: 10.9,
+  build() {
+    stageEl.innerHTML = `<div class="toasts" id="toasts" aria-live="polite"></div>`;
+    stack = Stack($("toasts"), { max: 4, make: makeToast });
+    setPhase("Empty");
+  },
+  script() {
+    const add = (time, id, label) => at(time, () => { const r = stack.add({ id }); setPhase(r === "refresh" ? `${NOTICES[id].title} · again, refreshed` : `${label} arrives`); });
+    const remove = (time, id, why) => at(time, () => { stack.remove(id); setPhase(`${NOTICES[id].title} · ${why}`); });
+    add(0.5, "nospeech", "No speech detected");
+    add(1.5, "copied", "Copied");
+    add(2.5, "learned", "Volplane added");
+    add(3.6, "nospeech");
+    at(4.75, () => press(stack.button("learned", ".primary")));
+    remove(4.95, "learned", "Undo");
+    add(5.9, "micfail", "Microphone error");
+    remove(6.9, "copied", "timed out");
+    remove(8.6, "nospeech", "timed out");
+    remove(9.6, "micfail", "timed out");
+    at(this.loop - 0.3, () => setPhase("Empty"));
+  },
+};
+start();
+</script>
+</body>
+</html>

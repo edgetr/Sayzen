@@ -1,0 +1,60 @@
+/* Sayzen's accent system, shared by every surface (main window, island, pill).
+   One flat accent per preset, used only where something is chosen, pressed or live. Paper, surfaces and every text
+   step are neutral graphite and never take the accent, so the window reads the same in every preset.
+   <html data-accent="…" data-theme="light|dark"> selects the palette. Derived tokens are declared wherever an accent
+   is set, so a nested [data-accent] (an accent preview card) recomputes them. */
+
+/* Graphite is the default: near-black in the light, near-white at night. */
+:root, [data-accent="graphite"] { --sz-accent: #18181b; --sz-on-accent: #ffffff; --sz-accent-ink: #18181b; }
+[data-accent="ultramarine"] { --sz-accent: #2f54eb; --sz-on-accent: #ffffff; --sz-accent-ink: #2a4bd6; }
+[data-accent="clay"] { --sz-accent: #c2552d; --sz-on-accent: #ffffff; --sz-accent-ink: #a3421c; }
+[data-accent="iris"] { --sz-accent: #6354d9; --sz-on-accent: #ffffff; --sz-accent-ink: #5546c8; }
+[data-accent="rose"] { --sz-accent: #be3a66; --sz-on-accent: #ffffff; --sz-accent-ink: #a8305a; }
+
+/* At night each accent steps up so it keeps 4.5:1 as text on the dark paper and 3:1 as a fill; the words on it go
+   dark. */
+[data-theme="dark"], [data-theme="dark"] [data-accent="graphite"], [data-theme="dark"][data-accent="graphite"] { --sz-accent: #ededee; --sz-on-accent: #141415; --sz-accent-ink: #ededee; }
+[data-theme="dark"][data-accent="ultramarine"], [data-theme="dark"] [data-accent="ultramarine"] { --sz-accent: #6b8cff; --sz-on-accent: #0f1222; --sz-accent-ink: #7d9aff; }
+[data-theme="dark"][data-accent="clay"], [data-theme="dark"] [data-accent="clay"] { --sz-accent: #e07b54; --sz-on-accent: #1a120e; --sz-accent-ink: #e8896a; }
+[data-theme="dark"][data-accent="iris"], [data-theme="dark"] [data-accent="iris"] { --sz-accent: #9587fa; --sz-on-accent: #131120; --sz-accent-ink: #a497ff; }
+[data-theme="dark"][data-accent="rose"], [data-theme="dark"] [data-accent="rose"] { --sz-accent: #ea779c; --sz-on-accent: #1c1015; --sz-accent-ink: #f08aab; }
+
+/* Glass follows the person's system settings: Appearance › Liquid Glass from clear to tinted, Reduce Transparency
+   and Increase Contrast. Native sends the numbers (SystemGlass.swift) and lib/glass.ts sets them on <html>, with
+   data-transparency="reduced" and data-contrast="more". These defaults are the clear end, macOS's default. */
+:root {
+  --sz-glass-fill: 42%;     /* paper in a glass surface of its own (a notification, the pill without native glass) */
+  --sz-glass-panel: 80%;    /* how much a floating panel keeps of its raised fill */
+  --sz-glass-wash: 10%;     /* surface colour laid over native glass under text */
+  --sz-glass-blur: 12px;
+  --sz-glass-saturate: 1.8;
+  --sz-glass-rim: 1;        /* strength of the bright top edge */
+}
+
+/* Neutral graphite: paper, surfaces and ink are fixed values, never mixed from the accent. */
+:root, [data-accent] {
+  --sz-paper: #fafafa;
+  --sz-ink: #171717;
+  --sz-ink-2: #3f3f46;
+  --sz-rule: rgb(23 23 23 / 8%);
+  --sz-glass: color-mix(in oklab, var(--sz-paper) var(--sz-glass-fill), transparent);
+  --sz-glass-edge: rgb(255 255 255 / calc(70% * var(--sz-glass-rim)));
+  --sz-glass-line: rgb(23 23 23 / calc(10% * var(--sz-glass-rim)));
+  --sz-glass-filter: blur(var(--sz-glass-blur)) saturate(var(--sz-glass-saturate));
+}
+[data-theme="dark"], [data-theme="dark"] [data-accent] {
+  --sz-paper: #141415;
+  --sz-ink: #ededee;
+  --sz-ink-2: #c6c6cc;
+  --sz-rule: rgb(255 255 255 / 8%);
+  /* At night glass holds a little more paper, so light text keeps its contrast over bright desktops. */
+  --sz-glass: color-mix(in oklab, var(--sz-paper) min(100%, calc(var(--sz-glass-fill) + 10%)), transparent);
+  --sz-glass-edge: rgb(255 255 255 / calc(10% * var(--sz-glass-rim)));
+  --sz-glass-line: rgb(255 255 255 / calc(9% * var(--sz-glass-rim)));
+}
+
+/* Increase Contrast: every glass edge becomes a visible line. */
+[data-contrast="more"], [data-contrast="more"] [data-accent] { --sz-glass-line: color-mix(in oklab, var(--sz-ink) 34%, transparent); }
+
+/* Grain is retired: surfaces are flat. The class stays harmless for anything that still names it. */
+.sz-grain { position: relative; }

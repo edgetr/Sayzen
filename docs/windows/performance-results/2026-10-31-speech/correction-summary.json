@@ -1,0 +1,36 @@
+[
+  {
+    "name": "correction-1",
+    "seconds": 39.66064659999999,
+    "cpu": 2.5607878011751835,
+    "privateMiB": 1241.0536728896104,
+    "workingSetMiB": 163.33017958603895,
+    "gpu": {
+      "valid": true,
+      "samples": 19,
+      "mean": 0.13271674581788578,
+      "p95": 2.52161817053983,
+      "max": 2.52161817053983
+    },
+    "successfulReads": 180,
+    "misses": 0,
+    "readSpanSeconds": 39.859
+  },
+  {
+    "name": "correction-2",
+    "seconds": 39.6578404,
+    "cpu": 1.9699761563415845,
+    "privateMiB": 1243.3360659950658,
+    "workingSetMiB": 162.20985814144737,
+    "gpu": {
+      "valid": true,
+      "samples": 19,
+      "mean": 0.17276122524783158,
+      "p95": 3.2824632797088,
+      "max": 3.2824632797088
+    },
+    "successfulReads": 180,
+    "misses": 0,
+    "readSpanSeconds": 39.862
+  }
+]

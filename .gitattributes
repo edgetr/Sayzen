@@ -1,0 +1,2 @@
+# Test fixtures are compared byte for byte (include_str!), so Windows checkouts keep their LF line endings.
+windows/src/**/testdata/** text eol=lf

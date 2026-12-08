@@ -1,0 +1,288 @@
+{
+  "0": {
+    "pill": [
+      67.59020000000004,
+      24.95709999999997,
+      25.364100000000008,
+      25.454400000000078,
+      26.75189999999975
+    ],
+    "island": [
+      223.03110000000015,
+      23.179999999999836,
+      26.21849999999995,
+      29.133299999999963,
+      24.110000000000582
+    ],
+    "toast": [
+      83.45899999999983,
+      44.44809999999961,
+      39.22239999999965,
+      41.976299999999355,
+      45.73440000000028
+    ],
+    "noticeRepeats": [
+      190.95640000000094,
+      185.59969999999885,
+      187.77430000000095
+    ],
+    "approvalRepeats": [
+      454.7659999999996,
+      445.83290000000125,
+      458.08810000000085
+    ],
+    "notice": {
+      "milliseconds": 187.77430000000095,
+      "ok": true,
+      "text": "PULSE\n\nPerformance notice\n\nOpen Home\nesc\nDismiss"
+    },
+    "approval": {
+      "milliseconds": 458.08810000000085,
+      "ok": true,
+      "text": "SAYZEN\nPERFORMANCE_PROBE\n\nAllow Performance approval?\n\ntext: Performance argument\n\u00e2\u2020\u00b5\nAllow\nAlways\nesc\nDon\u00e2\u20ac\u2122t allow"
+    }
+  },
+  "a": {
+    "pill": [
+      60.94349999999997,
+      45.87289999999996,
+      33.539600000000064,
+      32.16800000000012,
+      34.330099999999675
+    ],
+    "island": [
+      228.41760000000022,
+      26.595600000000104,
+      29.417899999999918,
+      37.96900000000005,
+      23.85529999999926
+    ],
+    "toast": [],
+    "toastError": "CDP timeout: new Promise(r=>{const start=performance.now();function tick(){const el=document.querySelector(\".sz-toast\");let visible=!!el&&el.getBoundingClientRect().width>10&&el.getBoundingClientRect().height>10&&el.innerText.includes(\"\");for(let node=el;visible&&node;node=node.parentElement){const s=getComputedStyle(node);visible=s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)>.01}if(visible)requestAnimationFrame(()=>r({ok:true,text:el.innerText}));else if(performance.now()-start>5000)r({ok:false,text:document.body.innerText});else requestAnimationFrame(tick)}requestAnimationFrame(tick)})",
+    "noticeRepeats": [
+      33.89769999999953,
+      25.06970000000001,
+      25.013299999998708
+    ],
+    "approvalRepeats": [
+      454.7561999999998,
+      425.34669999999824,
+      430.46510000000126
+    ],
+    "notice": {
+      "milliseconds": 25.013299999998708,
+      "ok": true,
+      "text": "PULSE\n\nPerformance notice\n\nOpen Home\nesc\nDismiss"
+    },
+    "approval": {
+      "milliseconds": 430.46510000000126,
+      "ok": true,
+      "text": "SAYZEN\nPERFORMANCE_PROBE\n\nAllow Performance approval?\n\ntext: Performance argument\n\u00e2\u2020\u00b5\nAllow\nAlways\nesc\nDon\u00e2\u20ac\u2122t allow"
+    }
+  },
+  "b": {
+    "pill": [
+      70.8397,
+      52.10100000000011,
+      29.34120000000007,
+      30.248399999999947,
+      33.741599999999835
+    ],
+    "island": [
+      231.70450000000028,
+      34.378400000000056,
+      32.76080000000002,
+      24.136999999999716,
+      28.552999999999884
+    ],
+    "toast": [],
+    "toastError": "CDP timeout: new Promise(r=>{const start=performance.now();function tick(){const el=document.querySelector(\".sz-toast\");let visible=!!el&&el.getBoundingClientRect().width>10&&el.getBoundingClientRect().height>10&&el.innerText.includes(\"\");for(let node=el;visible&&node;node=node.parentElement){const s=getComputedStyle(node);visible=s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)>.01}if(visible)requestAnimationFrame(()=>r({ok:true,text:el.innerText}));else if(performance.now()-start>5000)r({ok:false,text:document.body.innerText});else requestAnimationFrame(tick)}requestAnimationFrame(tick)})",
+    "noticeRepeats": [
+      39.25080000000162,
+      31.29950000000099,
+      83.02319999999963
+    ],
+    "approvalRepeats": [
+      442.2973000000002,
+      425.2836000000025,
+      428.01390000000174
+    ],
+    "notice": {
+      "milliseconds": 83.02319999999963,
+      "ok": true,
+      "text": "PULSE\n\nPerformance notice\n\nOpen Home\nesc\nDismiss"
+    },
+    "approval": {
+      "milliseconds": 428.01390000000174,
+      "ok": true,
+      "text": "SAYZEN\nPERFORMANCE_PROBE\n\nAllow Performance approval?\n\ntext: Performance argument\n\u00e2\u2020\u00b5\nAllow\nAlways\nesc\nDon\u00e2\u20ac\u2122t allow"
+    }
+  },
+  "c": {
+    "pill": [
+      57.86830000000003,
+      37.339000000000055,
+      30.181600000000117,
+      28.314300000000003,
+      29.572599999999966
+    ],
+    "island": [
+      240.84299999999985,
+      29.6545000000001,
+      35.70900000000029,
+      29.184699999999793,
+      27.691100000000006
+    ],
+    "toast": [],
+    "toastError": "CDP timeout: new Promise(r=>{const start=performance.now();function tick(){const el=document.querySelector(\".sz-toast\");let visible=!!el&&el.getBoundingClientRect().width>10&&el.getBoundingClientRect().height>10&&el.innerText.includes(\"\");for(let node=el;visible&&node;node=node.parentElement){const s=getComputedStyle(node);visible=s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)>.01}if(visible)requestAnimationFrame(()=>r({ok:true,text:el.innerText}));else if(performance.now()-start>5000)r({ok:false,text:document.body.innerText});else requestAnimationFrame(tick)}requestAnimationFrame(tick)})",
+    "noticeRepeats": [
+      40.94049999999879,
+      28.86119999999937,
+      27.478800000000774
+    ],
+    "approvalRepeats": [
+      459.4944999999989,
+      432.238400000002,
+      426.1133000000009
+    ],
+    "notice": {
+      "milliseconds": 27.478800000000774,
+      "ok": true,
+      "text": "PULSE\n\nPerformance notice\n\nOpen Home\nesc\nDismiss"
+    },
+    "approval": {
+      "milliseconds": 426.1133000000009,
+      "ok": true,
+      "text": "SAYZEN\nPERFORMANCE_PROBE\n\nAllow Performance approval?\n\ntext: Performance argument\n\u00e2\u2020\u00b5\nAllow\nAlways\nesc\nDon\u00e2\u20ac\u2122t allow"
+    }
+  },
+  "d": {
+    "pill": [
+      64.7663,
+      28.35340000000008,
+      26.926600000000008,
+      25.006500000000187,
+      26.01369999999997
+    ],
+    "island": [
+      228.24270000000024,
+      27.928499999999985,
+      22.58109999999988,
+      24.311299999999846,
+      24.9991
+    ],
+    "toast": [
+      715.2385999999997,
+      43.70759999999973,
+      40.34299999999985,
+      48.48779999999988,
+      46.501000000000204
+    ],
+    "noticeRepeats": [
+      194.45600000000013,
+      187.01330000000053,
+      188.07300000000032
+    ],
+    "approvalRepeats": [
+      448.8083999999999,
+      446.54140000000007,
+      438.7553000000007
+    ],
+    "notice": {
+      "milliseconds": 188.07300000000032,
+      "ok": true,
+      "text": "PULSE\n\nPerformance notice\n\nOpen Home\nesc\nDismiss"
+    },
+    "approval": {
+      "milliseconds": 438.7553000000007,
+      "ok": true,
+      "text": "SAYZEN\nPERFORMANCE_PROBE\n\nAllow Performance approval?\n\ntext: Performance argument\n\u00e2\u2020\u00b5\nAllow\nAlways\nesc\nDon\u00e2\u20ac\u2122t allow"
+    }
+  },
+  "e-a": {
+    "pill": [
+      63.97619999999995,
+      22.68520000000001,
+      23.41579999999999,
+      29.909000000000106,
+      25.3733000000002
+    ],
+    "island": [
+      227.02019999999993,
+      23.251400000000103,
+      21.121299999999792,
+      27.959200000000237,
+      23.380300000000716
+    ],
+    "toast": [
+      79.95449999999983,
+      35.248499999999694,
+      36.1248999999998,
+      44.97349999999915,
+      47.41069999999945
+    ],
+    "noticeRepeats": [
+      187.26860000000033,
+      188.21039999999994,
+      189.16690000000017
+    ],
+    "approvalRepeats": [
+      442.6882000000005,
+      434.47659999999996,
+      425.40549999999894
+    ],
+    "notice": {
+      "milliseconds": 189.16690000000017,
+      "ok": true,
+      "text": "PULSE\n\nPerformance notice\n\nOpen Home\nesc\nDismiss"
+    },
+    "approval": {
+      "milliseconds": 425.40549999999894,
+      "ok": true,
+      "text": "SAYZEN\nPERFORMANCE_PROBE\n\nAllow Performance approval?\n\ntext: Performance argument\n\u00e2\u2020\u00b5\nAllow\nAlways\nesc\nDon\u00e2\u20ac\u2122t allow"
+    }
+  },
+  "e-b": {
+    "pill": [
+      63.8005,
+      26.605500000000006,
+      25.28189999999995,
+      31.10419999999999,
+      25.774900000000343
+    ],
+    "island": [
+      223.3762999999999,
+      27.592499999999745,
+      23.965999999999894,
+      25.339100000000144,
+      26.856799999999566
+    ],
+    "toast": [
+      78.83889999999974,
+      36.72730000000047,
+      35.51289999999972,
+      43.36779999999999,
+      45.096700000000055
+    ],
+    "noticeRepeats": [
+      187.9269000000004,
+      186.97620000000097,
+      188.73500000000058
+    ],
+    "approvalRepeats": [
+      444.6872999999996,
+      424.1608000000015,
+      429.54719999999907
+    ],
+    "notice": {
+      "milliseconds": 188.73500000000058,
+      "ok": true,
+      "text": "PULSE\n\nPerformance notice\n\nOpen Home\nesc\nDismiss"
+    },
+    "approval": {
+      "milliseconds": 429.54719999999907,
+      "ok": true,
+      "text": "SAYZEN\nPERFORMANCE_PROBE\n\nAllow Performance approval?\n\ntext: Performance argument\n\u00e2\u2020\u00b5\nAllow\nAlways\nesc\nDon\u00e2\u20ac\u2122t allow"
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "method": "30 one-second process CPU/memory intervals, 16 logical processors; tree sums",
+  "rows": [
+    {
+      "step": "en-permissions",
+      "seconds": 30.436999999918044,
+      "cpu": 0.12188325260530196,
+      "wsMiB": 724.2140625,
+      "privateMiB": 360.69140625,
+      "processes": 10.0
+    },
+    {
+      "step": "en-model",
+      "seconds": 30.42200000002049,
+      "cpu": 0.02883866348590339,
+      "wsMiB": 762.2065104166667,
+      "privateMiB": 379.278515625,
+      "processes": 10.033333333333333
+    },
+    {
+      "step": "en-download",
+      "seconds": 30.54700000002049,
+      "cpu": 4.112275455584947,
+      "wsMiB": 823.4251302083334,
+      "privateMiB": 872.7657552083333,
+      "processes": 10.0
+    },
+    {
+      "step": "en-04-microphone",
+      "seconds": 30.46799999999348,
+      "cpu": 0.6509325747000576,
+      "wsMiB": 836.5428385416667,
+      "privateMiB": 1193.3220052083334,
+      "processes": 10.0
+    },
+    {
+      "step": "excluded-en-tryit-navigation-overlap",
+      "seconds": 30.46799999999348,
+      "cpu": 0.30487012804056696,
+      "wsMiB": 868.1061197916666,
+      "privateMiB": 1211.9096354166666,
+      "processes": 10.0
+    },
+    {
+      "step": "en-assistant",
+      "seconds": 30.45400000002701,
+      "cpu": 0.1250240658893381,
+      "wsMiB": 864.057421875,
+      "privateMiB": 1203.0130208333333,
+      "processes": 10.0
+    },
+    {
+      "step": "en-finish",
+      "seconds": 30.43700000003446,
+      "cpu": 0.20769281115390756,
+      "wsMiB": 867.9584635416667,
+      "privateMiB": 1216.826171875,
+      "processes": 10.0
+    },
+    {
+      "step": "en-welcome",
+      "seconds": 30.45299999997951,
+      "cpu": 0.07697435752637966,
+      "wsMiB": 844.5713541666667,
+      "privateMiB": 1208.4852864583333,
+      "processes": 10.0
+    },
+    {
+      "step": "en-tryit",
+      "seconds": 30.42200000002049,
+      "cpu": 0.20210966187080195,
+      "wsMiB": 862.0196614583333,
+      "privateMiB": 1206.034375,
+      "processes": 10.0
+    },
+    {
+      "step": "tr-welcome",
+      "seconds": 30.42200000002049,
+      "cpu": 0.0673885322522048,
+      "wsMiB": 903.4717447916667,
+      "privateMiB": 1277.49375,
+      "processes": 10.0
+    },
+    {
+      "step": "tr-permissions",
+      "seconds": 30.46799999999348,
+      "cpu": 0.1186256452568226,
+      "wsMiB": 834.9544270833334,
+      "privateMiB": 1192.9466145833333,
+      "processes": 10.0
+    },
+    {
+      "step": "tr-model",
+      "seconds": 30.45299999997951,
+      "cpu": 0.05124176198977656,
+      "wsMiB": 840.1259114583333,
+      "privateMiB": 1194.3747395833334,
+      "processes": 10.0
+    },
+    {
+      "step": "tr-microphone",
+      "seconds": 30.483999999938533,
+      "cpu": 0.3038612159501107,
+      "wsMiB": 847.0364583333334,
+      "privateMiB": 1195.4848958333334,
+      "processes": 10.0
+    },
+    {
+      "step": "tr-tryit",
+      "seconds": 30.43700000003446,
+      "cpu": 0.1573513995679598,
+      "wsMiB": 845.5821614583333,
+      "privateMiB": 1191.3095052083333,
+      "processes": 10.0
+    },
+    {
+      "step": "tr-assistant",
+      "seconds": 30.436999999918044,
+      "cpu": 0.08016251976105634,
+      "wsMiB": 865.9950520833333,
+      "privateMiB": 1211.651953125,
+      "processes": 10.0
+    },
+    {
+      "step": "tr-finish",
+      "seconds": 30.469000000040978,
+      "cpu": 0.12183830267274433,
+      "wsMiB": 847.5001302083333,
+      "privateMiB": 1231.14765625,
+      "processes": 10.0
+    }
+  ]
+}

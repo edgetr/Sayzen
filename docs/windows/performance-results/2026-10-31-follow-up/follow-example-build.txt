@@ -1,0 +1,75 @@
+cargo : warning: variable does not need to be mutable
+
+At D:\dev\tools\speech-perf\follow-accuracy.ps1:5 char:1
+
++ cargo build -j 2 --manifest-path D:/dev/Sayzen/windows/Cargo.toml --l ...
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: (warning: variab...d to be mutable:String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+   --> vendor\whisper-rs-sys\build.rs:137:13
+
+    |
+
+137 |         let mut bindings = bindgen::Builder::default()
+
+    |             ----^^^^^^^^
+
+    |             |
+
+    |             help: remove this `mut`
+
+    |
+
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+
+
+warning: `whisper-rs-sys` (build script) generated 1 warning
+
+   Compiling sayzen v2.1.0 (D:\dev\Sayzen\windows)
+
+warning: variant `UnknownModel` is never constructed
+
+  --> examples\..\src\win\speech.rs:65:5
+
+   |
+
+64 | pub enum SpeechError {
+
+   |          ----------- variant in this enum
+
+65 |     UnknownModel(String),
+
+   |     ^^^^^^^^^^^^
+
+   |
+
+   = note: `SpeechError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code
+
+analysis
+
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+
+warning: function `gpu_available` is never used
+
+   --> examples\..\src\win\speech.rs:173:15
+
+    |
+
+173 | pub(super) fn gpu_available() -> Option<bool> {
+
+    |               ^^^^^^^^^^^^^
+
+
+
+warning: `sayzen` (example "transcribe") generated 2 warnings
+
+    Finished `release` profile [optimized] target(s) in 16.01s

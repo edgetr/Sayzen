@@ -1,0 +1,83 @@
+{
+  "about": "About Sayzen",
+  "updates": "Check for Updates…",
+  "settings": "Settings…",
+  "services": "Services",
+  "hide": "Hide Sayzen",
+  "hide_others": "Hide Others",
+  "show_all": "Show All",
+  "quit": "Quit Sayzen",
+  "file": "File",
+  "close_window": "Close Window",
+  "close_all": "Close All",
+  "edit": "Edit",
+  "undo": "Undo",
+  "redo": "Redo",
+  "cut": "Cut",
+  "copy": "Copy",
+  "paste": "Paste",
+  "paste_plain": "Paste and Match Style",
+  "delete": "Delete",
+  "select_all": "Select All",
+  "view": "View",
+  "full_screen": "Enter Full Screen",
+  "screens": {
+    "home": "Home",
+    "notes": "Notes",
+    "dictionary": "Dictionary",
+    "snippets": "Snippets",
+    "formatting": "Formatting",
+    "commands": "Commands",
+    "agents": "Agents",
+    "history": "History",
+    "insights": "Insights"
+  },
+  "window": "Window",
+  "minimize": "Minimize",
+  "zoom": "Zoom",
+  "main_window": "Sayzen",
+  "front": "Bring All to Front",
+  "help": "Help",
+  "help_docs": "Sayzen Help",
+  "whats_new": "What’s New in Sayzen",
+  "tray": {
+    "dictate": "Start Dictating",
+    "dictate_stop": "Stop Dictating",
+    "talk": "Talk to Sayzen",
+    "recent": "Recent Dictations",
+    "recent_none": "No dictations yet",
+    "history": "Show History",
+    "pulse_now": "Look Now",
+    "annotate": "Annotate the Screen",
+    "annotate_stop": "Stop Annotating",
+    "microphone": "Microphone",
+    "system_default": "System Default",
+    "system_default_named": "System Default ({name})",
+    "show": "Show Sayzen",
+    "quit": "Quit"
+  },
+  "account_page": {
+    "done": "You're signed in to Sayzen. You can close this tab and go back to the app.",
+    "failed": "Sign-in didn't finish. Go back to Sayzen and try again."
+  },
+  "connection_page": {
+    "done": "You're connected. You can close this tab and go back to Sayzen.",
+    "failed": "Sign-in didn't finish. Go back to Sayzen and try again."
+  },
+  "quiet_run": {
+    "not_connected": "{agent} isn't connected, so this didn't run.",
+    "timeout": "{agent} took too long, so Sayzen stopped it.",
+    "agent_failed": "{agent} didn't answer. Try again, or let Sayzen run it (Settings › Assistant)."
+  },
+  "assistant_tasks": {
+    "task": "Task",
+    "instruction": "Give the task a name and an instruction.",
+    "choose": "Choose a task from this session.",
+    "limit": "This session has reached its task limit.",
+    "personal_result": "Personal data was read for that answer only; read it again for a new answer."
+  },
+  "startup": {
+    "webview_missing": "Sayzen needs the Microsoft Edge WebView2 Runtime, which isn’t on this PC. Open Microsoft’s download page? After installing it, open Sayzen again.",
+    "failed": "Sayzen couldn’t start."
+  }
+}

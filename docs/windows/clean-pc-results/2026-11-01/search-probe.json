@@ -1,0 +1,27 @@
+{
+
+  "ggml-base.dll": {
+
+    "loaded": true,
+
+    "error": 0
+
+  },
+
+  "ggml-cpu-haswell.dll": {
+
+    "loaded": true,
+
+    "error": 0
+
+  },
+
+  "ggml-vulkan.dll": {
+
+    "loaded": false,
+
+    "error": 126
+
+  }
+
+}

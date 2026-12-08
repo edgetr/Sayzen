@@ -1,0 +1,9 @@
+{
+  "D:\\dev\\tools\\speech-perf\\final-measured.patch": "912563c6d6a04edc888084d9d21abb3cb551fef9747f936115adf3f2927490e0",
+  "D:\\szg\\x86_64-pc-windows-msvc\\release\\Sayzen.exe": "b89f2dd564b9b35cd08dedaca5bf82e86950ff3cbfd4e5d6fa64d59412c99343",
+  "D:\\dev\\tools\\speech-perf\\Bench-v4.exe": "ba0e635bd5713cc1226559e2bfa85eb0e35f6d1097b6738477f28cf0d9d889fa",
+  "archivedPatch": {
+    "name": "turbo4-measured.patch",
+    "sha256": "912563c6d6a04edc888084d9d21abb3cb551fef9747f936115adf3f2927490e0"
+  }
+}

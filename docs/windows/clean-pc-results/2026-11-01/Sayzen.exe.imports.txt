@@ -1,0 +1,93 @@
+Microsoft (R) COFF/PE Dumper Version 14.44.35229.0
+
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+
+
+
+Dump of file D:\dev\Sayzen\dist\windows\app\Sayzen.exe
+
+
+
+File Type: EXECUTABLE IMAGE
+
+
+
+  Image has the following dependencies:
+
+
+
+    bcryptprimitives.dll
+
+    ntdll.dll
+
+    kernel32.dll
+
+    oleaut32.dll
+
+    api-ms-win-core-winrt-l1-1-0.dll
+
+    combase.dll
+
+    user32.dll
+
+    api-ms-win-core-synch-l1-2-0.dll
+
+    crypt32.dll
+
+    ole32.dll
+
+    shell32.dll
+
+    gdi32.dll
+
+    dwmapi.dll
+
+    imm32.dll
+
+    shlwapi.dll
+
+    api-ms-win-shcore-scaling-l1-1-1.dll
+
+    comctl32.dll
+
+    wtsapi32.dll
+
+    propsys.dll
+
+    advapi32.dll
+
+    winmm.dll
+
+    secur32.dll
+
+    api-ms-win-core-winrt-error-l1-1-0.dll
+
+    ws2_32.dll
+
+    whisper.dll
+
+    ggml.dll
+
+    ggml-base.dll
+
+    winsqlite3.dll
+
+
+
+  Summary
+
+
+
+        7000 .data
+
+        1000 .fptable
+
+       1A000 .pdata
+
+      2D4000 .rdata
+
+       1A000 .reloc
+
+      7F8000 .text

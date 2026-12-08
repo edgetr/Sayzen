@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Sayzen (simulated engine)</title>
+    <!-- Development only: the main window against dev/mock. ?onboarding=1 starts in onboarding, ?theme=light|dark, ?empty=1 empty Commands, Agents, Insights and Notes, ?notes=empty|long|nokey Notes empty, with a long note, or without an API key, ?update=1 an update waiting (?update=later: after 3 s), ?glass=clear|tinted|solid|contrast the system's glass settings (?native=1: as if native glass sat behind the sidebar), ?account=in|shared|expired|fail|off the optional account (signed in; signed in with shared notes and an invitation; the sign-in ended; the sharing server refuses it; not configured). -->
+    <script src="./glass-looks.js"></script>
+    <script src="./mock/core.js"></script>
+    <script src="./mock/app.js"></script>
+    <script src="./mock/home.js"></script>
+    <script src="./mock/assistant.js"></script>
+    <script src="./mock/notes.js"></script>
+    <script src="./mock/account.js"></script>
+    <script src="./mock/meetings.js"></script>
+    <script src="./mock/annotate.js"></script>
+    <script src="./mock/library.js"></script>
+    <script src="./mock/commands.js"></script>
+    <script src="./mock/settings.js"></script>
+    <script src="./mock/insights.js"></script>
+    <script src="./mock/agents.js"></script>
+    <script src="./mock/onboarding.js"></script>
+    <script src="/sayzen-bridge.js"></script>
+    <script src="/theme.js"></script>
+    <!-- The paper before the styles arrive, so the window never flashes another colour (theme.js sets data-theme). -->
+    <style>html { background: #fafafa; } html[data-theme="dark"] { background: #141415; }</style>
+    <script type="module" src="/src/main.tsx"></script>
+  </head>
+  <body><div id="root"></div></body>
+</html>

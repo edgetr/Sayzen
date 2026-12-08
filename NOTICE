@@ -1,0 +1,19 @@
+Sayzen
+Copyright 2026 Gökay Ege Süren and contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It includes third-party software under their own licences; see
+THIRD_PARTY_NOTICES.md.
+
+Trademarks
+----------
+"Sayzen" and the Sayzen icon are trademarks of Gökay Ege Süren.
+The Apache License does not grant permission to use them (section 6). The
+brand files are not covered by the licence: assets/brand/, Resources/Sayzen.iconset,
+Resources/AppIcon.icns, Resources/TrayIcon.png, web/src/assets/icon.png,
+site/favicon.ico, site/favicon.svg, site/apple-touch-icon.png and
+site/icon-384.webp.
+
+You may fork and ship this code, but a fork must use a different name and icon
+and must not suggest that it is Sayzen or is endorsed by its authors. Saying a
+fork is "based on Sayzen" is fine.

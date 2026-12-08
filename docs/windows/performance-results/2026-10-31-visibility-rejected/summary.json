@@ -1,0 +1,469 @@
+{
+  "scenario": "VA-main",
+  "harnessSha256": "2A47E8EF286699CFCC770C7F1B9C357DE574D0856A816D0C77B5FD8CA078D533",
+  "sha256": "C9CD721210CFC365B0B32B2CFB5BE8985C8BD03B49F45F3D437A31EC496D8119",
+  "elapsedSeconds": 332.5696208,
+  "sampleCount": 12,
+  "summary": {
+    "workingSetBytes": {
+      "average": null,
+      "maximum": null,
+      "p95": null,
+      "validSamples": 0
+    },
+    "gpuEngineSumPercent": {
+      "average": null,
+      "maximum": null,
+      "p95": null,
+      "validSamples": 0
+    },
+    "cpuPercent": {
+      "average": null,
+      "maximum": null,
+      "p95": null,
+      "validSamples": 0
+    },
+    "dedicatedGpuBytes": {
+      "average": null,
+      "maximum": null,
+      "p95": null,
+      "validSamples": 0
+    },
+    "contextSwitchesPerSecond": {
+      "average": null,
+      "maximum": null,
+      "p95": null,
+      "validSamples": 0
+    },
+    "privateBytes": {
+      "average": null,
+      "maximum": null,
+      "p95": null,
+      "validSamples": 0
+    }
+  },
+  "processSummary": [
+    {
+      "summary": {
+        "dedicatedGpuBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "workingSetBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "gpuEngineSumPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "contextSwitchesPerSecond": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "privateBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "cpuPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        }
+      },
+      "pid": 4136,
+      "role": "utility"
+    },
+    {
+      "summary": {
+        "dedicatedGpuBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "workingSetBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "gpuEngineSumPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "contextSwitchesPerSecond": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "privateBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "cpuPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        }
+      },
+      "pid": 10488,
+      "role": "crashpad-handler"
+    },
+    {
+      "summary": {
+        "dedicatedGpuBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "workingSetBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "gpuEngineSumPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "contextSwitchesPerSecond": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "privateBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "cpuPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        }
+      },
+      "pid": 13372,
+      "role": "renderer"
+    },
+    {
+      "summary": {
+        "dedicatedGpuBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "workingSetBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "gpuEngineSumPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "contextSwitchesPerSecond": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "privateBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "cpuPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        }
+      },
+      "pid": 15528,
+      "role": "gpu-process"
+    },
+    {
+      "summary": {
+        "dedicatedGpuBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "workingSetBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "gpuEngineSumPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "contextSwitchesPerSecond": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "privateBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "cpuPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        }
+      },
+      "pid": 21468,
+      "role": "Sayzen"
+    },
+    {
+      "summary": {
+        "dedicatedGpuBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "workingSetBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "gpuEngineSumPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "contextSwitchesPerSecond": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "privateBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "cpuPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        }
+      },
+      "pid": 23824,
+      "role": "renderer"
+    },
+    {
+      "summary": {
+        "dedicatedGpuBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "workingSetBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "gpuEngineSumPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "contextSwitchesPerSecond": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "privateBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "cpuPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        }
+      },
+      "pid": 34476,
+      "role": "browser"
+    },
+    {
+      "summary": {
+        "dedicatedGpuBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "workingSetBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "gpuEngineSumPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "contextSwitchesPerSecond": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "privateBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "cpuPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        }
+      },
+      "pid": 42224,
+      "role": "renderer"
+    },
+    {
+      "summary": {
+        "dedicatedGpuBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "workingSetBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "gpuEngineSumPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "contextSwitchesPerSecond": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "privateBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "cpuPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        }
+      },
+      "pid": 42868,
+      "role": "renderer"
+    },
+    {
+      "summary": {
+        "dedicatedGpuBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "workingSetBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "gpuEngineSumPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "contextSwitchesPerSecond": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "privateBytes": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        },
+        "cpuPercent": {
+          "average": null,
+          "maximum": null,
+          "p95": null,
+          "validSamples": 0
+        }
+      },
+      "pid": 45232,
+      "role": "utility"
+    }
+  ],
+  "rawSha256": "678664af6625aebc88b953524abf76c2df5d21727d908e93c3eaa2dff7545896",
+  "decision": "No valid baseline intervals; candidate on was not measured. Candidate reverted."
+}

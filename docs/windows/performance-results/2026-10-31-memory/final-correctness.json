@@ -1,0 +1,19 @@
+{
+  "dictation": {
+    "ok": true,
+    "text": ""
+  },
+  "approval": {
+    "ok": true,
+    "text": "SAYZEN\nAGENT_TASK\n\nAllow Agent task?\n\ntext: Performance approval; no agent is launched\n↵\nAllow\nesc\nDon’t allow"
+  },
+  "mainDenied": true,
+  "nativeApproval": {
+    "allowed": true
+  },
+  "notice": {
+    "ok": true,
+    "text": "PULSE\n\nPerformance notice\n\nOpen Home\nesc\nDismiss"
+  },
+  "scope": "native snapshots and real approval; no speech scenarios"
+}

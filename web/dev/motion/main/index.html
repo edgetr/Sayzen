@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- Sayzen · motion prototypes for the main window: eight moments, each with two or three variants to compare. -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayzen main window motion</title>
+<style>
+@font-face { font-family: "Sofia Sans Extra Condensed"; font-weight: 100 900; src: url("../../../node_modules/@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Geist"; font-weight: 100 900; src: url("../../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; src: url("../../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2") format("woff2-variations"); }
+:root { --accent: #8b80f9; --bg: color-mix(in oklab, var(--accent) 6%, #fbfaf8); --ink: color-mix(in oklab, var(--accent) 62%, #15122a); --ink-2: color-mix(in oklab, var(--ink) 62%, transparent); --rule: color-mix(in oklab, var(--ink) 12%, transparent); --accent-ink: color-mix(in oklab, var(--accent) 75%, var(--ink)); color-scheme: light; }
+[data-theme="dark"] { --bg: color-mix(in oklab, var(--accent) 9%, #0e0d11); --ink: color-mix(in oklab, var(--accent) 58%, #f3f1f8); color-scheme: dark; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink); font: 400 15px/1.5 "Geist", -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+main { width: min(720px, 100vw - 48px); padding: 48px 0; }
+.label { font: 500 11px/1.2 "Geist Mono", ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+h1 { margin: 10px 0 8px; font: 300 64px/0.86 "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: -.01em; }
+p { margin: 0 0 30px; color: var(--ink-2); }
+a { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: baseline; padding: 15px 0; border-top: 1px solid var(--rule); color: inherit; text-decoration: none; }
+a:last-of-type { border-bottom: 1px solid var(--rule); }
+a b { font: 300 30px/1 "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif; text-transform: uppercase; }
+a span { color: var(--ink-2); }
+a:hover b { color: var(--accent-ink); }
+small { display: block; margin-top: 24px; color: var(--ink-2); font: 500 11px/1.7 "Geist Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+button { margin-top: 18px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule); font: 500 10.5px/1 "Geist Mono", ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<main>
+  <div class="label">Sayzen · prototypes</div>
+  <h1>Main window motion</h1>
+  <p>Eight moments in the main window, each looping with two or three variants side by side. Nothing here is in the app yet.</p>
+  <a href="./1-sidebar.html"><b>1 · Sidebar selection</b><span>The current screen's capsule slides between items: ease, spring, or a slight stretch.</span></a>
+  <a href="./2-rows.html"><b>2 · Saving, accepting, deleting</b><span>A new row arrives (scrolled into view), a suggestion moves into the list, a row folds shut.</span></a>
+  <a href="./3-history.html"><b>3 · Opening a session</b><span>History row to session and back: slide in, push, or expand from the row.</span></a>
+  <a href="./4-home.html"><b>4 · Home: a new dictation</b><span>A row slides into Recent; totals roll only when they change: odometer, count-up, cross-fade.</span></a>
+  <a href="./5-agent.html"><b>5 · An agent task finishing</b><span>The shimmering running card folds away and the task arrives in Recent tasks.</span></a>
+  <a href="./6-close.html"><b>6 · Dialogs and menus closing</b><span>Reverse pop, fade-down, or scale to origin, all shorter than opening.</span></a>
+  <a href="./7-insights.html"><b>7 · Insights bars</b><span>Columns and bars grow once on first view, not on tab switches: staggered, together, sweep.</span></a>
+  <a href="./8-update.html"><b>8 · The Update button</b><span>The button's arrival and its release-notes card: written in, grown from the icon, or quiet.</span></a>
+  <small>Each page has Play, Pause, Slow 0.25×, Replay, Reduced and Light/Dark, plus a scrubber. Space pauses. ?theme=light, ?reduced=1, ?t=seconds freezes a frame.</small>
+  <button id="theme">Light</button>
+</main>
+<script>
+const root = document.documentElement, q = new URLSearchParams(location.search);
+if (q.get("theme")) root.dataset.theme = q.get("theme");
+const button = document.getElementById("theme");
+const sync = () => { button.textContent = root.dataset.theme === "dark" ? "Light" : "Dark"; };
+button.onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; sync(); };
+// Pass the theme on to the pages.
+document.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { if (root.dataset.theme === "light") a.href += "?theme=light"; }));
+sync();
+</script>
+</body>
+</html>

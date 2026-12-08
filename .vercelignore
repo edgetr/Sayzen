@@ -1,0 +1,4 @@
+# The sayzen project builds site/. CLI deploys run from the repository root,
+# so upload only that folder.
+/*
+!/site

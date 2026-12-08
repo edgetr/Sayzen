@@ -1,0 +1,131 @@
+cargo : warning: variable does not need to be mutable
+
+At D:\dev\tools\speech-perf\follow-tests.ps1:16 char:1
+
++ cargo check -j 2 --manifest-path D:/dev/Sayzen/windows/Cargo.toml --l ...
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: (warning: variab...d to be mutable:String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+   --> vendor\whisper-rs-sys\build.rs:137:13
+
+    |
+
+137 |         let mut bindings = bindgen::Builder::default()
+
+    |             ----^^^^^^^^
+
+    |             |
+
+    |             help: remove this `mut`
+
+    |
+
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+
+
+warning: `whisper-rs-sys` (build script) generated 1 warning
+
+    Checking sayzen v2.1.0 (D:\dev\Sayzen\windows)
+
+warning: unused import: `crate::engine::Platform`
+
+   --> src\win\overlays.rs:746:25
+
+    |
+
+746 |                     use crate::engine::Platform;
+
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^
+
+    |
+
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+
+
+warning: method `began` is never used
+
+   --> src\engine\recording\words.rs:144:12
+
+    |
+
+137 | impl SpeechPause {
+
+    | ---------------- method in this implementation
+
+...
+
+144 |     pub fn began(&mut self, audio: &RecentAudio) -> Option<f64> {
+
+    |            ^^^^^
+
+    |
+
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+
+warning: constant `SAMPLE_RATE` is never used
+
+  --> src\win\speech.rs:15:11
+
+   |
+
+15 | pub const SAMPLE_RATE: u32 = 16_000;
+
+   |           ^^^^^^^^^^^
+
+
+
+warning: variant `UnknownModel` is never constructed
+
+  --> src\win\speech.rs:65:5
+
+   |
+
+64 | pub enum SpeechError {
+
+   |          ----------- variant in this enum
+
+65 |     UnknownModel(String),
+
+   |     ^^^^^^^^^^^^
+
+   |
+
+   = note: `SpeechError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code
+
+analysis
+
+
+
+warning: method `transcribe` is never used
+
+   --> src\win\speech.rs:259:12
+
+    |
+
+204 | impl Transcriber {
+
+    | ---------------- method in this implementation
+
+...
+
+259 |     pub fn transcribe(&self, samples: &[f32], language: Option<&str>, prompt: Option<&str>) ->
+
+Result<Transcript, SpeechError> {
+
+    |            ^^^^^^^^^^
+
+
+
+warning: `sayzen` (bin "Sayzen") generated 5 warnings
+
+    Finished `release` profile [optimized] target(s) in 9.92s

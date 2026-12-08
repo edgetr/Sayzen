@@ -1,0 +1,45 @@
+Microsoft (R) COFF/PE Dumper Version 14.44.35229.0
+
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+
+
+
+Dump of file D:\dev\Sayzen\dist\windows\app\ggml-vulkan.dll
+
+
+
+File Type: DLL
+
+
+
+  Image has the following dependencies:
+
+
+
+    ggml-base.dll
+
+    vulkan-1.dll
+
+    KERNEL32.dll
+
+
+
+  Summary
+
+
+
+        8000 .data
+
+        1000 .fptable
+
+        7000 .pdata
+
+     339C000 .rdata
+
+        2000 .reloc
+
+        1000 .rsrc
+
+      19D000 .text

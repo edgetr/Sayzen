@@ -1,0 +1,125 @@
+{
+  "follow-before.exe": {
+    "bytes": 11571712,
+    "sha256": "72c455cbdd04ff3ae9002278a186b9bd2b837fa3cf7cf1be2d3b946a45addaed"
+  },
+  "Bench-v4.exe": {
+    "bytes": 9216,
+    "sha256": "ba0e635bd5713cc1226559e2bfa85eb0e35f6d1097b6738477f28cf0d9d889fa"
+  },
+  "en.wav": {
+    "bytes": 160044,
+    "sha256": "867edc775a38ec2448b11c3ab5887d82842b764f0da34ec9cd93b9e29ebb53f0"
+  },
+  "tr.wav": {
+    "bytes": 160044,
+    "sha256": "04e0e2394cd747d79cdf70866a84b5c84bc1a795df81b8d89e26ff9b846330a8"
+  },
+  "turkish.ogg": {
+    "bytes": 5856440,
+    "sha256": "16de0ec4ebdb113c744a984a7ca1f62cdcd55da6da5c5a0426d77f364d8a6f9a"
+  },
+  "follow-accuracy-1.wav": {
+    "bytes": 256044,
+    "sha256": "f1459be3638c918d269a3405f721516b16de29e9ec5ecbde36f7d29713977dfa"
+  },
+  "follow-accuracy-2.wav": {
+    "bytes": 256044,
+    "sha256": "8dc763eb8827525fb839915ca953d0e50e4cff855b25abe066aeaa48635278ca"
+  },
+  "follow-accuracy-3.wav": {
+    "bytes": 256044,
+    "sha256": "f15efad46fbbbdcd3dabf6a0f3039881244a2f3ed11c6c4f4e9178917ed059d3"
+  },
+  "gpu/ggml-base.dll": {
+    "bytes": 735232,
+    "sha256": "aadf3a84727f10c46e9354b92c58228a3c2313c82d148f247b84287e5bef1360"
+  },
+  "gpu/ggml-cpu-alderlake.dll": {
+    "bytes": 838144,
+    "sha256": "f91fa6c2395fac3a894bc51686403d7116139506d353a1db2dfbf5c540636b88"
+  },
+  "gpu/ggml-cpu-cannonlake.dll": {
+    "bytes": 873984,
+    "sha256": "51b75ec5029da76ca0c7afe0e2bf335922cff104ad7390b68f7f788cf854fcce"
+  },
+  "gpu/ggml-cpu-cascadelake.dll": {
+    "bytes": 872960,
+    "sha256": "031679c9f93d69012a63ff8830b6c8eb2bbe376bf066d42329725fd32af0a952"
+  },
+  "gpu/ggml-cpu-haswell.dll": {
+    "bytes": 838656,
+    "sha256": "6a6e96c22679eb47e851b7030d56c1d0a2d544861e896be8bfc78d75204316d0"
+  },
+  "gpu/ggml-cpu-icelake.dll": {
+    "bytes": 872960,
+    "sha256": "f5c0f206e5e30780f4901510570cdd2a0a5a009c9c97e39a4b2fa6b131839cf4"
+  },
+  "gpu/ggml-cpu-sandybridge.dll": {
+    "bytes": 817664,
+    "sha256": "c3536cd27bc63d5191cad2e85c69fe8867c098f06afcf2b6e0317042605beed9"
+  },
+  "gpu/ggml-cpu-skylakex.dll": {
+    "bytes": 873984,
+    "sha256": "6de11052388949826463db12ff0635d745e3997ddf2ad8696fee2f4c076a8015"
+  },
+  "gpu/ggml-cpu-sse42.dll": {
+    "bytes": 806400,
+    "sha256": "1b4fca30ced5552ccedef2b7c8ce0c5060f35ce3790e6365d94ce7178e7e44eb"
+  },
+  "gpu/ggml-cpu-x64.dll": {
+    "bytes": 807936,
+    "sha256": "a6285ddefa6576f74246b980abbee029d585df30e8ee9bbbe7ed1a437e21512f"
+  },
+  "gpu/ggml-vulkan.dll": {
+    "bytes": 55854080,
+    "sha256": "b3d10111ec42f4a7359c6d4f982c8f90a511ec79114dd5e45cfd4ab0a52e55ec"
+  },
+  "gpu/ggml.dll": {
+    "bytes": 176640,
+    "sha256": "786030712f90b94f626ea9260c44076199f02857882ee3d65e4eb320f2e6c5cb"
+  },
+  "gpu/whisper.dll": {
+    "bytes": 1774080,
+    "sha256": "4d2e33a9186bf7fc6052344d4b182b6eb2f133474ed4e9bb0194bbbe43dae447"
+  },
+  "data/Models/ggml-base.bin": {
+    "bytes": 147951465,
+    "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+  },
+  "data/Models/ggml-large-v3-turbo-q5_0.bin": {
+    "bytes": 574041195,
+    "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
+  },
+  "data/Models/ggml-small.bin": {
+    "bytes": 487601967,
+    "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
+  },
+  "run-executables": {
+    "follow-after-cpu-en-False": "8261EA01008CC1B072FA73153DD7BD070C18C5C4AF5350295E2D6990AE7C7D29",
+    "follow-after-cpu-en-True": "8261EA01008CC1B072FA73153DD7BD070C18C5C4AF5350295E2D6990AE7C7D29",
+    "follow-after-cpu-tr-False": "8261EA01008CC1B072FA73153DD7BD070C18C5C4AF5350295E2D6990AE7C7D29",
+    "follow-after-cpu-tr-True": "8261EA01008CC1B072FA73153DD7BD070C18C5C4AF5350295E2D6990AE7C7D29",
+    "follow-after-large-v3-v20240930_626MB-en": "8261EA01008CC1B072FA73153DD7BD070C18C5C4AF5350295E2D6990AE7C7D29",
+    "follow-after-large-v3-v20240930_626MB-tr": "8261EA01008CC1B072FA73153DD7BD070C18C5C4AF5350295E2D6990AE7C7D29",
+    "follow-after-small-en": "8261EA01008CC1B072FA73153DD7BD070C18C5C4AF5350295E2D6990AE7C7D29",
+    "follow-after-small-tr": "8261EA01008CC1B072FA73153DD7BD070C18C5C4AF5350295E2D6990AE7C7D29",
+    "follow-before-cpu-en-False": "72C455CBDD04FF3AE9002278A186B9BD2B837FA3CF7CF1BE2D3B946A45ADDAED",
+    "follow-before-cpu-en-True": "72C455CBDD04FF3AE9002278A186B9BD2B837FA3CF7CF1BE2D3B946A45ADDAED",
+    "follow-before-cpu-tr-False": "72C455CBDD04FF3AE9002278A186B9BD2B837FA3CF7CF1BE2D3B946A45ADDAED",
+    "follow-before-cpu-tr-True": "72C455CBDD04FF3AE9002278A186B9BD2B837FA3CF7CF1BE2D3B946A45ADDAED",
+    "follow-before-small-tr": "72C455CBDD04FF3AE9002278A186B9BD2B837FA3CF7CF1BE2D3B946A45ADDAED",
+    "follow-cancel-only-cpu-en": "8261EA01008CC1B072FA73153DD7BD070C18C5C4AF5350295E2D6990AE7C7D29",
+    "follow-control-turbo-en-0": "4ADDCFC52179ACCC2FDB8F8DFD09C36C1680CB66A632810A7393EF7EA7AF3C02",
+    "follow-control-turbo-en-1": "4ADDCFC52179ACCC2FDB8F8DFD09C36C1680CB66A632810A7393EF7EA7AF3C02",
+    "follow-control-turbo-tr-0": "4ADDCFC52179ACCC2FDB8F8DFD09C36C1680CB66A632810A7393EF7EA7AF3C02",
+    "follow-control-turbo-tr-1": "4ADDCFC52179ACCC2FDB8F8DFD09C36C1680CB66A632810A7393EF7EA7AF3C02",
+    "follow-narrowed-cpu-en": "8FF46F006C415D28003F1DF38267405B581FF4D370415E4CB9C0CE299006A2C5",
+    "follow-narrowed-cpu-tr": "8FF46F006C415D28003F1DF38267405B581FF4D370415E4CB9C0CE299006A2C5",
+    "follow-narrowed-large-v3-v20240930_626MB-tr": "8FF46F006C415D28003F1DF38267405B581FF4D370415E4CB9C0CE299006A2C5",
+    "follow-narrowed-small-tr": "8FF46F006C415D28003F1DF38267405B581FF4D370415E4CB9C0CE299006A2C5",
+    "follow-retries-small-tr": "8261EA01008CC1B072FA73153DD7BD070C18C5C4AF5350295E2D6990AE7C7D29",
+    "follow-verified-cpu-en": "4ADDCFC52179ACCC2FDB8F8DFD09C36C1680CB66A632810A7393EF7EA7AF3C02",
+    "follow-verified-cpu-tr": "4ADDCFC52179ACCC2FDB8F8DFD09C36C1680CB66A632810A7393EF7EA7AF3C02"
+  }
+}

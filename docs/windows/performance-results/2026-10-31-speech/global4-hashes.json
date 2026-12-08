@@ -1,0 +1,9 @@
+{
+  "D:\\dev\\tools\\speech-perf\\final-measured.patch": "5cdf386dd47e34af6cff279f229983fccbee9abdeb771cad8f7f77a4b9189834",
+  "D:\\szg\\x86_64-pc-windows-msvc\\release\\Sayzen.exe": "d6fb42e33a52105040a356b33f2e9078cfb5c09c76948e7c4327ed75a192c243",
+  "D:\\dev\\tools\\speech-perf\\Bench-v4.exe": "ba0e635bd5713cc1226559e2bfa85eb0e35f6d1097b6738477f28cf0d9d889fa",
+  "archivedPatch": {
+    "name": "global4-measured.patch",
+    "sha256": "5cdf386dd47e34af6cff279f229983fccbee9abdeb771cad8f7f77a4b9189834"
+  }
+}

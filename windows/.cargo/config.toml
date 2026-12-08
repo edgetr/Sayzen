@@ -1,0 +1,11 @@
+[env]
+# whisper-rs-sys builds whisper.cpp with the cmake crate, which on MSVC replaces CMake's per-configuration flags with
+# the cc crate's, which carry no optimisation: whisper.cpp was compiled without /O2 and ran ten times slower.
+# whisper-rs-sys passes CMAKE_* variables on to CMake, and the cmake crate leaves a flag it is given alone.
+# Every configuration is optimised, so dictation in a debug build is as fast as in a release.
+CMAKE_C_FLAGS_RELEASE = "/O2 /Ob2 /DNDEBUG"
+CMAKE_CXX_FLAGS_RELEASE = "/O2 /Ob2 /DNDEBUG"
+CMAKE_C_FLAGS_RELWITHDEBINFO = "/O2 /Ob2 /DNDEBUG"
+CMAKE_CXX_FLAGS_RELWITHDEBINFO = "/O2 /Ob2 /DNDEBUG"
+CMAKE_C_FLAGS_DEBUG = "/O2 /Ob2 /DNDEBUG"
+CMAKE_CXX_FLAGS_DEBUG = "/O2 /Ob2 /DNDEBUG"

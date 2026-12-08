@@ -1,0 +1,553 @@
+/* The overlays: the speaking pill at the bottom of the screen, the island that grows out of the notch, and the
+   notifications in the bottom-right corner.
+   The island is OLED black in both themes so it reads as the notch itself. Its text is neutral ink; the accent is
+   kept for the one main action, the voice bars and links. Snapshot fields `theme` and `accent` set
+   data-theme/data-accent on <html>. */
+@import "../styles/fonts.css";
+@import "../styles/accent.css";
+@import "../styles/shimmer.css";
+
+:root {
+  /* One curve for everything that moves: it settles without overshooting. --spring is the same curve. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --text: "Geist Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+  --display: var(--text);
+
+  --island-ink: #f4f4f5;
+  --island-ink-2: #a1a1aa;
+  --island-raised: rgb(255 255 255 / 9%);
+  --button: var(--sz-accent);
+  --button-ink: var(--sz-on-accent);
+  --bar: color-mix(in oklab, var(--sz-accent) 60%, #ffffff);
+  --island-link: color-mix(in oklab, var(--sz-accent) 55%, #ffffff);
+  --island-error: #f5a3ad;
+}
+/* At night the island steps down: dimmer neutral text. The main action of a card (the one Return presses) keeps the
+   flat accent in both themes, so it is the one button that stands out on black. */
+[data-theme="dark"] {
+  --island-ink: #e4e4e7;
+  --island-ink-2: #8e8e96;
+}
+/* Graphite's accent is near black by day, which would vanish on the black island: there its main action is the
+   light graphite in both themes. On the light glass island the dark one reads. */
+[data-accent="graphite"] { --button: #ededee; --button-ink: #141415; --bar: #ededee; --island-link: #f4f4f5; }
+[data-island="glass"][data-theme="light"][data-accent="graphite"] { --button: #18181b; --button-ink: #ffffff; --bar: #18181b; }
+
+html, body { margin: 0; background: transparent; overflow: hidden; -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
+* { box-sizing: border-box; }
+
+/* Bars that follow the voice. --v is the measured level, 0…1. */
+.sz-bars { display: flex; align-items: center; justify-content: space-between; height: 20px; }
+.sz-bars i {
+  display: block; width: 3.5px; height: 100%; border-radius: 3px; background: var(--bar);
+  transform: scaleY(var(--v, 0.3)); transition: transform 110ms ease-out;
+}
+/* Working: from the still wave the bars light up one after another from the left (--sweep later when the words are
+   still wrapping onto the pill), each settling into a pulse that alternates with its neighbours'. sz-wake starts from
+   the still wave (and holds it until that bar's turn) and ends where the bar's pulse is at that moment, so nothing
+   jumps. */
+.sz-bars.busy i {
+  will-change: transform, opacity;
+  --wake: calc(var(--sweep, 0ms) + var(--i, 0) * 16ms);
+  animation: sz-settle 1s ease-in-out calc(var(--wake) + 240ms) infinite alternate, sz-wake 240ms ease-out var(--wake) backwards;
+}
+.sz-bars.busy i:nth-child(2n) { --settle-from: 0.4; --settle-opacity: 0.775; animation-delay: calc(var(--wake) + 240ms - 0.5s), var(--wake); }
+
+/* The speaking pill: Liquid Glass, a little wider than tall bars need, bars clear of its edges, in the accent so
+   they read on light glass and dark. In the app the glass is native and drawn underneath (VoiceGlass.swift), so the
+   page draws none and the system's Liquid Glass setting applies by itself; elsewhere (the simulator, macOS before
+   26) the page draws its own glass, following the same setting through the --sz-glass-* tokens (accent.css). */
+.sz-pill {
+  --bar: var(--sz-accent);
+  display: flex; align-items: center; width: 176px; height: 42px; padding: 0 20px; border-radius: 999px;
+  background: var(--sz-glass); -webkit-backdrop-filter: var(--sz-glass-filter); backdrop-filter: var(--sz-glass-filter);
+  box-shadow: inset 0 1px 0 var(--sz-glass-edge), inset 0 0 0 1px var(--sz-glass-line), 0 12px 40px -22px rgb(0 0 0 / 32%);
+  opacity: 0; scale: 0.6;
+  transition: opacity 220ms ease-out, scale 320ms var(--spring);
+  will-change: opacity, scale;
+}
+.sz-pill .sz-bars { flex: 1; }
+[data-theme="dark"] .sz-pill { --bar: color-mix(in oklab, var(--sz-accent) 55%, #ffffff); }
+[data-glass="native"] .sz-pill, [data-glass="native"] .sz-said { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sz-pill.on { opacity: 1; scale: 1; }
+/* Hands-free: an accent ring, drawn by the page over the native glass, fades in when the recording no longer
+   needs the key held. */
+.sz-pill { position: relative; }
+.sz-pill::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--bar); opacity: 0; transition: opacity 240ms ease-out;
+}
+.sz-pill.hands-free::after { opacity: 1; }
+
+/* What is being said: a glass bubble that peels up off the pill with the first words, grows as they come and never
+   shrinks while you speak, still once at its widest while the oldest words slide out at the left under a soft fade,
+   and wraps back down onto the pill when you stop (Said(), motion.ts). While it moves, the motion sets its size and
+   place every frame, so its transitions are off. */
+.sz-said {
+  display: flex; justify-content: flex-end; align-items: center; width: 0; overflow: hidden; padding: 9px 0; border-radius: 999px;
+  background: var(--sz-glass); color: var(--sz-ink);
+  -webkit-backdrop-filter: var(--sz-glass-filter); backdrop-filter: var(--sz-glass-filter);
+  box-shadow: inset 0 1px 0 var(--sz-glass-edge), inset 0 0 0 1px var(--sz-glass-line), 0 12px 40px -22px rgb(0 0 0 / 32%);
+  font: 450 18px/1.2 var(--text); letter-spacing: 0; white-space: nowrap;
+  opacity: 0; transition: width 340ms var(--ease), opacity 240ms ease-out;
+}
+.sz-said.on { opacity: 1; }
+.sz-said.moving { transition: none; }
+.sz-said.full { -webkit-mask-image: linear-gradient(90deg, transparent, #000 60px); mask-image: linear-gradient(90deg, transparent, #000 60px); }
+.sz-said-track { display: flex; flex: none; padding: 0 20px; }
+.sz-said-track span { display: block; flex: none; overflow: hidden; }
+.sz-said-track span + span { margin-left: 0.22em; }
+
+/* The island. The outer element carries the shoulders, the concave corners where it meets the menu bar; the
+   body inside is the black shape. Hidden, the island is the notch itself, so it shows at full opacity while
+   Island() animates the body from the notch's shape and back; the content stays centred and fades in once
+   there is room for it. */
+.sz-island {
+  --shoulder: 14px;
+  position: relative; opacity: 0;
+  font: 400 15px/1.5 var(--text); color: var(--island-ink);
+}
+.sz-island.on, .sz-island.closing { opacity: 1; }
+.sz-island::before, .sz-island::after { content: ""; position: absolute; top: 0; width: var(--shoulder); height: var(--shoulder); }
+.sz-island::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent calc(var(--shoulder) - 0.5px), #000 var(--shoulder)); }
+.sz-island::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent calc(var(--shoulder) - 0.5px), #000 var(--shoulder)); }
+.sz-island.compact { --shoulder: 8px; }
+.sz-island-body {
+  display: flex; justify-content: center; align-items: flex-start;
+  overflow: hidden; border-radius: 0 0 26px 26px; background: #000;
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 50%);
+}
+.sz-island-content { flex: none; animation: sz-content-in 260ms ease-out 170ms backwards; }
+.sz-island.compact .sz-island-body { border-radius: 0 0 16px 16px; box-shadow: none; }
+.sz-island.closing .sz-island-content { opacity: 0; transition: opacity 120ms ease-out; }
+
+/* On a screen without a notch the island is Liquid Glass (IslandGlass.swift) that drops from just below the menu
+   bar: no shoulders, every corner round, and the glass drawn natively under the page, so the body paints nothing.
+   Its text follows the glass's light or dark. */
+[data-island="glass"] .sz-surface { padding-top: calc(var(--menubar, 0px) + 6px); }
+[data-island="glass"] .sz-island::before, [data-island="glass"] .sz-island::after { display: none; }
+[data-island="glass"] .sz-island-body { border-radius: 26px; background: none; box-shadow: none; }
+[data-island="glass"] .sz-island.compact .sz-island-body { border-radius: 25px; }
+/* Without native glass (the browser simulator) the page draws its own, as for the pill. */
+[data-island="glass"][data-glass="page"] .sz-island-body {
+  background: var(--sz-glass); -webkit-backdrop-filter: var(--sz-glass-filter); backdrop-filter: var(--sz-glass-filter);
+  box-shadow: inset 0 1px 0 var(--sz-glass-edge), inset 0 0 0 1px var(--sz-glass-line), 0 12px 40px -22px rgb(0 0 0 / 32%);
+}
+[data-island="glass"][data-theme="dark"] {
+  --island-ink: #ededee;
+  --island-ink-2: #9898a2;
+}
+[data-island="glass"][data-theme="light"] {
+  --island-ink: #171717;
+  --island-ink-2: #52525b;
+  --island-raised: rgb(24 24 27 / 7%);
+  --island-link: color-mix(in oklab, var(--sz-accent) 75%, #171717);
+  --island-error: #b3261e;
+  --bar: var(--sz-accent);
+}
+[data-island="glass"][data-theme="light"] .sz-md pre { background: rgb(24 24 27 / 5%); }
+[data-island="glass"][data-theme="light"] .sz-md blockquote { border-left-color: rgb(24 24 27 / 18%); }
+[data-island="glass"][data-theme="light"] .sz-md hr { background: rgb(24 24 27 / 12%); }
+[data-island="glass"][data-theme="light"] :is(.sz-md th, .sz-md td) { border-bottom-color: rgb(24 24 27 / 10%); }
+[data-island="glass"][data-theme="light"] .sz-button:hover { background: rgb(24 24 27 / 9%); }
+[data-island="glass"][data-theme="light"] .sz-button kbd { background: rgb(24 24 27 / 8%); }
+[data-island="glass"][data-theme="light"] .sz-progress i { background: rgb(24 24 27 / 14%); }
+[data-island="glass"][data-theme="light"] .sz-agent-cards > .sz-card + .sz-card { border-top-color: rgb(24 24 27 / 8%); }
+
+/* Content starts below the hardware notch, whatever its height on this Mac. */
+.sz-listen { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 300px; padding: calc(var(--notch, 32px) + 12px) 22px 14px; }
+.sz-listen .sz-bars { width: 120px; }
+.sz-listen small { color: var(--island-ink-2); font: 500 13px/1 var(--text); }
+
+.sz-answer, .sz-card { width: 480px; padding: calc(var(--notch, 32px) + 16px) 22px 18px; }
+/* The answer: its top line (the status and, once it has settled, the buttons) stays put while the rest scrolls
+   under it, fading at the bottom while there is more. */
+.sz-answer { display: flex; flex-direction: column; max-height: 452px; }
+.sz-answer-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 14px; min-height: 18px; }
+.sz-answer-head > .sz-actions { flex: none; margin: 0 0 0 auto; }
+.sz-answer-head + .sz-answer-scroll > div:not(:empty) { padding-top: 10px; }
+.sz-answer-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.sz-answer-scroll::-webkit-scrollbar { display: none; }
+.sz-answer-scroll.more { --fade: linear-gradient(180deg, #000 calc(100% - 36px), transparent); }
+.sz-answer-scroll.above { --fade: linear-gradient(180deg, transparent, #000 24px); }
+.sz-answer-scroll.above.more { --fade: linear-gradient(180deg, transparent, #000 24px, #000 calc(100% - 36px), transparent); }
+.sz-answer-scroll:is(.more, .above) { -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+.sz-stream { font-size: 16px; }
+
+/* Markdown (markdown.tsx): answers and what agents say. Compact: headings are just bold text, lists hang off a
+   short accent hairline instead of a dot, code sits on a faint fill in the mono and wraps inside the island.
+   Running text is a touch softer than full ink so bold, headings and links stand out. */
+.sz-md { overflow-wrap: anywhere; color: color-mix(in oklab, var(--island-ink) 86%, var(--island-ink-2)); }
+.sz-md > :first-child { margin-top: 0; }
+.sz-md > :last-child { margin-bottom: 0; }
+.sz-md p { margin: 0 0 9px; }
+.sz-md strong, .sz-md .sz-h { font-weight: 600; color: var(--island-ink); }
+.sz-md .sz-h { margin: 14px 0 3px; font-size: 1em; }
+.sz-md ul, .sz-md ol { margin: 0 0 9px; padding: 0; }
+.sz-md ul { list-style: none; }
+.sz-md ol { padding-left: 1.45em; }
+.sz-md li { margin: 3px 0; }
+.sz-md ul > li { position: relative; padding-left: 17px; }
+.sz-md ul > li::before { content: ""; position: absolute; left: 1px; top: 12px; width: 8px; height: 1.5px; border-radius: 1px; background: var(--bar); }
+.sz-md li li::before { background: var(--island-ink-2); }
+.sz-md ol > li::marker { color: var(--island-ink-2); font: 500 0.82em var(--mono); font-variant-numeric: tabular-nums; }
+.sz-md li > ul, .sz-md li > ol { margin: 3px 0 0; }
+.sz-md li > p { margin: 0; }
+.sz-md code { padding: 0.08em 0.36em; border-radius: 5px; background: var(--island-raised); color: var(--island-ink); font: 0.84em/1.4 var(--mono); }
+.sz-md pre { margin: 0 0 9px; padding: 9px 11px; border-radius: 10px; background: rgb(255 255 255 / 6.5%); white-space: pre-wrap; font: 12.5px/1.5 var(--mono); color: var(--island-ink); }
+.sz-md pre code { padding: 0; background: none; font: inherit; }
+.sz-md blockquote { margin: 0 0 9px; padding-left: 0.8em; border-left: 1.5px solid rgb(255 255 255 / 18%); color: var(--island-ink-2); }
+.sz-md hr { height: 1px; margin: 12px 0; border: 0; background: rgb(255 255 255 / 12%); }
+.sz-md .sz-table { margin: 0 0 9px; overflow-x: auto; scrollbar-width: none; }
+.sz-md table { border-collapse: collapse; font-size: 0.88em; overflow-wrap: normal; }
+.sz-md th, .sz-md td { padding: 4px 14px 4px 0; border-bottom: 1px solid rgb(255 255 255 / 10%); text-align: left; vertical-align: top; }
+.sz-md th { color: var(--island-ink-2); font-weight: 500; }
+.sz-md .sz-check { margin-right: 0.35em; color: var(--bar); }
+/* Links open in the browser; files and folders are shown in Finder, by name, the full path in the tooltip. */
+.sz-link { color: var(--island-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in oklab, var(--island-link) 45%, transparent); cursor: pointer; transition: text-decoration-color 120ms ease-out; }
+.sz-link:hover { text-decoration-color: var(--island-link); }
+.sz-link.sz-path { font: 500 0.86em/1 var(--mono); }
+.sz-link code { color: inherit; }
+.sz-link.sz-path code { padding: 0; background: none; font: inherit; }
+.sz-error { margin: 0; color: var(--island-error); }
+
+/* While Sayzen works: a quiet line of text with a light passing through it (.sz-shimmer, shimmer.css). On the
+   black island the text is the second ink and the light the first. */
+.sz-status { display: inline-block; font: 500 13px/1.4 var(--text); color: var(--island-ink-2); white-space: nowrap; }
+.sz-island .sz-shimmer { --sz-shimmer-ink: var(--island-ink-2); --sz-shine: var(--island-ink); }
+
+/* The answer arriving word by word: words are let out at a steady pace (stream.tsx), each rising 6 points as it
+   fades in. A word is inline-block only while it moves, so links keep their underline at rest. */
+.sz-stream .sz-w.fresh {
+  display: inline-block;
+  animation: sz-word-fade 280ms cubic-bezier(0.4, 0, 0.2, 1) backwards, sz-word-rise 280ms cubic-bezier(0.15, 0.6, 0.3, 1) backwards;
+}
+
+/* "Thinking" rolls over into "Thought for 3s", which stays above the answer like a card's meta line. */
+.sz-thought { display: grid; justify-content: start; }
+.sz-thought > * { grid-area: 1 / 1; }
+.sz-thought .sz-seconds { font-variant-numeric: tabular-nums; }
+.sz-thought .leaving { animation: sz-roll-out 200ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.sz-thought .arriving { animation: sz-roll-in 240ms cubic-bezier(0.15, 0.6, 0.3, 1) 80ms backwards; }
+.sz-log + .sz-stream { margin-top: 12px; }
+.sz-answer-head > .sz-actions.arrive { animation: sz-content-in 240ms cubic-bezier(0.4, 0, 0.2, 1) 60ms backwards; }
+
+/* A hands-free conversation: the status line carries the voice bars while listening; what was just said sits above
+   the tools and the reply, quieter than both. */
+.sz-conversation-status { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sz-conversation-status .sz-bars { width: 56px; height: 16px; }
+.sz-conversation-status .sz-status { color: var(--island-ink-2); font: 500 13px/1.2 var(--text); }
+.sz-heard { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.sz-heard p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--island-ink-2); }
+.sz-heard + .sz-log, .sz-heard + .sz-stream { margin-top: 2px; }
+
+/* The conversation's tasks under its top line: a row each (number, title, state in words), at most four in view
+   before they scroll; a finished one opens its result in place. */
+.sz-conv-tasks { flex: none; list-style: none; margin: 12px 0 0; padding: 0; max-height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sz-conv-tasks::-webkit-scrollbar { display: none; }
+.sz-conv-tasks li + li { margin-top: 2px; }
+.sz-conv-task { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.sz-conv-task-name {
+  flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; padding: 6px 8px; margin: 0 -8px; border: 0; border-radius: 10px;
+  background: none; color: var(--island-ink); font: 400 14px/1.4 var(--text); text-align: left; cursor: pointer;
+  transition: background 120ms ease-out;
+}
+.sz-conv-task-name:disabled { cursor: default; }
+.sz-conv-task-name:not(:disabled):hover, .sz-conv-task-name[aria-expanded="true"] { background: var(--island-raised); }
+.sz-conv-task-name:focus-visible { outline: 2px solid var(--sz-accent); outline-offset: 1px; }
+.sz-conv-task-name .number { flex: none; width: 14px; color: var(--island-ink-2); font: 500 12px/1.4 var(--text); font-variant-numeric: tabular-nums; }
+.sz-conv-task-name .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sz-conv-task-name .state { flex: none; color: var(--island-ink-2); font-size: 13px; }
+/* Stop and Open wait until the pointer is on the row, so the list reads as words. */
+.sz-conv-task > .sz-button { opacity: 0; transition: opacity 120ms ease-out; }
+.sz-conv-task:hover > .sz-button, .sz-conv-task:focus-within > .sz-button { opacity: 1; }
+.sz-conv-tasks .sz-task-result { max-height: 140px; margin: 4px 0 8px 24px; width: auto; }
+.sz-conv-tasks + .sz-answer-scroll > div:not(:empty) { padding-top: 10px; }
+
+/* The working agents' tabs: numbered, named by project. */
+.sz-agent-tabs { display: flex; gap: 6px; width: 480px; padding: calc(var(--notch, 32px) + 12px) 22px 0; }
+.sz-agent-tabs + .sz-card { padding-top: 14px; }
+.sz-agent-tabs button {
+  display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px 0 4px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--island-ink-2); font: 500 12.5px/1 var(--text); cursor: default;
+  transition: background 120ms ease-out, color 120ms ease-out;
+}
+.sz-agent-tabs button.on { background: var(--island-raised); color: var(--island-ink); }
+.sz-agent-tabs button span { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sz-agent-tabs kbd { min-width: 18px; height: 18px; font-size: 10.5px; }
+
+/* The cup beside the agents' time while Sayzen keeps the Mac awake. */
+.sz-awake { display: inline-flex; margin-right: 6px; color: var(--island-ink-2); }
+.sz-cup { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Tool calls: a line each above the answer, a small arc turning beside the running one. Done, the arc closes into
+   a drawn check (a cross in the error tint for a failure) as the verb turns past tense. */
+.sz-log { position: relative; }
+.sz-log > * + * { margin-top: 2px; }
+.sz-tool { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.5; white-space: nowrap; color: var(--island-ink-2); }
+.sz-tool.enter { animation: sz-tool-in 240ms cubic-bezier(0.15, 0.6, 0.3, 1) backwards; }
+.sz-tool-label { display: inline-grid; flex: none; }
+.sz-tool-label > span { grid-area: 1 / 1; }
+.sz-tool-label .now { transition: opacity 180ms cubic-bezier(0.4, 0, 0.2, 1); }
+.sz-tool-label .then { opacity: 0; transition: opacity 240ms cubic-bezier(0.4, 0, 0.2, 1) 60ms; }
+/* Settled, the line is as wide as its past tense: the present tense fades out of the way. */
+.sz-tool:not(.running) .sz-tool-label .now { position: absolute; opacity: 0; }
+.sz-tool:not(.running) .sz-tool-label .then { opacity: 1; }
+.sz-tool.failed .sz-tool-label .then { color: var(--island-error); }
+.sz-tool-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 12px/1.5 var(--mono); color: var(--island-ink-2); }
+.sz-tool-detail.why { animation: sz-content-in 240ms cubic-bezier(0.4, 0, 0.2, 1) 100ms backwards; }
+.sz-turn { width: 14px; height: 14px; flex: none; align-self: center; overflow: visible; }
+.sz-turn * { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sz-turn .arc {
+  stroke: var(--island-ink-2); stroke-dasharray: 11 40; transform-box: fill-box; transform-origin: center;
+  animation: sz-turn 0.9s linear infinite;
+  transition: stroke-dasharray 160ms cubic-bezier(0.4, 0, 0.2, 1), opacity 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sz-turn .check { stroke: var(--island-ink-2); stroke-dasharray: 12; stroke-dashoffset: 12; transition: stroke-dashoffset 280ms cubic-bezier(0.15, 0.6, 0.3, 1) 100ms; }
+.sz-turn .cross { stroke: var(--island-error); stroke-dasharray: 8; stroke-dashoffset: 8; transition: stroke-dashoffset 220ms cubic-bezier(0.15, 0.6, 0.3, 1) 100ms; }
+.sz-turn .cross + .cross { transition-delay: 200ms; }
+.sz-tool:not(.running) .sz-turn .arc { stroke-dasharray: 0 40; opacity: 0; }
+.sz-tool.done .sz-turn .check, .sz-tool.failed .sz-turn .cross { stroke-dashoffset: 0; }
+
+/* Approve or deny. A Commands approval sits in the answer where its tool's line is. The pressed button flashes,
+   then lifts out of the card and travels to the start of the line, turning into its verb, while the command
+   slides out of its box into the line beside it (Step in activity.tsx). */
+.sz-step { position: relative; transition: margin 420ms cubic-bezier(0.65, 0, 0.35, 1); }
+.sz-step.asking { margin: 12px 0 4px; animation: sz-content-in 260ms ease-out 120ms backwards; }
+.sz-step.asking:first-child { margin-top: 0; }
+.sz-step > .out { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
+.sz-card.inline { width: auto; padding: 0; }
+.sz-button.pressed { animation: sz-press 200ms cubic-bezier(0.4, 0, 0.2, 1); }
+.sz-button.pressed:not(.primary) { animation-name: sz-press-plain; }
+.sz-ghost { position: absolute; left: 0; top: 0; justify-content: flex-start; gap: 0; overflow: hidden; pointer-events: none; white-space: nowrap; }
+.sz-ghost kbd { flex: none; overflow: hidden; margin-right: 8px; }
+.sz-ghost-label { display: inline-grid; }
+.sz-ghost-label > span { grid-area: 1 / 1; white-space: nowrap; }
+/* An agent's request, answered: "Ran npm test" or "Denied rm -rf build", one quiet line. */
+.sz-row { display: flex; align-items: baseline; gap: 8px; font-size: 14px; line-height: 1.5; white-space: nowrap; color: var(--island-ink-2); }
+.sz-row .verb { flex: none; color: var(--island-ink); }
+.sz-row .sz-tool-detail { font-size: 12.5px; }
+
+/* Cards: agent handoffs, approvals and the notice when a task is done. */
+.sz-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-bottom: 10px; color: var(--island-ink-2); font: 500 12px/1.3 var(--text); font-variant-numeric: tabular-nums; }
+.sz-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.sz-meta svg { width: 12px; height: 12px; fill: currentColor; }
+.sz-body { margin: 0; font-size: 16px; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+/* What an agent said: as much as fits, then it scrolls, fading at the bottom while there is more. */
+.sz-body.sz-scroll { display: block; max-height: 264px; overflow-y: auto; scrollbar-width: none; }
+.sz-body.sz-scroll::-webkit-scrollbar { display: none; }
+.sz-body.sz-scroll.more { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); }
+.sz-command { display: block; max-height: 180px; overflow-y: auto; white-space: pre-wrap; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.25) transparent; margin: 10px 0 0; padding: 9px 10px; border-radius: 10px; background: var(--island-raised); font: 13px/1.4 var(--mono); overflow-wrap: anywhere; }
+.sz-approval-content { max-height: 264px; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.sz-approval-content .sz-command { max-height: none; overflow: visible; }
+/* An approval's detail that goes on below its box fades at the bottom; Allow waits until its end has been seen. */
+.sz-command.more, .sz-approval-content.more { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); }
+/* What the text holds but would not draw: a hidden character by its code point, in the error ink; a run of empty
+   lines by its count, in words. */
+.sz-command .sz-hidden { padding: 0 2px; border-radius: 4px; color: var(--island-error); background: color-mix(in oklab, var(--island-error) 14%, transparent); }
+.sz-command .sz-gap { font: 12px/1.4 var(--text); color: var(--island-ink-2); }
+.sz-approval-details { margin-top: 10px; font-size: 13px; }
+.sz-approval-details summary { cursor: pointer; color: var(--island-ink-2); }
+.sz-approval-details .sz-button { margin-top: 8px; }
+.sz-thumb { display: block; max-width: 100%; max-height: 140px; margin-top: 10px; border-radius: 10px; }
+
+.sz-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.sz-actions .spacer { flex: 1; }
+/* The island fits its text first; when the buttons arrive it grows to make room for them (the window follows
+   the reported height). On a summary card they follow the island in. Without a fill afterwards, a row that
+   wraps keeps its natural height. */
+.sz-actions.unfold { overflow: hidden; animation: sz-unfold 340ms var(--ease) backwards; }
+.sz-actions.unfold.follow { animation-delay: 650ms; }
+.sz-button {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 6px; border: 0; border-radius: 8px;
+  background: var(--island-raised); color: var(--island-ink); font: 500 13px/1 var(--text); cursor: default;
+  transition: background 120ms ease-out;
+}
+.sz-button:not(:has(kbd)) { padding-left: 12px; }
+.sz-button:hover { background: rgb(255 255 255 / 14%); }
+.sz-button:disabled { opacity: 0.4; pointer-events: none; }
+.sz-button kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; background: rgb(255 255 255 / 12%); font: 500 10.5px/1 var(--mono); }
+.sz-button.primary { background: var(--button); color: var(--button-ink); }
+.sz-button.primary:hover { background: color-mix(in oklab, var(--button) 88%, #fff); }
+.sz-button.primary kbd { background: color-mix(in oklab, var(--button-ink) 22%, transparent); }
+/* A main action that removes something (discarding a task) is said in the error ink, never the accent. */
+.sz-button.danger { background: color-mix(in oklab, var(--island-error) 20%, transparent); color: var(--island-error); }
+.sz-button.danger:hover { background: color-mix(in oklab, var(--island-error) 30%, transparent); }
+.sz-button.danger kbd { background: color-mix(in oklab, var(--island-error) 24%, transparent); }
+/* On light glass the tint is thinner, so the darker error ink keeps 4.5:1 on it. */
+[data-island="glass"][data-theme="light"] .sz-button.danger { background: color-mix(in oklab, var(--island-error) 10%, transparent); }
+[data-island="glass"][data-theme="light"] .sz-button.danger:hover { background: color-mix(in oklab, var(--island-error) 17%, transparent); }
+[data-island="glass"][data-theme="light"] .sz-button.danger kbd { background: color-mix(in oklab, var(--island-error) 14%, transparent); }
+.sz-hint { color: var(--island-ink-2); font: 400 12px/1.2 var(--text); }
+.sz-hint kbd { font: inherit; }
+
+/* Plan progress, top right: current step, a short line filling up, total steps. */
+.sz-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.sz-progress { display: inline-flex; flex: none; align-items: center; gap: 7px; color: var(--island-ink-2); font: 500 12px/1 var(--text); font-variant-numeric: tabular-nums; }
+.sz-progress b { font-weight: 500; }
+.sz-progress b:first-child { color: var(--island-ink); }
+.sz-progress i { position: relative; width: 28px; height: 2px; border-radius: 2px; background: rgb(255 255 255 / 16%); overflow: hidden; }
+.sz-progress i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--bar); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform 400ms var(--ease); }
+
+/* Minimised while agents work: the agents' icons left of the notch; the plan step and the usage right of it; the
+   elapsed time on a slim row under the notch, bottom right. A new agent's icon glides out from under the notch. */
+.sz-compact { position: relative; height: calc(var(--notch, 32px) + 20px); }
+.sz-wing { position: absolute; top: 0; display: flex; align-items: center; width: 133px; height: var(--notch, 32px); }
+.sz-wing.left { left: 0; overflow: hidden; }
+.sz-wing.right { right: 0; justify-content: flex-end; gap: 12px; padding-right: 14px; }
+.sz-wing .sz-agent { position: absolute; left: 0; top: calc((var(--notch, 32px) - 18px) / 2); display: flex; transition: translate 600ms var(--spring); }
+.sz-wing .sz-agent + .sz-agent > * { box-shadow: 0 0 0 2px #000; }
+/* A meeting being recorded: the word on the left wing, its time on the right, in one slim band at the notch. */
+.sz-meeting-marker { height: var(--notch, 32px); }
+.sz-wing.left .sz-meeting-word { padding-left: 16px; color: var(--island-ink); }
+/* A meeting recording under whatever else the island shows: one line at its foot, under a hairline: Recording and
+   the call on the left, the time and Stop on the right. Under a marker it is the slim line beneath it, word and time. */
+.sz-with-meeting { display: flex; flex-direction: column; }
+/* The island is at most 480 points tall: a long answer gives the recording's line its room. */
+.sz-with-meeting > .sz-answer { max-height: 400px; }
+.sz-meeting-strip { display: flex; align-items: center; gap: 10px; padding: 10px 22px 14px; border-top: 1px solid rgb(255 255 255 / 9%); }
+.sz-meeting-strip .spacer { flex: 1; }
+.sz-meeting-strip .sz-meeting-word { color: var(--island-ink); }
+.sz-meeting-strip .sz-button { height: 26px; padding: 0 12px; font-size: 12.5px; }
+.sz-meeting-strip.compact { min-height: 24px; padding: 0 14px 6px 16px; border-top: 0; gap: 8px; }
+.sz-meeting-strip.compact .sz-button { height: 22px; padding: 0 10px; font-size: 12px; }
+[data-island="glass"][data-theme="light"] .sz-meeting-strip { border-top-color: rgb(24 24 27 / 9%); }
+.sz-agent img, .sz-agent .sz-glyph { width: 18px; height: 18px; border-radius: 5px; }
+/* Annotate recording: the word and Pen left of the notch, Stop and Discard right of it, how to draw and the time on a
+   slim row under it. Small pill buttons; Pen on is the accent, in words, never a dot. */
+.sz-annotate-bar .sz-wing { width: 178px; gap: 8px; }
+.sz-annotate-bar .sz-wing.left { padding-left: 16px; overflow: visible; }
+.sz-annotate-bar .sz-wing.right { padding-right: 12px; gap: 6px; }
+.sz-annotate-word { color: var(--island-ink); }
+.sz-mini { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--island-raised); color: var(--island-ink); font: 500 12px/1 var(--text); cursor: default; white-space: nowrap; transition: background 120ms ease-out; }
+.sz-mini:hover { background: rgb(255 255 255 / 14%); }
+[data-island="glass"][data-theme="light"] .sz-mini:hover { background: rgb(24 24 27 / 9%); }
+.sz-mini.on { background: var(--button); color: var(--button-ink); }
+.sz-annotate-foot { position: absolute; left: 16px; right: 14px; top: var(--notch, 32px); display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 20px; }
+.sz-annotate-foot .sz-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The frames of a result: a row of pictures with the ink drawn in, each with its number, time and why. */
+.sz-frames { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.sz-frame { position: relative; margin: 0; }
+.sz-frame img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; background: var(--island-raised); }
+.sz-frame figcaption { margin-top: 4px; color: var(--island-ink-2); font: 12px/1.3 var(--text); }
+.sz-frame figcaption b { font: 500 11px/1 var(--text); font-variant-numeric: tabular-nums; color: var(--island-ink); margin-right: 4px; }
+.sz-frame .sz-mini { position: absolute; top: 4px; right: 4px; height: 18px; padding: 0 7px; font-size: 10.5px; background: rgb(0 0 0 / 62%); color: #fff; opacity: 0; transition: opacity 120ms ease-out; }
+.sz-frame:hover .sz-mini, .sz-frame .sz-mini:focus-visible { opacity: 1; }
+.sz-annotate-choices { display: flex; gap: 10px; margin-bottom: 2px; }
+.sz-annotate-choices label { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; color: var(--island-ink-2); font: 500 12px/1 var(--text); }
+/* The pickers are island controls: a raised field with one chevron of ours, not the browser's. */
+.sz-select { position: relative; display: block; }
+.sz-select select {
+  width: 100%; height: 30px; margin: 0; padding: 0 30px 0 10px; border: 0; border-radius: 10px; background: var(--island-raised); color: var(--island-ink);
+  font: 13px/1 var(--text); text-overflow: ellipsis; -webkit-appearance: none; appearance: none; cursor: default;
+  transition: background 120ms ease-out;
+}
+.sz-select select:hover { background: rgb(255 255 255 / 14%); }
+[data-island="glass"][data-theme="light"] .sz-select select:hover { background: rgb(24 24 27 / 9%); }
+.sz-select select:focus-visible { outline: 2px solid var(--bar); outline-offset: 1px; }
+.sz-select svg { position: absolute; right: 9px; top: 50%; width: 14px; height: 14px; translate: 0 -50%; fill: none; stroke: var(--island-ink-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.sz-annotate-message { color: var(--island-ink); }
+.sz-compact-foot { position: absolute; right: 14px; top: var(--notch, 32px); display: flex; align-items: center; height: 20px; }
+.sz-usage { color: var(--island-ink-2); font: 500 12px/1 var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* A number that changes rolls like an odometer: the old one up and out, the new one up from below. */
+.sz-roll { position: relative; display: inline-flex; overflow: hidden; height: 1.25em; line-height: 1.25em; vertical-align: middle; }
+.sz-roll > span { display: block; }
+.sz-roll > .from { position: absolute; left: 0; top: 0; animation: sz-roll-up-out 360ms var(--ease) forwards; }
+.sz-roll > .to.moving { animation: sz-roll-up-in 360ms var(--ease) backwards; }
+.sz-elapsed { color: var(--island-ink-2); font: 500 12px/1 var(--text); font-variant-numeric: tabular-nums; }
+.sz-glyph { display: grid; place-items: center; background: var(--island-raised); color: var(--island-ink); }
+.sz-glyph svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.sz-surface { display: flex; justify-content: center; padding: 0 16px 28px; }
+.sz-voice { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; width: 100vw; height: 100vh; padding: 0 16px 6px; }
+
+/* Notifications: glass cards stacked in the bottom-right corner, newest last. The window is as tall as the stack, and
+   the stack is anchored at its bottom, so the window can keep its height while one leaves (lib/toastStack.ts). */
+.sz-toasts { position: absolute; right: 0; bottom: 0; left: 0; isolation: isolate; display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.sz-toast {
+  position: relative; padding: 14px 18px 16px; border-radius: 12px;
+  background: var(--sz-glass); color: var(--sz-ink);
+  -webkit-backdrop-filter: var(--sz-glass-filter); backdrop-filter: var(--sz-glass-filter);
+  box-shadow: inset 0 1px 0 var(--sz-glass-edge), inset 0 0 0 1px var(--sz-glass-line), 0 14px 36px -20px rgb(0 0 0 / 36%);
+  font: 400 14px/1.45 var(--text);
+}
+/* A repeat: a thin accent rim that comes and goes. */
+.sz-toast-rim { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px var(--sz-accent); opacity: 0; pointer-events: none; }
+.sz-toast-title { margin: 0; font-weight: 500; font-size: 15px; }
+.sz-toast-body { margin: 2px 0 0; color: var(--sz-ink-2); overflow-wrap: anywhere; }
+.sz-toast.error .sz-toast-title { color: color-mix(in oklab, #d4183d 70%, var(--sz-ink)); }
+[data-theme="dark"] .sz-toast.error .sz-toast-title { color: #f5a3ad; }
+.sz-toast .sz-actions { margin-top: 12px; }
+.sz-toast .sz-button { background: var(--sz-rule); color: var(--sz-ink); }
+.sz-toast .sz-button:hover { background: color-mix(in oklab, var(--sz-ink) 18%, transparent); }
+.sz-toast .sz-button.primary { background: var(--sz-accent); color: var(--sz-on-accent); }
+.sz-toast .sz-button.primary:hover { background: color-mix(in oklab, var(--sz-accent) 88%, #fff); }
+
+@keyframes sz-settle { from { transform: scaleY(0.3); opacity: 0.55; } to { transform: scaleY(0.5); opacity: 1; } }
+@keyframes sz-wake { from { transform: scaleY(var(--v, 0.3)); opacity: 1; } 40% { transform: scaleY(calc(var(--v, 0.5) + 0.35)); opacity: 1; } to { transform: scaleY(var(--settle-from, 0.3)); opacity: var(--settle-opacity, 0.55); } }
+@keyframes sz-content-in { from { opacity: 0; } }
+@keyframes sz-word-fade { from { opacity: 0; } }
+@keyframes sz-word-rise { from { transform: translateY(6px); } }
+@keyframes sz-roll-out { to { opacity: 0; transform: translateY(-6px); visibility: hidden; } }
+@keyframes sz-roll-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes sz-tool-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes sz-turn { from { rotate: -90deg; } to { rotate: 270deg; } }
+@keyframes sz-press { 50% { filter: brightness(1.35); scale: 0.95; } }
+@keyframes sz-press-plain { 50% { background: rgb(255 255 255 / 29%); scale: 0.95; } }
+@keyframes sz-press-reduced { 50% { filter: brightness(1.35); } }
+@keyframes sz-roll-up-out { to { transform: translateY(-100%); } }
+@keyframes sz-roll-up-in { from { transform: translateY(100%); } }
+@keyframes sz-unfold { from { max-height: 0; margin-top: 0; opacity: 0; } to { max-height: 30px; margin-top: 14px; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sz-bars.busy i, .sz-actions.unfold { animation: none; }
+  .sz-pill, .sz-island, .sz-bars i { transition: opacity 1ms; }
+  /* The words neither peel nor wrap: they fade in where they rest and fade out where they are. */
+  .sz-said { transition: opacity 200ms ease-out; }
+  .sz-bars.busy i { opacity: 0.6; }
+  .sz-island-content { animation: none; }
+  /* In the island words, labels, lines and numbers change in place, the arc stands still, and a pressed button
+     only brightens. */
+  .sz-stream .sz-w.fresh, .sz-thought .arriving, .sz-tool.enter, .sz-tool-detail.why, .sz-step.asking,
+  .sz-answer-head > .sz-actions.arrive, .sz-roll > .to.moving, .sz-turn .arc { animation: none; }
+  .sz-roll > .from, .sz-thought .leaving { display: none; }
+  .sz-tool-label > span, .sz-turn *, .sz-wing .sz-agent, .sz-step { transition: none; }
+  .sz-button.pressed, .sz-button.pressed:not(.primary) { animation: sz-press-reduced 160ms linear; }
+}
+.sz-meta .sz-elapsed { font: inherit; color: inherit; }
+.sz-context { margin: 10px 0 0; color: var(--island-ink-2); font-size: 13px; }
+/* A schedule on its approval card: its name, and when it runs at the other end. */
+.sz-subject { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 14px; margin: 10px 0 0; color: var(--island-ink-2); font-size: 13px; }
+.sz-subject > span:first-child { color: var(--island-ink); font-weight: 500; }
+.sz-attachment { display: flex; align-items: flex-end; gap: 10px; margin-top: 10px; }
+.sz-attachment .sz-thumb { margin-top: 0; }
+.sz-attachment .sz-thumb { max-height: 96px; }
+.sz-meta-note { color: var(--island-ink-2); font: 500 12px/1.3 var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* At night a toast is near-black glass, so it reads on any desktop rather than going grey over light ones. */
+[data-theme="dark"] .sz-toast { background: rgb(18 18 20 / min(100%, calc(var(--sz-glass-fill) + 44%))); color: #ededee; box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(8% * var(--sz-glass-rim))), inset 0 0 0 1px var(--sz-glass-line), 0 14px 36px -20px rgb(0 0 0 / 60%); }
+/* Reduce Transparency: the page's own glass is solid and blurs nothing. */
+[data-transparency="reduced"] :is(.sz-pill, .sz-said, .sz-toast) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* The working agents' cards, shown while the pointer rests on the minimised marker. Only the first clears the
+   notch; the others follow under a hairline. */
+.sz-agent-cards > .sz-card + .sz-card { padding-top: 14px; border-top: 1px solid rgb(255 255 255 / 8%); }
+.sz-agent-cards > .sz-card:not(:last-child) { padding-bottom: 14px; }
+
+.sz-task-compact { width: 300px; height: auto; padding: calc(var(--notch, 32px) + 9px) 18px 10px; }
+.sz-task-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.sz-task-state { display: flex; align-items: center; gap: 12px; color: var(--island-ink); font: 400 14px/1.4 var(--text); }
+.sz-task-panel { width: 440px; padding: calc(var(--notch, 32px) + 12px) 20px 18px; }
+.sz-task-content { display: flex; gap: 20px; margin-top: 16px; min-height: 180px; }
+.sz-task-rail { flex: none; display: flex; flex-direction: column; gap: 8px; width: 48px; max-height: 212px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--island-ink-2) transparent; padding: 4px; }
+.sz-task-rail::-webkit-scrollbar { width: 4px; height: 0; }
+.sz-task-rail::-webkit-scrollbar-track { background: transparent; }
+.sz-task-rail::-webkit-scrollbar-thumb { background: var(--island-ink-2); border-radius: 4px; }
+.sz-task-rail button { flex: none; width: 34px; height: 34px; border: 1px solid var(--island-ink-2); border-radius: 50%; background: none; color: var(--island-ink); font: 500 13px var(--text); font-variant-numeric: tabular-nums; cursor: pointer; }
+.sz-task-rail button.on, .sz-task-rail button:focus-visible { outline: 2px solid var(--sz-accent); outline-offset: 1px; }
+.sz-task-detail { flex: 1; min-width: 0; min-height: 0; max-height: 300px; display: flex; flex-direction: column; align-items: flex-start; }
+.sz-task-detail h3 { margin: 0; font: 500 17px/1.35 var(--text); }
+.sz-task-status { margin: 5px 0 12px; color: var(--island-ink-2); font-size: 13px; }
+.sz-task-result { min-height: 0; max-height: 200px; overflow-y: auto; overscroll-behavior: contain; font-size: 14px; line-height: 1.5; margin-bottom: 12px; width: 100%; }

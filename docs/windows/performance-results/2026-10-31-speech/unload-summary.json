@@ -1,0 +1,29 @@
+[
+  {
+    "name": "unload-cpu-base-B",
+    "loadedPrivateMiB": 844.02734375,
+    "unloadedPrivateMiB": 13.98046875,
+    "savedPrivateMiB": 830.046875,
+    "loadedWorkingSetMiB": 385.20703125,
+    "unloadedWorkingSetMiB": 50.2734375,
+    "reloadToFirstASRMs": 2312
+  },
+  {
+    "name": "unload-gpu-large-v3-v20240930_626MB-B",
+    "loadedPrivateMiB": 1345.37890625,
+    "unloadedPrivateMiB": 72.80859375,
+    "savedPrivateMiB": 1272.5703125,
+    "loadedWorkingSetMiB": 158.17578125,
+    "unloadedWorkingSetMiB": 118.28125,
+    "reloadToFirstASRMs": 2168
+  },
+  {
+    "name": "unload-gpu-small-B",
+    "loadedPrivateMiB": 1234.6328125,
+    "unloadedPrivateMiB": 74.00390625,
+    "savedPrivateMiB": 1160.62890625,
+    "loadedWorkingSetMiB": 152.828125,
+    "unloadedWorkingSetMiB": 117.6328125,
+    "reloadToFirstASRMs": 1724
+  }
+]

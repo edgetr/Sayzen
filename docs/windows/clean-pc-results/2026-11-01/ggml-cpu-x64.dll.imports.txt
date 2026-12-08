@@ -1,0 +1,45 @@
+Microsoft (R) COFF/PE Dumper Version 14.44.35229.0
+
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+
+
+
+Dump of file D:\dev\Sayzen\dist\windows\app\ggml-cpu-x64.dll
+
+
+
+File Type: DLL
+
+
+
+  Image has the following dependencies:
+
+
+
+    ggml-base.dll
+
+    KERNEL32.dll
+
+    ADVAPI32.dll
+
+
+
+  Summary
+
+
+
+       87000 .data
+
+        1000 .fptable
+
+        6000 .pdata
+
+       2C000 .rdata
+
+        1000 .reloc
+
+        1000 .rsrc
+
+       92000 .text

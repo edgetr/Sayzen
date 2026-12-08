@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formatting rules: Sayzen docs</title>
+  <meta name="description" content="Choose how dictations are written, for every app or for particular apps and websites.">
+  <meta property="og:title" content="Formatting rules: Sayzen docs">
+  <meta property="og:description" content="Choose how dictations are written, for every app or for particular apps and websites.">
+  <meta property="og:url" content="https://sayzen-app.vercel.app/docs/personalization/formatting-rules">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Sayzen">
+  <link rel="canonical" href="https://sayzen-app.vercel.app/docs/personalization/formatting-rules">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/Geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+  <script src="/site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top wrap">
+    <div class="top-in">
+      <a class="brand" href="/"><img src="/icon-384.webp" width="22" height="22" alt=""><span>Sayzen</span></a>
+      <nav aria-label="Main">
+        <a href="/docs" aria-current="page">Docs</a>
+        <a href="/privacy">Privacy</a>
+      </nav>
+      <div class="appearance" role="group" aria-label="Appearance">
+        <div class="swatches">
+          <button class="swatch" type="button" data-accent="graphite" data-set-accent="graphite" aria-pressed="true" aria-label="Graphite accent" title="Graphite"></button>
+          <button class="swatch" type="button" data-accent="ultramarine" data-set-accent="ultramarine" aria-pressed="false" aria-label="Ultramarine accent" title="Ultramarine"></button>
+          <button class="swatch" type="button" data-accent="clay" data-set-accent="clay" aria-pressed="false" aria-label="Clay accent" title="Clay"></button>
+          <button class="swatch" type="button" data-accent="iris" data-set-accent="iris" aria-pressed="false" aria-label="Iris accent" title="Iris"></button>
+          <button class="swatch" type="button" data-accent="rose" data-set-accent="rose" aria-pressed="false" aria-label="Rose accent" title="Rose"></button>
+        </div>
+        <button class="theme-toggle" type="button" data-toggle-theme aria-pressed="false" aria-label="Switch to dark appearance"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></svg></button>
+      </div>
+      <a class="button small" href="/download">Download</a>
+    </div>
+  </header>
+    <div class="docs wrap">
+      <nav class="side" aria-label="Docs">
+        <h4>Start</h4>
+        <a href="/docs">Overview</a>
+        <a href="/docs/getting-started">Getting started</a>
+        <h4>Personalization</h4>
+        <a href="/docs/personalization/dictionary">Dictionary</a>
+        <a href="/docs/personalization/snippets">Snippets</a>
+        <a href="/docs/personalization/formatting-rules" aria-current="page">Formatting rules</a>
+        <h4>Commands and agents</h4>
+        <a href="/docs/features/built-in-commands">Built-in commands</a>
+        <a href="/docs/beta/tools">Tools and MCP servers</a>
+        <a href="/docs/features/annotate">Annotate</a>
+        <h4>Notes</h4>
+        <a href="/docs/features/notes">Notes</a>
+        <a href="/docs/features/meetings">Meetings</a>
+        <a href="/docs/features/shared-notes">Shared notes</a>
+        <h4>Help</h4>
+        <a href="/docs/support">Support</a>
+      </nav>
+      <main id="main">
+        <article>
+          <h1>Formatting rules</h1>
+<p class="intro">Formatting decides how your dictations read: one style for all apps, a built-in rule for email, and your own rules for the places that need something different.</p>
+
+<h2 id="styles">Styles</h2>
+<table>
+  <thead><tr><th>Style</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Standard</td><td>Full capitals and punctuation.</td></tr>
+    <tr><td>Casual</td><td>Capitals stay, fewer full stops.</td></tr>
+    <tr><td>Lowercase</td><td>No capitals, minimal punctuation.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="all-apps">All apps</h2>
+<p>The All apps style applies to every dictation, except in apps that have their own rule. You can add a short custom prompt on top of the style, such as “Use British spelling.” Rules for particular apps add their own instructions on top of this one.</p>
+
+<h2 id="email">The email rule</h2>
+<p>A built-in rule shapes dictations in your email apps and webmail. Built-in rules can be switched off but not deleted.</p>
+
+<h2 id="custom">Your own rules</h2>
+<ol>
+  <li>Choose Add rule and give it a name, such as “Chat apps”.</li>
+  <li>Add apps. Apps appear in the list after you’ve dictated in them.</li>
+  <li>Add websites, such as <code>mail.google.com</code>, for dictation in the browser.</li>
+  <li>Pick a style, and optionally a custom prompt. Keep it short and specific, because it shapes every dictation there.</li>
+</ol>
+
+<h2 id="raw">Raw text</h2>
+<p>Turn on Raw text for exactly what you said, with no AI cleanup. Your style still applies. Without cleanup, accuracy can drop and dictionary words are harder to get right. On a Mac with Apple Intelligence, cleanup runs on the Mac with no key; otherwise it uses the AI provider you set up in Settings › AI. Raw text needs neither.</p>
+          <nav class="docs-next" aria-label="Previous and next">
+            <a href="/docs/personalization/snippets">Previous: Snippets</a>
+            <a href="/docs/features/built-in-commands">Next: Built-in commands</a>
+          </nav>
+        </article>
+      </main>
+    </div>
+  <footer class="site wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/"><span>Sayzen</span></a>
+        <p>A free voice layer for your Mac or PC. Made by Edgetr.</p>
+      </div>
+      <div>
+        <h4>Sayzen</h4>
+        <a href="/download">Download</a>
+        <a href="/docs">Docs</a>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/docs/support">Support</a>
+      </div>
+      <div>
+        <h4>Edgetr</h4>
+        <a href="https://edgetr.tech">edgetr.tech</a>
+        <a href="https://volplane.me">Volplane</a>
+        <a href="https://fitlink.page">FitLink</a>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <a href="mailto:founder@edgetr.tech">founder@edgetr.tech</a>
+      </div>
+    </div>
+    <p class="foot-line"><span>© 2026 Edgetr</span><span class="made">Made in Istanbul</span></p>
+  </footer>
+</body>
+</html>

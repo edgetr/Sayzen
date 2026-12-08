@@ -1,0 +1,131 @@
+[package]
+name = "sayzen"
+version = "2.4.0"
+edition = "2021"
+description = "Sayzen for Windows: the native engine behind the shared React pages in web/."
+publish = false
+
+[[bin]]
+name = "Sayzen"
+path = "src/main.rs"
+
+[features]
+default = ["speech"]
+# Speech to text with whisper.cpp (win/speech.rs). Its build needs CMake and libclang for MSVC, so a Mac that only
+# type-checks the Windows shell leaves it out: cargo check --target x86_64-pc-windows-msvc --no-default-features.
+speech = ["dep:whisper-rs", "dep:sherpa-onnx", "dep:bzip2", "dep:tar"]
+# whisper.cpp on the GPU through Vulkan. Building it needs VULKAN_SDK (headers, vulkan-1.lib and glslc).
+vulkan = ["speech", "whisper-rs/vulkan"]
+# Opt-in file-fed audio and own-window capture for optimized acceptance runs. Never packaged.
+test-hooks = []
+
+[[example]]
+name = "transcribe"
+required-features = ["speech"]
+
+[dependencies]
+futures-util = { version = "0.3", features = ["sink"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }
+aes-gcm = "0.10"
+anyhow = "1"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# IANA time zones for the date_time tool; the PC's own zone by its IANA name.
+chrono-tz = "0.10"
+iana-time-zone = "0.1"
+# Mail bodies in the charset they declare (Gmail).
+encoding_rs = "0.8"
+ed25519-dalek = "2"
+roxmltree = "0.20"
+fancy-regex = "0.16"
+rand = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "process", "net", "io-util"] }
+png = "0.17"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+regex = "1"
+unicode-normalization = "0.1"
+unicode-segmentation = "1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+# Provider calls. On Windows, TLS is SChannel: Windows' own stack, with the system's certificate store (a company's
+# inspecting proxy included) and no C to build. Elsewhere, where only the engine's tests run, it is rustls.
+[target.'cfg(not(windows))'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2", "charset"] }
+
+[target.'cfg(windows)'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "http2", "charset"] }
+tao = "0.37"
+wry = "0.57"
+webview2-com = "0.39.1"
+tray-icon = "0.21"
+window-vibrancy = "0.6"
+windows = { version = "0.62", features = [
+  "Wdk_System_SystemServices",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_System_Com",
+  "Win32_System_DataExchange",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Environment",
+  "Win32_System_JobObjects",
+  "Win32_System_Memory",
+  "Win32_System_Power",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_HiDpi",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_SystemInformation",
+  "Win32_System_SystemServices",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_System_Pipes",
+  "Win32_Security_Authentication_Identity",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_Storage_Packaging_Appx",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_WindowsAndMessaging",
+  # Microphones and capture (win/audio.rs).
+  "Win32_Devices_FunctionDiscovery",
+  "Win32_Media_Audio",
+  "Win32_Media_Multimedia",
+  "Win32_System_Com_StructuredStorage",
+  # SAFEARRAYs from UI Automation (win/focus.rs).
+  "Win32_System_Ole",
+  "Win32_System_Variant",
+  "Win32_UI_Shell_PropertiesSystem",
+  # Answers read aloud with Windows' voices (win/speaking.rs).
+  "Graphics_Capture", "Graphics_DirectX_Direct3D11", "Win32_System_WinRT_Graphics_Capture", "Win32_System_WinRT_Direct3D11", "Win32_Graphics_Direct3D11", "Win32_Graphics_Direct3D", "Win32_Graphics_Dxgi_Common",
+  "Foundation",
+  "Foundation_Collections",
+  "Media",
+  "Media_Core",
+  "Media_Playback",
+  "Media_SpeechSynthesis",
+  "Storage",
+  "Storage_Streams",
+] }
+# `#[implement]` for COM callbacks (win/audio.rs's device notifications) expands to paths in windows-core itself.
+windows-core = "0.62"
+whisper-rs = { version = "0.16", features = ["raw-api"], optional = true }
+sherpa-onnx = { version = "=2.0.1", optional = true }
+bzip2 = { version = "0.6", optional = true }
+tar = { version = "0.4", optional = true }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[patch.crates-io]
+whisper-rs-sys = { path = "vendor/whisper-rs-sys" }

@@ -1,0 +1,25 @@
+/* Shimmer: a band of light moving through text while Sayzen works. It is drawn with background-clip: text, so it never
+   fills a shape; this is the design language's one exception to "no gradients". .sz-shimmer loops while work runs;
+   .sz-shimmer-once writes the text in with a single sweep. --sz-shimmer-ink is the text's colour, --sz-shine the light. */
+.sz-shimmer,
+.sz-shimmer-once {
+  --sz-shimmer-ink: var(--sz-ink);
+  --sz-shimmer-light: color-mix(in oklab, var(--sz-shimmer-ink) 40%, var(--sz-shine, var(--sz-paper)));
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-repeat: no-repeat;
+  background-size: 250% 100%;
+  background-position: 0% 0;
+  background-image: linear-gradient(100deg, var(--sz-shimmer-ink) 43%, var(--sz-shimmer-light) 50%, var(--sz-shimmer-ink) 57%);
+}
+.sz-shimmer { animation: sz-shimmer 2.2s linear infinite; }
+.sz-shimmer-once { animation: sz-shimmer 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1 both; }
+@keyframes sz-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sz-shimmer,
+  .sz-shimmer-once { animation: none; }
+}

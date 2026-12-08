@@ -1,0 +1,80 @@
+{
+  "title": "Dictionary",
+  "count": "{count} of {limit} words",
+  "add": "Add word",
+  "edit": "Edit",
+  "more": "More",
+  "delete_all": "Delete all words",
+  "search": "Search words",
+  "words": "Words",
+  "sounds_like": "Sounds like",
+  "no_aliases": "Spelled as written",
+  "no_match": "Nothing matches “{query}”.",
+  "clear_search": "Clear",
+  "deleted": "{word} removed",
+  "deleted_all": "Dictionary cleared",
+  "empty": {
+    "title": "No words yet",
+    "description": "Names and words Sayzen should spell your way."
+  },
+  "confirm_remove": {
+    "title": "Remove this word?",
+    "description": "Sayzen stops spelling “{word}” your way.",
+    "confirm": "Remove",
+    "project_title": "Remove this project name?",
+    "project_description": "“{word}” leaves the Dictionary until the next scan finds it again.",
+    "project_confirm": "Remove"
+  },
+  "confirm_all": {
+    "title": "Delete all words?",
+    "description": "{count, plural, one {The word will be removed.} other {All # words will be removed.}} This can't be undone.",
+    "confirm": "Delete all"
+  },
+  "suggestions": {
+    "title": "Learned from your edits",
+    "becomes": "becomes",
+    "accept": "Add to dictionary",
+    "dismiss": "Dismiss",
+    "added": "{word} added",
+    "exists": "{word} is already in your dictionary",
+    "conflict": "Not added: it overlaps with {word}"
+  },
+  "projects": {
+    "title": "From your projects",
+    "toggle": "Add names from my projects",
+    "scan": "Scan my projects",
+    "scanning": "Scanning…",
+    "found": "{count, plural, =0 {No new project names} one {# new project name} other {# new project names}}",
+    "none": "No projects found yet.",
+    "removed": "{word} removed. Scans will skip it."
+  },
+  "dialog": {
+    "add_title": "Add a word",
+    "edit_title": "Edit word",
+    "word": "Written as",
+    "word_placeholder": "Selin Aydın",
+    "sounds_like": "Sounds like",
+    "sounds_like_placeholder": "selin idin",
+    "remove_alias": "Remove {value}"
+  },
+  "errors": {
+    "word_required": "Enter the word as it should be written.",
+    "conflict": "That word or one of its spellings already belongs to another word.",
+    "full": "The dictionary holds up to 100 words. Delete one before adding another."
+  },
+  "import": {
+    "menu": "Import from Wispr Flow",
+    "title": "Import from Wispr Flow",
+    "group": "{label} ({count})",
+    "snippets": "Snippets",
+    "select_all": "Select all",
+    "select_none": "Select none",
+    "already": "Already added",
+    "nothing": "Wispr Flow has no words or snippets saved on this Mac.",
+    "nothing_windows": "Wispr Flow has no words or snippets saved on this PC.",
+    "confirm": "{count, plural, =0 {Import} one {Import # item} other {Import # items}}",
+    "done": "Imported {words, plural, one {# word} other {# words}} and {snippets, plural, one {# snippet} other {# snippets}}",
+    "skipped": "{count, plural, one {# was already here.} other {# were already here.}}",
+    "full": "Some words didn't fit: the dictionary holds up to 100."
+  }
+}

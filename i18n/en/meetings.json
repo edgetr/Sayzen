@@ -1,0 +1,11 @@
+{
+  "microphone_only": "_Only your microphone was heard; the call audio was unavailable._",
+  "no_engine": "_Add an API key in Settings to write meeting notes. Windows has no on-device summary model. The transcript is below._",
+  "summary_failed": "_Sayzen couldn't write this meeting's notes. The transcript is below._",
+  "transcription_failed": "_Some speech could not be transcribed. The available transcript is below._",
+  "call_transcription_failed": "_Sayzen couldn't transcribe this call ({detail}). {audio}_",
+  "recording_kept": "The recording is kept with this note.",
+  "recording_not_kept": "The audio wasn't kept (Settings \u203a Meetings \u203a Keep the audio), so it can't be transcribed again.",
+  "nothing_heard_kept": "_Sayzen heard no words in this call. The recording is kept with this note._",
+  "writing": "_Sayzen is writing this meeting's notes. The transcript is below._"
+}

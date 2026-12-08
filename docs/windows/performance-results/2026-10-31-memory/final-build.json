@@ -1,0 +1,6 @@
+{
+  "sha256": "237e3fcd0bcc24a5d3bdc8145d7f4fc2ffb2d7e7e37b05eeeab6d699b8cce5ff",
+  "features": "speech,test-hooks",
+  "profile": "release",
+  "target": "x86_64-pc-windows-msvc"
+}

@@ -1,0 +1,102 @@
+[
+    {
+        "tid":  41280,
+        "name":  ""
+    },
+    {
+        "tid":  23892,
+        "name":  "main"
+    },
+    {
+        "tid":  42492,
+        "name":  "tokio-rt-worker"
+    },
+    {
+        "tid":  15492,
+        "name":  "tokio-rt-worker"
+    },
+    {
+        "tid":  38180,
+        "name":  "tokio-rt-worker"
+    },
+    {
+        "tid":  26784,
+        "name":  "CrBrowserMain"
+    },
+    {
+        "tid":  24524,
+        "name":  "CrRendererMain"
+    },
+    {
+        "tid":  15116,
+        "name":  "ThreadPoolForegroundWorker"
+    },
+    {
+        "tid":  45756,
+        "name":  "ThreadPoolForegroundWorker"
+    },
+    {
+        "tid":  44180,
+        "name":  "MemoryInfra"
+    },
+    {
+        "tid":  46028,
+        "name":  "Chrome_IOThread"
+    },
+    {
+        "tid":  39704,
+        "name":  "ThreadPoolServiceThread"
+    },
+    {
+        "tid":  33576,
+        "name":  "CacheThread_BlockFile"
+    },
+    {
+        "tid":  14536,
+        "name":  "network.CrUtilityMain"
+    },
+    {
+        "tid":  10476,
+        "name":  "Chrome_ChildIOThread"
+    },
+    {
+        "tid":  26204,
+        "name":  "unavailable"
+    },
+    {
+        "tid":  18788,
+        "name":  "Chrome_ChildIOThread"
+    },
+    {
+        "tid":  37732,
+        "name":  "Chrome_ChildIOThread"
+    },
+    {
+        "tid":  8360,
+        "name":  "Chrome_ChildIOThread"
+    },
+    {
+        "tid":  24468,
+        "name":  "GpuWatchdog"
+    },
+    {
+        "tid":  44588,
+        "name":  "Chrome_ChildIOThread"
+    },
+    {
+        "tid":  23768,
+        "name":  "CrRendererMain"
+    },
+    {
+        "tid":  34976,
+        "name":  "CrRendererMain"
+    },
+    {
+        "tid":  15884,
+        "name":  "CrRendererMain"
+    },
+    {
+        "tid":  14288,
+        "name":  "CrGpuMain"
+    }
+]

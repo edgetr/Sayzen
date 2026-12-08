@@ -1,0 +1,705 @@
+{
+
+  "emptyTarget": true,
+
+  "filesMatch": [
+
+    {
+
+      "file": "ggml-base.dll",
+
+      "sha256": "aadf3a84727f10c46e9354b92c58228a3c2313c82d148f247b84287e5bef1360"
+
+    },
+
+    {
+
+      "file": "ggml-cpu-alderlake.dll",
+
+      "sha256": "f91fa6c2395fac3a894bc51686403d7116139506d353a1db2dfbf5c540636b88"
+
+    },
+
+    {
+
+      "file": "ggml-cpu-cannonlake.dll",
+
+      "sha256": "51b75ec5029da76ca0c7afe0e2bf335922cff104ad7390b68f7f788cf854fcce"
+
+    },
+
+    {
+
+      "file": "ggml-cpu-cascadelake.dll",
+
+      "sha256": "031679c9f93d69012a63ff8830b6c8eb2bbe376bf066d42329725fd32af0a952"
+
+    },
+
+    {
+
+      "file": "ggml-cpu-haswell.dll",
+
+      "sha256": "6a6e96c22679eb47e851b7030d56c1d0a2d544861e896be8bfc78d75204316d0"
+
+    },
+
+    {
+
+      "file": "ggml-cpu-icelake.dll",
+
+      "sha256": "f5c0f206e5e30780f4901510570cdd2a0a5a009c9c97e39a4b2fa6b131839cf4"
+
+    },
+
+    {
+
+      "file": "ggml-cpu-sandybridge.dll",
+
+      "sha256": "c3536cd27bc63d5191cad2e85c69fe8867c098f06afcf2b6e0317042605beed9"
+
+    },
+
+    {
+
+      "file": "ggml-cpu-skylakex.dll",
+
+      "sha256": "6de11052388949826463db12ff0635d745e3997ddf2ad8696fee2f4c076a8015"
+
+    },
+
+    {
+
+      "file": "ggml-cpu-sse42.dll",
+
+      "sha256": "1b4fca30ced5552ccedef2b7c8ce0c5060f35ce3790e6365d94ce7178e7e44eb"
+
+    },
+
+    {
+
+      "file": "ggml-cpu-x64.dll",
+
+      "sha256": "a6285ddefa6576f74246b980abbee029d585df30e8ee9bbbe7ed1a437e21512f"
+
+    },
+
+    {
+
+      "file": "ggml-vulkan.dll",
+
+      "sha256": "b3d10111ec42f4a7359c6d4f982c8f90a511ec79114dd5e45cfd4ab0a52e55ec"
+
+    },
+
+    {
+
+      "file": "ggml.dll",
+
+      "sha256": "786030712f90b94f626ea9260c44076199f02857882ee3d65e4eb320f2e6c5cb"
+
+    },
+
+    {
+
+      "file": "Menus\\en.json",
+
+      "sha256": "aa46a93268484f9c09504d402044097bf5eacb1cb9eaebd9e39300a04f352441"
+
+    },
+
+    {
+
+      "file": "Menus\\tr.json",
+
+      "sha256": "6bb3767a966691578b14b83650abae6402437df95292db7d289a1b67fea783fc"
+
+    },
+
+    {
+
+      "file": "Sayzen.exe",
+
+      "sha256": "7c733863c709ccb27eb1cf3ed7ab2406fa1d9d5955d0d60fce08204e3d72639a"
+
+    },
+
+    {
+
+      "file": "Sounds\\recording-blocked.wav",
+
+      "sha256": "3450d046df162d93b287afd3a0e34947b443cc2fe7e3b00f3502ab64adae7be4"
+
+    },
+
+    {
+
+      "file": "Sounds\\recording-start.wav",
+
+      "sha256": "72ee3adf7a5f46097a98447a49271e9f3afdc90e26bdae493816ce9bdf74514d"
+
+    },
+
+    {
+
+      "file": "Sounds\\recording-stop.wav",
+
+      "sha256": "6802a14cc4cced06bcc0d6935cb23791b76f12940c7a9548109b8a87d5834d64"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\About-Y1AYum0-.js",
+
+      "sha256": "2b73ad1b78e93c632b4805915b7d6add28b1026c0336bd566bab7ade62ed9e03"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\activity-B8b3Ws1M.js",
+
+      "sha256": "459d8fd8a0542626906feac3aaaa51e356be697b67ff7c24a4124e580e23bb99"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\agents-B18PPQTs.js",
+
+      "sha256": "c6d9da35f2ce6aff302c7a5d62ab056e35c8ad899712ace0c65285630f53ee4a"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\Agents-Clrvg6VI.js",
+
+      "sha256": "b237e1e4aa0e786b058b86f5df15d290e792bde44ddd62d3d76ee73bdb985476"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\Appearance-DIVfNLww.js",
+
+      "sha256": "806b2f7463b12318c2ff2824c5d9eebed27bb5af61e5cbedf01f29be4268188f"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\Assistant-BZJliEnz.js",
+
+      "sha256": "ca12f15ce1abf115df40353770dabb1b06f5130a571731e6613c7c2e465e49fd"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\blossom-DnWdmvJE.png",
+
+      "sha256": "dbc36ef47f277c7348155e92e0d2127dc320101cb08b40ac4d110bef85818082"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\commands-Z1CxItlv.js",
+
+      "sha256": "ea05950c1a0b941ac965433cf69e4fb2cf6fa8abbac3a367ec1db42baffa9e4e"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\components-DhTzYSak.js",
+
+      "sha256": "fdaf7c8b07f34f0a7eb4ea8bbbc8dbf00d65d57b8a534bbe8184b17ea2f29298"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\Connections-DsJH5hJj.js",
+
+      "sha256": "75912d1e83d0a9cce44b026ceccedab786ad1e3e8d238fe8379105e04b88a4b2"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\Dictation-ZN5gb6LM.js",
+
+      "sha256": "23b56468a55c4c2dcad31d1cdf4e9a2231f3c1da034f13629c9988a0b8f37538"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\dictionary-KeOgEUQN.js",
+
+      "sha256": "9182de9e285c1ac42d202823f07414b4acd372a903faca88bd8fa7e6f10e36d1"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\echo-DNTs0xxM.png",
+
+      "sha256": "027fcaaeb31069fe511d6b0b72c7a9d52c29ade783ab56061851cf24a95de7ab"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\enso-DgtdCqLr.png",
+
+      "sha256": "b5ad79729d9505b920ae10107fca775a778cc584970ceded55953d7509a197da"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\FnKeyNotice-p6pC6b7H.js",
+
+      "sha256": "8a0f43708178229da2b30deac5d8555a5318ad7718d2978a7bfde0a46ce96d02"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\formatting-BbC5DUhx.js",
+
+      "sha256": "25f95fd13846820b94019d235cd2dccec2ae3d4b326767ece34a7c9c54d215f5"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-cyrillic-ext-wght-normal-DjL33-gN.woff2",
+
+      "sha256": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-cyrillic-wght-normal-BEAKL7Jp.woff2",
+
+      "sha256": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-latin-ext-wght-normal-DC-KSUi6.woff2",
+
+      "sha256": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-latin-wght-normal-BgDaEnEv.woff2",
+
+      "sha256": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2",
+
+      "sha256": "cd8800999070b729e1cc0bf7a48da6c3ac096a044251171b9a7574b56d96d4b4"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2",
+
+      "sha256": "4866787fc952dbdbd591d6923d67bc21c2d894b93f34ab69d0cdf25d47bfb2df"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2",
+
+      "sha256": "1a189eb997c3e2ece68373e387afaec9e8617424186c4b1ab3cff7c54ba6223b"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-mono-latin-wght-normal-XN7g48iV.woff2",
+
+      "sha256": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-mono-symbols2-wght-normal-CO5SzqOn.woff2",
+
+      "sha256": "5bb66d8319ba1602bb2eb67dce8d79c2b4687be8ce183a0574433e949b3c60ad"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-mono-vietnamese-wght-normal-DadHysG0.woff2",
+
+      "sha256": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\geist-vietnamese-wght-normal-6IgcOCM7.woff2",
+
+      "sha256": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\General-BCnamNdP.js",
+
+      "sha256": "6b1b352dc6391440b34439961e7da94e94049ffd7b6fff99a77801f5a3122243"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\glass-BBAd1cRd.js",
+
+      "sha256": "e0a6b2d25cf8ec5d2cae003776a868efec57daf7bb001210aa5e4dfa0cf77545"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\grain-BsYCTVUf.png",
+
+      "sha256": "d212849cfa9df61867b400575628ba88659e568186ffbb3797d9f5579ceb6c38"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\history-CyRH90XN.js",
+
+      "sha256": "577817991a867887bd0df16d96439ac13e329a45e8a2dddde194e846de4e9168"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\home-CmprX6R2.js",
+
+      "sha256": "d03f5c2b24eddca2f970ce0cc9397690d46ae63f51587072b73bfd354c071923"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\icon-BOuFj3ZJ.png",
+
+      "sha256": "9a5e380d2512296c16e4083cfdc9069452091c407f6d17c0420c4bedaeb7c351"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\insights-DjfXucfr.js",
+
+      "sha256": "6a8425f0aeabe466c1d69e2f6928709303f5152374dd82ac3e2f8a930a194d52"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\island-Bajnl9lj.js",
+
+      "sha256": "53797ed7e5fdef03a824b62ba2678421f0cb025e3896f184622fc7446cfae24d"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\language-BXiO-oNN.js",
+
+      "sha256": "5ade21ebc497fe6fc1f27c13a78865c8a7208e86903aab895b537d11808c3e11"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\language-DHVRWqEj.css",
+
+      "sha256": "7836f3f1b4de92820758f3c8692ce44825488faebe4a07451916bb93ca83dde5"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\lib-0VCw5B4g.js",
+
+      "sha256": "cd0214cce86ab287c951a3c32408b9664694ad6fdf458427434ae76b38e4e16d"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\library-shared-juN1mezf.js",
+
+      "sha256": "31535a4f5e60e434cd2923097d7346b2222be4ee50563caeae0d40977a848d11"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\main-CLsgm8aW.js",
+
+      "sha256": "4a4fc970cae37779cfeec1926488745f2988ac4d26ff64de8f03205bd10f9875"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\main-Wo9ey856.css",
+
+      "sha256": "b73538c3222f23ee9854a0ab8f1e19a10c9bf27c477dee73fea78712b7a95c7d"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\onboarding-DNGY0JvJ.js",
+
+      "sha256": "39c9eb897205ff0de8d914f2f84803885200bb83407006673a6b03a6211ac6ea"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\parts-Cp6TnFNm.js",
+
+      "sha256": "6ff5508642ac955684ddaeb761e43d0880e61fa7d1b90ba33649a969c28308c4"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\Privacy-BFEtgTT1.js",
+
+      "sha256": "4428c2e9a0dc258e890889b30f3a061a0ebe1747ab9d9365d82c537940a1c8cb"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\Providers-I8XF7cmS.js",
+
+      "sha256": "d9599dd13ff091d741926e7281c37c5490cb6b94791b7a8dd788948acf110938"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\settings-C6nUkIh6.js",
+
+      "sha256": "dec54225d33f3d59938bfa7ff4250fac12fac1c0e15eda4b9ff0a524a08b1ac9"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\snippets-DghBIq1H.js",
+
+      "sha256": "b720fc0a6973368e235afc05d07a1e43d7597fd9eac44084293df4dd10b32c0d"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\sofia-sans-extra-condensed-cyrillic-wght-normal-C09MSO0C.woff2",
+
+      "sha256": "6cbc13afafcec9abf6fb6678a0e3cadfff5bbb80ee69252a9d730f67e12b195e"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\sofia-sans-extra-condensed-greek-wght-normal-B_KiYu2b.woff2",
+
+      "sha256": "c4b72de26591415b3966dd0e5757327daa7aa7a48db4a46cd1bbcb0663856806"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\sofia-sans-extra-condensed-latin-ext-wght-normal-Cy_Zibko.woff2",
+
+      "sha256": "214427a97a15fe8ea93e242cc66596e645b58742ebbefc3ffeb381b2550f26b2"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\sofia-sans-extra-condensed-latin-wght-normal-CF4o1LBE.woff2",
+
+      "sha256": "4c0443d7e9bc0849364b498e8a0acbbafbfd21e69c504b145540df43c3828596"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\stream-Ma1t2tY6.js",
+
+      "sha256": "b01034c513a9b5b3c7967f0a8ea7543040ddf44d94be6c6aac7fd02eb2746d98"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\toast-Ce9z1mBk.js",
+
+      "sha256": "7c066d750ee8a9f5103e46dde304d69078060540669575e66043ca8f1c2f3897"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\toastStack-CIiYgVPH.js",
+
+      "sha256": "b4d4928428455802db614a3cfe634e233742148ec69dc230d0ae5bde6b08a3a8"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\ToolRow-4xY5xLFy.js",
+
+      "sha256": "869502550b0bbaeff750cd8eac027c483518dcbd2dd17a662d3cb8fb6c969d2f"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\types-CXDZlor7.js",
+
+      "sha256": "af136d4dfb31d78d24f65e5f41bacec1134805716949369e77bc4c324ae6252f"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\useBindingKeys-CauXbeYk.js",
+
+      "sha256": "3bebcfb638a32c28827ac389716939fcf41d34a14a52d47cc9cfdb606b2c3a09"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\useTranslation-CV7lrNDD.js",
+
+      "sha256": "cf962c4e306c3ff1d6daba14a23872fd1ef0b9c093a66ee9d22533001a708c5c"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\vessel-BzG_hiFE.png",
+
+      "sha256": "33afea6b4c9012ac22d5c7a9726d1cbd1406a6f8c165cafdfcbf85fb12ed2143"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\voice-BtlRTTmo.js",
+
+      "sha256": "1500ed1079c0fbc3b0b71f68c235597fc4f6f26984a68ead88b1c0a967b50690"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\voiceLevel-YtOQwDja.js",
+
+      "sha256": "bfc24c12be6f7fdbe745df46c54ac05605c790264573e50c808d4a834a54ac25"
+
+    },
+
+    {
+
+      "file": "Web\\app\\assets\\wing-DnFrtwdX.png",
+
+      "sha256": "f82cc20897d69b7635d5b57aadc32448720732805ef6d3ebbc1524f61da30342"
+
+    },
+
+    {
+
+      "file": "Web\\app\\index.html",
+
+      "sha256": "96fb1ce72d494c7e5c723d69478073461827f03eb2a0792456306182b7a5c619"
+
+    },
+
+    {
+
+      "file": "Web\\app\\island.html",
+
+      "sha256": "76791ad03818821b0f6cba79b0c3ecc43649c5520f753c46c1fe9423fc188ba3"
+
+    },
+
+    {
+
+      "file": "Web\\app\\sayzen-bridge.js",
+
+      "sha256": "cc52a7cb87aa837f9012d965d58bc09136fc18f3cdaf275ad5cebce1f1e69eab"
+
+    },
+
+    {
+
+      "file": "Web\\app\\theme.js",
+
+      "sha256": "edcefbd2777a98caf9c89322d41c06fef50bd09ab3be000a7d431513a57e2f00"
+
+    },
+
+    {
+
+      "file": "Web\\app\\toast.html",
+
+      "sha256": "9444ae50a2d996caf999d2f92f74fe52a02ef93ad832fe9f1a5b1b9a4dd8ebd7"
+
+    },
+
+    {
+
+      "file": "Web\\app\\voice.html",
+
+      "sha256": "10631360ff52c96e08695c58dc5106ae8b3e50a10b864c7343d7c80d8a284be7"
+
+    },
+
+    {
+
+      "file": "whisper.dll",
+
+      "sha256": "4d2e33a9186bf7fc6052344d4b182b6eb2f133474ed4e9bb0194bbbe43dae447"
+
+    }
+
+  ]
+
+}

@@ -1,0 +1,25 @@
+audio: 8.00 s
+
+model: large-v3-v20240930_626MB (D:/dev/tools/speech-perf/data\Models\ggml-large-v3-turbo-q5_0.bin) ready in 0.0 s
+
+transcribe.exe : download 100%
+
+At D:\dev\tools\speech-perf\follow-accuracy.ps1:11 char:2
+
++  & "$r/gpu/transcribe.exe" "$r/follow-accuracy-$clip.wav" --model $mo ...
+
++  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: (download 100%:String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+backend: gpu: NVIDIA GeForce RTX 3060 Laptop GPU; loaded in 1.17 s
+
+warm-up: 0.24 s
+
+run 1: 0.27 s, language tr: Teistik Tanrı ve Tanrıçağ anlayışları için Tanrı, Eril ve Tanrıçağ maddelerine bakınız.
+
+run 2: 0.27 s, language tr: Teistik Tanrı ve Tanrıçağ anlayışları için Tanrı, Eril ve Tanrıçağ maddelerine bakınız.

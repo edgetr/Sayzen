@@ -1,0 +1,2062 @@
+{
+  "a-A": {
+    "duration": 182.9080405,
+    "exeHash": "308D6C586A1F237889D52F0B7F933FC51BF74A05216180B1948F1A1363A24746",
+    "processes": [
+      {
+        "pid": 4604,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 29.85451858108108,
+        "workingSetMiB": 80.85282939189189,
+        "cpuPercent": 0.06836565510646556
+      },
+      {
+        "pid": 41416,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 43.52143158783784,
+        "workingSetMiB": 140.5485641891892,
+        "cpuPercent": 0.09400277577139014
+      },
+      {
+        "pid": 1732,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 3.001583614864865,
+        "workingSetMiB": 16.0824535472973,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 624,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 156.95449746621622,
+        "workingSetMiB": 180.24239864864865,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 4076,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 12.060388513513514,
+        "workingSetMiB": 41.38186233108108,
+        "cpuPercent": 0.03418282755323278
+      },
+      {
+        "pid": 24804,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 7.844066722972973,
+        "workingSetMiB": 23.46684966216216,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 13784,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 42.250739020270274,
+        "workingSetMiB": 98.45629222972973,
+        "cpuPercent": 0.39310251686217695
+      },
+      {
+        "pid": 43180,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 28.070418074324323,
+        "workingSetMiB": 70.97920185810811,
+        "cpuPercent": 0.008545706888308194
+      },
+      {
+        "pid": 16544,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 29.57696368243243,
+        "workingSetMiB": 71.42609797297297,
+        "cpuPercent": 0.01709141377661639
+      },
+      {
+        "pid": 25484,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 27.082136824324323,
+        "workingSetMiB": 66.43454391891892,
+        "cpuPercent": 0.008545706888308194
+      },
+      {
+        "pid": 40368,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.84034549999998,
+        "privateMiB": 8.25168918918919,
+        "workingSetMiB": 59.96684966216216,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 388.46843327702703,
+    "workingSetMiB": 849.8379434121622,
+    "cpuPercent": 0.6238366028464982,
+    "latency": {
+      "pill": {
+        "first": 75.15440000000001,
+        "medianRepeat": 26.4914,
+        "p95Repeat": 28.19170000000031,
+        "maxRepeat": 28.19170000000031
+      },
+      "island": {
+        "first": 223.4297000000006,
+        "medianRepeat": 25.677300000001196,
+        "p95Repeat": 45.60440000000017,
+        "maxRepeat": 45.60440000000017
+      },
+      "toast": {
+        "first": 91.57900000000154,
+        "medianRepeat": 48.87159999999858,
+        "p95Repeat": 54.608400000000984,
+        "maxRepeat": 54.608400000000984
+      },
+      "noticeRepeats": {
+        "first": 191.4406999999992,
+        "medianRepeat": 189.72060000000056,
+        "p95Repeat": 192.91760000000068,
+        "maxRepeat": 192.91760000000068
+      },
+      "approvalRepeats": {
+        "first": 520.6183000000019,
+        "medianRepeat": 436.2317000000039,
+        "p95Repeat": 448.1522000000041,
+        "maxRepeat": 448.1522000000041
+      }
+    }
+  },
+  "a-A2": {
+    "duration": 182.90661939999998,
+    "exeHash": "308D6C586A1F237889D52F0B7F933FC51BF74A05216180B1948F1A1363A24746",
+    "processes": [
+      {
+        "pid": 37552,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 29.89263091216216,
+        "workingSetMiB": 80.95861486486487,
+        "cpuPercent": 0.13673816752484472
+      },
+      {
+        "pid": 45200,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 43.553948479729726,
+        "workingSetMiB": 137.4267314189189,
+        "cpuPercent": 0.19656111581696428
+      },
+      {
+        "pid": 43844,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 3.0763302364864864,
+        "workingSetMiB": 16.862225506756758,
+        "cpuPercent": 0.008546135470302795
+      },
+      {
+        "pid": 30232,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 189.0199535472973,
+        "workingSetMiB": 181.62214949324326,
+        "cpuPercent": 0.008546135470302795
+      },
+      {
+        "pid": 23336,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 12.021114864864865,
+        "workingSetMiB": 41.3328758445946,
+        "cpuPercent": 0.008546135470302795
+      },
+      {
+        "pid": 1040,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 7.8527238175675675,
+        "workingSetMiB": 23.506756756756758,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 19852,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 44.432854729729726,
+        "workingSetMiB": 100.96442145270271,
+        "cpuPercent": 0.4614913153963509
+      },
+      {
+        "pid": 4296,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 28.41796875,
+        "workingSetMiB": 71.19489020270271,
+        "cpuPercent": 0.008546135470302795
+      },
+      {
+        "pid": 41740,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 29.700802364864863,
+        "workingSetMiB": 71.49334881756756,
+        "cpuPercent": 0.008546135470302795
+      },
+      {
+        "pid": 41176,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 26.990392736486488,
+        "workingSetMiB": 66.39083614864865,
+        "cpuPercent": 0.008546135470302795
+      },
+      {
+        "pid": 4964,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.8311762,
+        "privateMiB": 8.241870777027026,
+        "workingSetMiB": 59.956397804054056,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 423.2005912162162,
+    "workingSetMiB": 851.7092483108108,
+    "cpuPercent": 0.8460674115599767,
+    "latency": {
+      "pill": {
+        "first": 66.86689999999999,
+        "medianRepeat": 26.502599999999802,
+        "p95Repeat": 28.835799999999836,
+        "maxRepeat": 28.835799999999836
+      },
+      "island": {
+        "first": 224.1831999999995,
+        "medianRepeat": 25.004100000000108,
+        "p95Repeat": 30.616299999999683,
+        "maxRepeat": 30.616299999999683
+      },
+      "toast": {
+        "first": 77.71739999999772,
+        "medianRepeat": 49.558100000002014,
+        "p95Repeat": 56.42959999999948,
+        "maxRepeat": 56.42959999999948
+      },
+      "noticeRepeats": {
+        "first": 191.2642999999989,
+        "medianRepeat": 190.5584000000017,
+        "p95Repeat": 193.7103000000061,
+        "maxRepeat": 193.7103000000061
+      },
+      "approvalRepeats": {
+        "first": 462.45330000000104,
+        "medianRepeat": 434.76660000000265,
+        "p95Repeat": 448.9698999999964,
+        "maxRepeat": 448.9698999999964
+      }
+    }
+  },
+  "a-B": {
+    "duration": 182.93979009999998,
+    "exeHash": "308D6C586A1F237889D52F0B7F933FC51BF74A05216180B1948F1A1363A24746",
+    "processes": [
+      {
+        "pid": 32544,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 30.31440033783784,
+        "workingSetMiB": 81.25105574324324,
+        "cpuPercent": 0.11107605497651446
+      },
+      {
+        "pid": 33820,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 42.7933910472973,
+        "workingSetMiB": 137.4057221283784,
+        "cpuPercent": 0.06835449537016274
+      },
+      {
+        "pid": 11916,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 3.0083403716216215,
+        "workingSetMiB": 16.089210304054053,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 9656,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 172.2561233108108,
+        "workingSetMiB": 183.93929476351352,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 34748,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 12.017419763513514,
+        "workingSetMiB": 41.32020692567568,
+        "cpuPercent": 0.008544311921270342
+      },
+      {
+        "pid": 24748,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 7.847972972972973,
+        "workingSetMiB": 23.47065033783784,
+        "cpuPercent": 0.008544311921270342
+      },
+      {
+        "pid": 41548,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 44.484375,
+        "workingSetMiB": 100.28410050675676,
+        "cpuPercent": 0.2392407337955696
+      },
+      {
+        "pid": 13936,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 26.072107263513512,
+        "workingSetMiB": 67.79877533783784,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 7468,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 28.65529983108108,
+        "workingSetMiB": 71.41142314189189,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 42516,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 24.336782094594593,
+        "workingSetMiB": 65.1272170608108,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 25880,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.8701965,
+        "privateMiB": 8.24387668918919,
+        "workingSetMiB": 59.942145270270274,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 400.03008868243245,
+    "workingSetMiB": 848.0398015202703,
+    "cpuPercent": 0.4357599079847875,
+    "latency": {
+      "pill": {
+        "first": 46.18240000000003,
+        "medianRepeat": 31.252399999999398,
+        "p95Repeat": 37.438100000000304,
+        "maxRepeat": 37.438100000000304
+      },
+      "island": {
+        "first": 233.5007999999998,
+        "medianRepeat": 31.538500000000568,
+        "p95Repeat": 38.710800000000745,
+        "maxRepeat": 38.710800000000745
+      },
+      "toast": null,
+      "noticeRepeats": null,
+      "approvalRepeats": null
+    }
+  },
+  "b-A2": {
+    "duration": 182.89852,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 21668,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 30.422191722972972,
+        "workingSetMiB": 81.30605996621621,
+        "cpuPercent": 0.05982243687786963
+      },
+      {
+        "pid": 45712,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 43.052470439189186,
+        "workingSetMiB": 137.4543918918919,
+        "cpuPercent": 0.11109881134461502
+      },
+      {
+        "pid": 24228,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 2.999683277027027,
+        "workingSetMiB": 16.080236486486488,
+        "cpuPercent": 0.008546062411124234
+      },
+      {
+        "pid": 45424,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 161.22265625,
+        "workingSetMiB": 181.73025760135135,
+        "cpuPercent": 0.008546062411124234
+      },
+      {
+        "pid": 3928,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 12.040962837837839,
+        "workingSetMiB": 41.375739020270274,
+        "cpuPercent": 0.008546062411124234
+      },
+      {
+        "pid": 18392,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 7.889991554054054,
+        "workingSetMiB": 23.52607685810811,
+        "cpuPercent": 0.008546062411124234
+      },
+      {
+        "pid": 20616,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 43.5160472972973,
+        "workingSetMiB": 100.27987753378379,
+        "cpuPercent": 0.37602674608946624
+      },
+      {
+        "pid": 4996,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 28.49144847972973,
+        "workingSetMiB": 71.2321579391892,
+        "cpuPercent": 0.017092124822248467
+      },
+      {
+        "pid": 39464,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 29.45945945945946,
+        "workingSetMiB": 71.43454391891892,
+        "cpuPercent": 0.008546062411124234
+      },
+      {
+        "pid": 41912,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 25.86138091216216,
+        "workingSetMiB": 66.2673141891892,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 24764,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.8327392,
+        "privateMiB": 8.36866554054054,
+        "workingSetMiB": 60.09923986486486,
+        "cpuPercent": 0.008546062411124234
+      }
+    ],
+    "privateMiB": 393.32495777027026,
+    "workingSetMiB": 850.7858952702703,
+    "cpuPercent": 0.6153164936009448,
+    "latency": {
+      "pill": {
+        "first": 70.44839999999999,
+        "medianRepeat": 28.20965000000001,
+        "p95Repeat": 28.388800000000174,
+        "maxRepeat": 28.388800000000174
+      },
+      "island": {
+        "first": 219.82279999999992,
+        "medianRepeat": 25.329349999999977,
+        "p95Repeat": 27.067000000000007,
+        "maxRepeat": 27.067000000000007
+      },
+      "toast": {
+        "first": 79.65459999999985,
+        "medianRepeat": 46.399349999999686,
+        "p95Repeat": 55.160499999999956,
+        "maxRepeat": 55.160499999999956
+      },
+      "noticeRepeats": {
+        "first": 190.6756000000005,
+        "medianRepeat": 192.03520000000026,
+        "p95Repeat": 196.3801999999996,
+        "maxRepeat": 196.3801999999996
+      },
+      "approvalRepeats": {
+        "first": 454.09510000000046,
+        "medianRepeat": 442.5930500000004,
+        "p95Repeat": 452.2963,
+        "maxRepeat": 452.2963
+      }
+    }
+  },
+  "b-B": {
+    "duration": 182.85866339999998,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 34824,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 29.990392736486488,
+        "workingSetMiB": 80.94689611486487,
+        "cpuPercent": 0.0940269952879343
+      },
+      {
+        "pid": 33576,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 42.66649070945946,
+        "workingSetMiB": 137.3837626689189,
+        "cpuPercent": 0.11112281261301327
+      },
+      {
+        "pid": 23244,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 2.9985219594594597,
+        "workingSetMiB": 16.08298141891892,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 33272,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 156.65540540540542,
+        "workingSetMiB": 179.4222972972973,
+        "cpuPercent": 0.017095817325078963
+      },
+      {
+        "pid": 32340,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 12.0859375,
+        "workingSetMiB": 41.39558699324324,
+        "cpuPercent": 0.008547908662539482
+      },
+      {
+        "pid": 19328,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 7.843644425675675,
+        "workingSetMiB": 23.51002956081081,
+        "cpuPercent": 0.008547908662539482
+      },
+      {
+        "pid": 26452,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 43.45418074324324,
+        "workingSetMiB": 99.42166385135135,
+        "cpuPercent": 0.49577870242728994
+      },
+      {
+        "pid": 16552,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 27.9761402027027,
+        "workingSetMiB": 34.07823057432432,
+        "cpuPercent": 0.06838326930031585
+      },
+      {
+        "pid": 9804,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 30.23627533783784,
+        "workingSetMiB": 32.18359375,
+        "cpuPercent": 0.008547908662539482
+      },
+      {
+        "pid": 5748,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 25.63228462837838,
+        "workingSetMiB": 25.98416385135135,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 29472,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.7932494,
+        "privateMiB": 8.289907094594595,
+        "workingSetMiB": 59.998838682432435,
+        "cpuPercent": 0.008547908662539482
+      }
+    ],
+    "privateMiB": 387.8291807432432,
+    "workingSetMiB": 730.4080447635135,
+    "cpuPercent": 0.8205992316037902,
+    "latency": {
+      "pill": {
+        "first": 63.35480000000001,
+        "medianRepeat": 29.848700000000008,
+        "p95Repeat": 37.68819999999994,
+        "maxRepeat": 37.68819999999994
+      },
+      "island": {
+        "first": 227.56309999999985,
+        "medianRepeat": 34.59320000000025,
+        "p95Repeat": 40.6578999999997,
+        "maxRepeat": 40.6578999999997
+      },
+      "toast": null,
+      "noticeRepeats": null,
+      "approvalRepeats": null
+    }
+  },
+  "base0": {
+    "duration": 182.9190913,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 17520,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 30.091638513513512,
+        "workingSetMiB": 81.10441300675676,
+        "cpuPercent": 0.09399944502837038
+      },
+      {
+        "pid": 23316,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 41.98490287162162,
+        "workingSetMiB": 137.30458192567568,
+        "cpuPercent": 0.1110902532153468
+      },
+      {
+        "pid": 5636,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 3.0064400337837838,
+        "workingSetMiB": 16.079497466216218,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 25028,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 161.60019003378378,
+        "workingSetMiB": 181.9618876689189,
+        "cpuPercent": 0.01709080818697643
+      },
+      {
+        "pid": 16084,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 12.096072635135135,
+        "workingSetMiB": 41.38566300675676,
+        "cpuPercent": 0.025636212280464647
+      },
+      {
+        "pid": 31088,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 7.870671452702703,
+        "workingSetMiB": 23.49757179054054,
+        "cpuPercent": 0.008545404093488215
+      },
+      {
+        "pid": 31360,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 47.12299408783784,
+        "workingSetMiB": 102.10356841216216,
+        "cpuPercent": 0.5212696497027811
+      },
+      {
+        "pid": 14096,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 29.473500844594593,
+        "workingSetMiB": 71.03568412162163,
+        "cpuPercent": 0.008545404093488215
+      },
+      {
+        "pid": 14216,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 29.6097972972973,
+        "workingSetMiB": 71.20945945945945,
+        "cpuPercent": 0.008545404093488215
+      },
+      {
+        "pid": 12032,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 27.173986486486488,
+        "workingSetMiB": 66.44911317567568,
+        "cpuPercent": 0.008545404093488215
+      },
+      {
+        "pid": 28924,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.8468242,
+        "privateMiB": 8.278716216216216,
+        "workingSetMiB": 60.036845439189186,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 398.30891047297297,
+    "workingSetMiB": 852.1682854729729,
+    "cpuPercent": 0.8032679847878922,
+    "latency": {
+      "pill": {
+        "first": 63.67770000000007,
+        "medianRepeat": 26.502700000000004,
+        "p95Repeat": 30.282100000000128,
+        "maxRepeat": 30.282100000000128
+      },
+      "island": {
+        "first": 229.3847999999998,
+        "medianRepeat": 25.494000000000597,
+        "p95Repeat": 28.74909999999909,
+        "maxRepeat": 28.74909999999909
+      },
+      "toast": {
+        "first": 78.73790000000008,
+        "medianRepeat": 47.543100000002596,
+        "p95Repeat": 59.82790000000023,
+        "maxRepeat": 59.82790000000023
+      },
+      "noticeRepeats": {
+        "first": 191.47819999999774,
+        "medianRepeat": 188.54999999999563,
+        "p95Repeat": 192.76840000000084,
+        "maxRepeat": 192.76840000000084
+      },
+      "approvalRepeats": {
+        "first": 445.6352000000006,
+        "medianRepeat": 436.2179000000033,
+        "p95Repeat": 449.76260000000184,
+        "maxRepeat": 449.76260000000184
+      }
+    }
+  },
+  "c-A2": {
+    "duration": 183.0821183,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 25768,
+        "role": "browser",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 2.57421875,
+        "workingSetMiB": 14.8046875,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 38216,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 29.9878589527027,
+        "workingSetMiB": 81.05922719594595,
+        "cpuPercent": 0.1024544859456518
+      },
+      {
+        "pid": 33140,
+        "role": "browser",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 43.726879222972975,
+        "workingSetMiB": 140.63439611486487,
+        "cpuPercent": 0.1024544859456518
+      },
+      {
+        "pid": 43000,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 3.0025337837837838,
+        "workingSetMiB": 16.07886402027027,
+        "cpuPercent": 0.008537873828804316
+      },
+      {
+        "pid": 35312,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 157.52702702702703,
+        "workingSetMiB": 181.28726773648648,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 29928,
+        "role": "network",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 12.072846283783784,
+        "workingSetMiB": 41.353673986486484,
+        "cpuPercent": 0.017075747657608633
+      },
+      {
+        "pid": 39520,
+        "role": "utility",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 7.849239864864865,
+        "workingSetMiB": 23.51488597972973,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 39416,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 44.233108108108105,
+        "workingSetMiB": 99.8758445945946,
+        "cpuPercent": 0.3842043222961942
+      },
+      {
+        "pid": 42160,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 29.217694256756758,
+        "workingSetMiB": 71.08857685810811,
+        "cpuPercent": 0.017075747657608633
+      },
+      {
+        "pid": 17924,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 28.618771114864863,
+        "workingSetMiB": 71.5290329391892,
+        "cpuPercent": 0.017075747657608633
+      },
+      {
+        "pid": 24600,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 27.032094594594593,
+        "workingSetMiB": 66.39717060810811,
+        "cpuPercent": 0.008537873828804316
+      },
+      {
+        "pid": 17416,
+        "role": "utility",
+        "samples": 37,
+        "duration": 183.0080921,
+        "privateMiB": 8.279138513513514,
+        "workingSetMiB": 60.0316722972973,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 394.12141047297297,
+    "workingSetMiB": 867.6552998310812,
+    "cpuPercent": 0.6574162848179324,
+    "latency": {
+      "pill": {
+        "first": 60.36160000000001,
+        "medianRepeat": 28.177300000000002,
+        "p95Repeat": 28.629300000000057,
+        "maxRepeat": 28.629300000000057
+      },
+      "island": {
+        "first": 226.02469999999994,
+        "medianRepeat": 24.903199999999515,
+        "p95Repeat": 26.507900000000063,
+        "maxRepeat": 26.507900000000063
+      },
+      "toast": {
+        "first": 76.38040000000001,
+        "medianRepeat": 44.85315000000037,
+        "p95Repeat": 51.764499999999316,
+        "maxRepeat": 51.764499999999316
+      },
+      "noticeRepeats": {
+        "first": 189.88490000000093,
+        "medianRepeat": 186.9985000000006,
+        "p95Repeat": 187.3100000000013,
+        "maxRepeat": 187.3100000000013
+      },
+      "approvalRepeats": {
+        "first": 447,
+        "medianRepeat": 437.72910000000047,
+        "p95Repeat": 445.5002000000004,
+        "maxRepeat": 445.5002000000004
+      }
+    }
+  },
+  "c-B": {
+    "duration": 182.86844929999998,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 37552,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 30.063133445945947,
+        "workingSetMiB": 80.98669763513513,
+        "cpuPercent": 0.13675990939054258
+      },
+      {
+        "pid": 29068,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 43.3992820945946,
+        "workingSetMiB": 140.06777871621622,
+        "cpuPercent": 0.11966492071672477
+      },
+      {
+        "pid": 41208,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 3.000950168918919,
+        "workingSetMiB": 16.08477618243243,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 10248,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 158.90382179054055,
+        "workingSetMiB": 182.42472550675674,
+        "cpuPercent": 0.025642483010726736
+      },
+      {
+        "pid": 5960,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 12.026288006756756,
+        "workingSetMiB": 41.344489020270274,
+        "cpuPercent": 0.025642483010726736
+      },
+      {
+        "pid": 21548,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 7.867820945945946,
+        "workingSetMiB": 23.510663006756758,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 25676,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 44.27090371621622,
+        "workingSetMiB": 100.23553631756756,
+        "cpuPercent": 0.4359222111823545
+      },
+      {
+        "pid": 25176,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 28.514991554054053,
+        "workingSetMiB": 69.78578969594595,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 22692,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 28.683699324324323,
+        "workingSetMiB": 70.75063344594595,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 8972,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 26.89769847972973,
+        "workingSetMiB": 66.41807432432432,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 15052,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.80211,
+        "privateMiB": 8.27755489864865,
+        "workingSetMiB": 59.990920608108105,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 391.9061444256757,
+    "workingSetMiB": 851.6000844594595,
+    "cpuPercent": 0.7436320073110754,
+    "latency": {
+      "pill": {
+        "first": 70.68759999999997,
+        "medianRepeat": 29.029300000000035,
+        "p95Repeat": 41.13650000000007,
+        "maxRepeat": 41.13650000000007
+      },
+      "island": {
+        "first": 242.94270000000006,
+        "medianRepeat": 34.35959999999977,
+        "p95Repeat": 35.66020000000026,
+        "maxRepeat": 35.66020000000026
+      },
+      "toast": null,
+      "noticeRepeats": {
+        "first": 37.79869999999937,
+        "medianRepeat": 24.787399999999252,
+        "p95Repeat": 24.91479999999865,
+        "maxRepeat": 24.91479999999865
+      },
+      "approvalRepeats": {
+        "first": 459.5084999999999,
+        "medianRepeat": 442.71659999999974,
+        "p95Repeat": 446.59909999999945,
+        "maxRepeat": 446.59909999999945
+      }
+    }
+  },
+  "d-A2": {
+    "duration": 182.8955747,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 17044,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 30.16353462837838,
+        "workingSetMiB": 81.05933277027027,
+        "cpuPercent": 0.14528952362586406
+      },
+      {
+        "pid": 11280,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 41.972972972972975,
+        "workingSetMiB": 137.42155827702703,
+        "cpuPercent": 0.17947529389077324
+      },
+      {
+        "pid": 26752,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 3.0078125,
+        "workingSetMiB": 16.08086993243243,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 15080,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 157.67124155405406,
+        "workingSetMiB": 184.25644003378378,
+        "cpuPercent": 0.017092885132454595
+      },
+      {
+        "pid": 40080,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 12.092483108108109,
+        "workingSetMiB": 41.45154138513514,
+        "cpuPercent": 0.008546442566227297
+      },
+      {
+        "pid": 8428,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 7.917335304054054,
+        "workingSetMiB": 23.65888935810811,
+        "cpuPercent": 0.008546442566227297
+      },
+      {
+        "pid": 6780,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 44.218116554054056,
+        "workingSetMiB": 100.46526604729729,
+        "cpuPercent": 0.3674970303477738
+      },
+      {
+        "pid": 45616,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 29.42704814189189,
+        "workingSetMiB": 71.38429054054055,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 27384,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 29.780933277027028,
+        "workingSetMiB": 71.83625422297297,
+        "cpuPercent": 0.008546442566227297
+      },
+      {
+        "pid": 24872,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 27.08720439189189,
+        "workingSetMiB": 66.51119087837837,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 12496,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.82460659999998,
+        "privateMiB": 8.371938344594595,
+        "workingSetMiB": 60.166279560810814,
+        "cpuPercent": 0.008546442566227297
+      }
+    ],
+    "privateMiB": 391.71062077702703,
+    "workingSetMiB": 854.2919130067568,
+    "cpuPercent": 0.7435405032617749,
+    "latency": {
+      "pill": {
+        "first": 64.3537,
+        "medianRepeat": 28.186400000000162,
+        "p95Repeat": 29.127099999999928,
+        "maxRepeat": 29.127099999999928
+      },
+      "island": {
+        "first": 229.64030000000002,
+        "medianRepeat": 27.0183999999997,
+        "p95Repeat": 36.874199999999746,
+        "maxRepeat": 36.874199999999746
+      },
+      "toast": {
+        "first": 77.38619999999992,
+        "medianRepeat": 41.426650000000336,
+        "p95Repeat": 55.92360000000008,
+        "maxRepeat": 55.92360000000008
+      },
+      "noticeRepeats": {
+        "first": 193.93309999999929,
+        "medianRepeat": 187.6506500000005,
+        "p95Repeat": 188.4426999999996,
+        "maxRepeat": 188.4426999999996
+      },
+      "approvalRepeats": {
+        "first": 451.5688000000009,
+        "medianRepeat": 434.39930000000004,
+        "p95Repeat": 437.41289999999935,
+        "maxRepeat": 437.41289999999935
+      }
+    }
+  },
+  "d-B": {
+    "duration": 182.5966346,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 21608,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.5266901,
+        "privateMiB": 30.294763513513512,
+        "workingSetMiB": 81.11285895270271,
+        "cpuPercent": 0.12840587854389632
+      },
+      {
+        "pid": 25460,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.5266901,
+        "privateMiB": 41.477195945945944,
+        "workingSetMiB": 138.22540118243242,
+        "cpuPercent": 0.10272470283511705
+      },
+      {
+        "pid": 14056,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.5266901,
+        "privateMiB": 3.0091849662162162,
+        "workingSetMiB": 16.079708614864863,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 16688,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.5266901,
+        "privateMiB": 148.07390202702703,
+        "workingSetMiB": 171.11000844594594,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 26768,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.5266901,
+        "privateMiB": 11.962204391891891,
+        "workingSetMiB": 41.25633445945946,
+        "cpuPercent": 0.00856039190292642
+      },
+      {
+        "pid": 20700,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.5266901,
+        "privateMiB": 7.839632601351352,
+        "workingSetMiB": 23.45365287162162,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 34452,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.5266901,
+        "privateMiB": 43.6996410472973,
+        "workingSetMiB": 100.5022170608108,
+        "cpuPercent": 0.36809685182583607
+      },
+      {
+        "pid": 43656,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.5266901,
+        "privateMiB": 29.205447635135137,
+        "workingSetMiB": 70.96378800675676,
+        "cpuPercent": 0.01712078380585284
+      },
+      {
+        "pid": 13060,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.5266901,
+        "privateMiB": 29.510135135135137,
+        "workingSetMiB": 71.47138935810811,
+        "cpuPercent": 0.01712078380585284
+      },
+      {
+        "pid": 33996,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.5266901,
+        "privateMiB": 8.223817567567568,
+        "workingSetMiB": 55.940244932432435,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 353.2959248310811,
+    "workingSetMiB": 770.1156038851351,
+    "cpuPercent": 0.6420293927194816,
+    "latency": {
+      "pill": {
+        "first": 66.06779999999998,
+        "medianRepeat": 26.4837,
+        "p95Repeat": 26.822900000000118,
+        "maxRepeat": 26.822900000000118
+      },
+      "island": {
+        "first": 226.0351999999998,
+        "medianRepeat": 26.176350000000184,
+        "p95Repeat": 27.234799999999723,
+        "maxRepeat": 27.234799999999723
+      },
+      "toast": null,
+      "noticeRepeats": {
+        "first": 193.3076000000001,
+        "medianRepeat": 189.42380000000048,
+        "p95Repeat": 191.09640000000036,
+        "maxRepeat": 191.09640000000036
+      },
+      "approvalRepeats": {
+        "first": 442.0791999999992,
+        "medianRepeat": 443.3997500000005,
+        "p95Repeat": 445.78130000000056,
+        "maxRepeat": 445.78130000000056
+      }
+    }
+  },
+  "e-a-A2": {
+    "duration": 182.7391444,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 35188,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 30.06830658783784,
+        "workingSetMiB": 80.49567145270271,
+        "cpuPercent": 0.12830608562708398
+      },
+      {
+        "pid": 1968,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 41.072107263513516,
+        "workingSetMiB": 135.2295185810811,
+        "cpuPercent": 0.09409112945986159
+      },
+      {
+        "pid": 5792,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 2.9887035472972974,
+        "workingSetMiB": 16.05099239864865,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 16088,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 155.08509290540542,
+        "workingSetMiB": 179.0307221283784,
+        "cpuPercent": 0.017107478083611197
+      },
+      {
+        "pid": 20224,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 11.525443412162161,
+        "workingSetMiB": 40.53378378378378,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 25228,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 7.524809966216216,
+        "workingSetMiB": 22.95998733108108,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 31212,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 40.900548986486484,
+        "workingSetMiB": 96.68296030405405,
+        "cpuPercent": 0.4362406911320855
+      },
+      {
+        "pid": 8740,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 28.629222972972972,
+        "workingSetMiB": 70.21347128378379,
+        "cpuPercent": 0.008553739041805598
+      },
+      {
+        "pid": 14456,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 28.74588260135135,
+        "workingSetMiB": 70.46727195945945,
+        "cpuPercent": 0.008553739041805598
+      },
+      {
+        "pid": 6780,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 26.1323902027027,
+        "workingSetMiB": 65.21526604729729,
+        "cpuPercent": 0.008553739041805598
+      },
+      {
+        "pid": 12856,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.6686543,
+        "privateMiB": 8.009184966216216,
+        "workingSetMiB": 59.541173986486484,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 380.6816934121622,
+    "workingSetMiB": 836.4208192567568,
+    "cpuPercent": 0.7014066014280591,
+    "latency": {
+      "pill": {
+        "first": 62.06330000000003,
+        "medianRepeat": 26.591600000000028,
+        "p95Repeat": 29.382499999999936,
+        "maxRepeat": 29.382499999999936
+      },
+      "island": {
+        "first": 213.17510000000038,
+        "medianRepeat": 26.263549999999668,
+        "p95Repeat": 29.892899999999827,
+        "maxRepeat": 29.892899999999827
+      },
+      "toast": {
+        "first": 76.02369999999974,
+        "medianRepeat": 41.77704999999969,
+        "p95Repeat": 48.84910000000036,
+        "maxRepeat": 48.84910000000036
+      },
+      "noticeRepeats": {
+        "first": 187.69990000000053,
+        "medianRepeat": 189.09670000000006,
+        "p95Repeat": 190.70679999999993,
+        "maxRepeat": 190.70679999999993
+      },
+      "approvalRepeats": {
+        "first": 449.28830000000016,
+        "medianRepeat": 434.56024999999863,
+        "p95Repeat": 437.41939999999886,
+        "maxRepeat": 437.41939999999886
+      }
+    }
+  },
+  "e-a-B": {
+    "duration": 182.81793019999998,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 24368,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 30.04149070945946,
+        "workingSetMiB": 81.00095016891892,
+        "cpuPercent": 0.07695103728373053
+      },
+      {
+        "pid": 27708,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 41.884079391891895,
+        "workingSetMiB": 137.33044763513513,
+        "cpuPercent": 0.11115149829872188
+      },
+      {
+        "pid": 34932,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 3.0078125,
+        "workingSetMiB": 16.08393158783784,
+        "cpuPercent": 0.008550115253747837
+      },
+      {
+        "pid": 40368,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 190.70682010135135,
+        "workingSetMiB": 214.20333614864865,
+        "cpuPercent": 0.02565034576124351
+      },
+      {
+        "pid": 31220,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 12.129222972972974,
+        "workingSetMiB": 41.456397804054056,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 13096,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 7.908044763513513,
+        "workingSetMiB": 23.574324324324323,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 29308,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 39.26963682432432,
+        "workingSetMiB": 93.81450591216216,
+        "cpuPercent": 0.04275057626873918
+      },
+      {
+        "pid": 26720,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 29.359058277027028,
+        "workingSetMiB": 71.26942567567568,
+        "cpuPercent": 0.008550115253747837
+      },
+      {
+        "pid": 24492,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 29.696368243243242,
+        "workingSetMiB": 71.71410472972973,
+        "cpuPercent": 0.008550115253747837
+      },
+      {
+        "pid": 13668,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 27.3433277027027,
+        "workingSetMiB": 66.74757179054055,
+        "cpuPercent": 0.008550115253747837
+      },
+      {
+        "pid": 38584,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.7460746,
+        "privateMiB": 8.31566722972973,
+        "workingSetMiB": 60.054054054054056,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 419.6615287162162,
+    "workingSetMiB": 877.249049831081,
+    "cpuPercent": 0.29070391862742645,
+    "latency": {
+      "pill": {
+        "first": 59.86190000000005,
+        "medianRepeat": 25.675650000000132,
+        "p95Repeat": 26.97629999999981,
+        "maxRepeat": 26.97629999999981
+      },
+      "island": {
+        "first": 223.64000000000033,
+        "medianRepeat": 22.2945500000003,
+        "p95Repeat": 24.551500000000033,
+        "maxRepeat": 24.551500000000033
+      },
+      "toast": {
+        "first": 81.91200000000026,
+        "medianRepeat": 41.124349999999595,
+        "p95Repeat": 43.23750000000018,
+        "maxRepeat": 43.23750000000018
+      },
+      "noticeRepeats": {
+        "first": 192.76280000000042,
+        "medianRepeat": 186.70769999999993,
+        "p95Repeat": 188.15509999999995,
+        "maxRepeat": 188.15509999999995
+      },
+      "approvalRepeats": {
+        "first": 447.60339999999997,
+        "medianRepeat": 431.19235000000026,
+        "p95Repeat": 433.09569999999985,
+        "maxRepeat": 433.09569999999985
+      }
+    }
+  },
+  "e-A": {
+    "duration": 182.8321466,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 1800,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 30.21684966216216,
+        "workingSetMiB": 80.84016047297297,
+        "cpuPercent": 0.11114578792817005
+      },
+      {
+        "pid": 12396,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 40.35251266891892,
+        "workingSetMiB": 135.33065878378378,
+        "cpuPercent": 0.13679481591159393
+      },
+      {
+        "pid": 26176,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 3.0005278716216215,
+        "workingSetMiB": 16.055320945945947,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 23108,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 159.60177364864865,
+        "workingSetMiB": 181.79708614864865,
+        "cpuPercent": 0.01709935198894924
+      },
+      {
+        "pid": 39084,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 11.571368243243244,
+        "workingSetMiB": 40.630067567567565,
+        "cpuPercent": 0.025649027983423858
+      },
+      {
+        "pid": 22788,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 7.584142736486487,
+        "workingSetMiB": 23.064611486486488,
+        "cpuPercent": 0.00854967599447462
+      },
+      {
+        "pid": 39412,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 42.469383445945944,
+        "workingSetMiB": 98.11190878378379,
+        "cpuPercent": 0.5728282916297995
+      },
+      {
+        "pid": 35572,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 28.53758445945946,
+        "workingSetMiB": 70.13956925675676,
+        "cpuPercent": 0.00854967599447462
+      },
+      {
+        "pid": 21944,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 31.56471706081081,
+        "workingSetMiB": 73.29782516891892,
+        "cpuPercent": 0.03419870397789848
+      },
+      {
+        "pid": 45356,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 26.51509712837838,
+        "workingSetMiB": 65.59301097972973,
+        "cpuPercent": 0.00854967599447462
+      },
+      {
+        "pid": 16944,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.75546359999998,
+        "privateMiB": 8.076752533783784,
+        "workingSetMiB": 59.64051942567568,
+        "cpuPercent": 0.00854967599447462
+      }
+    ],
+    "privateMiB": 389.4907094594595,
+    "workingSetMiB": 844.5007390202702,
+    "cpuPercent": 0.9319146833977335,
+    "latency": {
+      "pill": {
+        "first": 59.47649999999999,
+        "medianRepeat": 25.0218000000001,
+        "p95Repeat": 27.064300000000003,
+        "maxRepeat": 27.064300000000003
+      },
+      "island": {
+        "first": 229.04030000000012,
+        "medianRepeat": 24.61770000000024,
+        "p95Repeat": 28.62940000000026,
+        "maxRepeat": 28.62940000000026
+      },
+      "toast": {
+        "first": 72.01720000000023,
+        "medianRepeat": 36.41940000000022,
+        "p95Repeat": 38.48790000000008,
+        "maxRepeat": 38.48790000000008
+      },
+      "noticeRepeats": {
+        "first": 186.46569999999974,
+        "medianRepeat": 185.8785000000007,
+        "p95Repeat": 185.8785000000007,
+        "maxRepeat": 185.8785000000007
+      },
+      "approvalRepeats": {
+        "first": 449.09859999999935,
+        "medianRepeat": 430.23349999999846,
+        "p95Repeat": 430.23349999999846,
+        "maxRepeat": 430.23349999999846
+      }
+    }
+  },
+  "e-b-A2": {
+    "duration": 182.9523695,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 8376,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 30.020164695945947,
+        "workingSetMiB": 81.00432854729729,
+        "cpuPercent": 0.12815998027893089
+      },
+      {
+        "pid": 34588,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 42.32168496621622,
+        "workingSetMiB": 137.80627111486487,
+        "cpuPercent": 0.15379197633471708
+      },
+      {
+        "pid": 39324,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 3.0004222972972974,
+        "workingSetMiB": 16.07611908783784,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 16572,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 156.85230152027026,
+        "workingSetMiB": 180.67198057432432,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 42968,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 12.067039695945946,
+        "workingSetMiB": 41.37246621621622,
+        "cpuPercent": 0.03417599474104824
+      },
+      {
+        "pid": 24520,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 7.866870777027027,
+        "workingSetMiB": 23.540857263513512,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 15868,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 44.751161317567565,
+        "workingSetMiB": 100.97170608108108,
+        "cpuPercent": 0.5211839198009857
+      },
+      {
+        "pid": 29308,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 31.95755912162162,
+        "workingSetMiB": 73.84881756756756,
+        "cpuPercent": 0.01708799737052412
+      },
+      {
+        "pid": 20024,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 32.34755067567568,
+        "workingSetMiB": 74.28800675675676,
+        "cpuPercent": 0.02563199605578618
+      },
+      {
+        "pid": 33400,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 27.0199535472973,
+        "workingSetMiB": 66.34945101351352,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 23524,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.8769008,
+        "privateMiB": 8.30838260135135,
+        "workingSetMiB": 60.09712837837838,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 396.5130912162162,
+    "workingSetMiB": 856.0271326013514,
+    "cpuPercent": 0.8800318645819921,
+    "latency": {
+      "pill": {
+        "first": 61.12799999999993,
+        "medianRepeat": 23.588149999999985,
+        "p95Repeat": 31.78099999999995,
+        "maxRepeat": 31.78099999999995
+      },
+      "island": {
+        "first": 225.2242000000001,
+        "medianRepeat": 25.424650000000156,
+        "p95Repeat": 26.10949999999957,
+        "maxRepeat": 26.10949999999957
+      },
+      "toast": {
+        "first": 73.1842000000006,
+        "medianRepeat": 41.673899999999776,
+        "p95Repeat": 48.97929999999997,
+        "maxRepeat": 48.97929999999997
+      },
+      "noticeRepeats": {
+        "first": 194.4472999999998,
+        "medianRepeat": 189.35764999999992,
+        "p95Repeat": 192.3745999999992,
+        "maxRepeat": 192.3745999999992
+      },
+      "approvalRepeats": {
+        "first": 443.6149000000005,
+        "medianRepeat": 423.12325000000055,
+        "p95Repeat": 429.15470000000096,
+        "maxRepeat": 429.15470000000096
+      }
+    }
+  },
+  "e-b-B": {
+    "duration": 182.82699359999998,
+    "exeHash": "3DC6E902C3EE8AFBD01BCB90221C954037C1C40B498FFD451E3021979B08A8E5",
+    "processes": [
+      {
+        "pid": 31648,
+        "role": "Sayzen",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 30.27713260135135,
+        "workingSetMiB": 81.04624155405405,
+        "cpuPercent": 0.17098861203149676
+      },
+      {
+        "pid": 33900,
+        "role": "browser",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 43.55373733108108,
+        "workingSetMiB": 140.3871410472973,
+        "cpuPercent": 0.1367908896251974
+      },
+      {
+        "pid": 23472,
+        "role": "crashpad",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 3.006862331081081,
+        "workingSetMiB": 16.08741554054054,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 36416,
+        "role": "GPU",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 190.37130489864865,
+        "workingSetMiB": 214.1305954391892,
+        "cpuPercent": 0.025648291804724513
+      },
+      {
+        "pid": 33624,
+        "role": "network",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 12.102723817567568,
+        "workingSetMiB": 41.38144003378378,
+        "cpuPercent": 0.017098861203149674
+      },
+      {
+        "pid": 42736,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 7.879539695945946,
+        "workingSetMiB": 23.529666385135137,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 41620,
+        "role": "index.html",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 37.78758445945946,
+        "workingSetMiB": 37.3472339527027,
+        "cpuPercent": 0.051296583609449026
+      },
+      {
+        "pid": 17132,
+        "role": "voice.html",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 30.894214527027028,
+        "workingSetMiB": 73.79581925675676,
+        "cpuPercent": 0.008549430601574837
+      },
+      {
+        "pid": 42216,
+        "role": "island.html",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 28.66944679054054,
+        "workingSetMiB": 71.65910050675676,
+        "cpuPercent": 0.008549430601574837
+      },
+      {
+        "pid": 21564,
+        "role": "toast.html",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 27.066511824324323,
+        "workingSetMiB": 66.44942989864865,
+        "cpuPercent": 0.025648291804724513
+      },
+      {
+        "pid": 37376,
+        "role": "utility",
+        "samples": 37,
+        "duration": 182.7607092,
+        "privateMiB": 8.27565456081081,
+        "workingSetMiB": 60.0047508445946,
+        "cpuPercent": 0.0
+      }
+    ],
+    "privateMiB": 419.8847128378378,
+    "workingSetMiB": 825.8188344594595,
+    "cpuPercent": 0.4445703912818916,
+    "latency": {
+      "pill": {
+        "first": 53.12960000000004,
+        "medianRepeat": 24.149650000000065,
+        "p95Repeat": 27.286699999999655,
+        "maxRepeat": 27.286699999999655
+      },
+      "island": {
+        "first": 227.38819999999987,
+        "medianRepeat": 25.87955000000011,
+        "p95Repeat": 26.339200000000346,
+        "maxRepeat": 26.339200000000346
+      },
+      "toast": {
+        "first": 68.59450000000015,
+        "medianRepeat": 38.30774999999994,
+        "p95Repeat": 42.91349999999966,
+        "maxRepeat": 42.91349999999966
+      },
+      "noticeRepeats": {
+        "first": 190.85390000000007,
+        "medianRepeat": 185.6551500000005,
+        "p95Repeat": 185.77280000000064,
+        "maxRepeat": 185.77280000000064
+      },
+      "approvalRepeats": {
+        "first": 449.70470000000023,
+        "medianRepeat": 440.61015000000043,
+        "p95Repeat": 447.9402000000009,
+        "maxRepeat": 447.9402000000009
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+.build/
+.DS_Store
+dist/
+.swiftpm/
+*.log
+web/node_modules/
+web/dev/shots/
+web/dev/measure/
+site/.vercel
+Resources/Web/app/
+.vercel/
+.env*.local
+web/dev/local-icons/
+__pycache__/
+*.pyc
+release/
+.claude/worktrees/

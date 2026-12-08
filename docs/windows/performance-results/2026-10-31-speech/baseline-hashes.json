@@ -1,0 +1,6 @@
+{
+  "baseline.exe": "7298e1ae1e1bba993f3064b623b3112661b94704283a2b6f43628db62735f96d",
+  "baseline-measured.patch": "c0de79edba4d3f7a6408501da31744ce4231727dbbd7d8344cf1894fdb61491b",
+  "Bench-fixed.exe": "cba21db402a769ece7c36150356df2003a3a4b727c25b17a71495fd0b3d5b5c8",
+  "Bench-v4.exe": "ba0e635bd5713cc1226559e2bfa85eb0e35f6d1097b6738477f28cf0d9d889fa"
+}

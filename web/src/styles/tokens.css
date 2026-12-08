@@ -1,0 +1,110 @@
+/* The main window's tokens, built on the accent system in accent.css (shared with the island and pill).
+   Surfaces and text are neutral graphite in every preset; the accent only marks what is chosen, pressed or live.
+   Components use the Tailwind names below (bg-page, text-ink, border-line…); [data-theme] and [data-accent] on
+   <html> switch them. */
+
+:root, [data-accent] {
+  --sz-page: var(--sz-paper);
+  /* The sidebar and recessed controls (a segmented control's track). */
+  --sz-surface: #f4f4f5;
+  /* Cards, sections, inputs. Inside a floating panel (.sz-glass.shadow-pop) --sz-raised thins with the system's
+     Liquid Glass setting. */
+  --sz-raised-base: #ffffff;
+  --sz-raised: var(--sz-raised-base);
+  /* Three steps under ink, each its own value: secondary text, descriptions, then labels and placeholders. The last
+     keeps 4.5:1 on paper, on raised panels and on the sidebar. */
+  --sz-muted: #52525b;
+  --sz-faint: #686870;
+  --sz-line: rgb(23 23 23 / 8%);
+  --sz-line-strong: rgb(23 23 23 / 14%);
+  /* Hover and selection fills. Graphite stays neutral; a coloured accent leaves a faint trace of itself. */
+  --sz-tint: color-mix(in oklab, var(--sz-ink) 4.5%, transparent);
+  --sz-tint-strong: color-mix(in oklab, var(--sz-ink) 8%, transparent);
+  --sz-kbd: #f4f4f5;
+  --sz-focus: color-mix(in oklab, var(--sz-accent) 70%, transparent);
+  /* The one larger panel a screen may lead with: raised and neutral, never a slab of colour. */
+  --sz-feature: var(--sz-raised-base);
+  --sz-feature-ink: var(--sz-ink);
+  /* Status inks read at 4.5:1 as small words on paper, on raised panels and on their own tints. */
+  --sz-danger: #b42318;
+  --sz-danger-tint: color-mix(in oklab, #b42318 9%, transparent);
+  --sz-success: #17663a;
+  --sz-success-tint: color-mix(in oklab, #17663a 9%, transparent);
+  --sz-warning: #8a4b00;
+  --sz-warning-tint: color-mix(in oklab, #c27a00 11%, transparent);
+  --sz-shadow-pop: 0 0 0 0.5px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 6%), 0 16px 40px -8px rgb(0 0 0 / 14%);
+  --sz-shadow-card: 0 1px 2px rgb(0 0 0 / 4%);
+  color-scheme: light;
+}
+[data-accent="ultramarine"], [data-accent="clay"], [data-accent="iris"], [data-accent="rose"] {
+  --sz-tint: color-mix(in oklab, var(--sz-accent) 7%, transparent);
+  --sz-tint-strong: color-mix(in oklab, var(--sz-accent) 13%, transparent);
+}
+[data-theme="dark"], [data-theme="dark"] [data-accent] {
+  --sz-surface: #101012;
+  --sz-raised-base: #1b1b1e;
+  --sz-muted: #9898a2;
+  --sz-faint: #8a8a95;
+  --sz-line: rgb(255 255 255 / 8%);
+  --sz-line-strong: rgb(255 255 255 / 14%);
+  --sz-tint: color-mix(in oklab, var(--sz-ink) 6%, transparent);
+  --sz-tint-strong: color-mix(in oklab, var(--sz-ink) 11%, transparent);
+  --sz-kbd: #232327;
+  --sz-danger: #ff8a80;
+  --sz-danger-tint: color-mix(in oklab, #ff8a80 13%, transparent);
+  --sz-success: #6fd69b;
+  --sz-success-tint: color-mix(in oklab, #6fd69b 12%, transparent);
+  --sz-warning: #f2b84b;
+  --sz-warning-tint: color-mix(in oklab, #f2b84b 12%, transparent);
+  --sz-shadow-pop: 0 0 0 0.5px rgb(255 255 255 / 8%), 0 4px 12px rgb(0 0 0 / 30%), 0 16px 40px -8px rgb(0 0 0 / 55%);
+  --sz-shadow-card: 0 1px 2px rgb(0 0 0 / 30%);
+  /* The light a shimmer moves through text with (shimmer.css); in light mode it is the paper. */
+  --sz-shine: #ffffff;
+  color-scheme: dark;
+}
+[data-theme="dark"][data-accent="ultramarine"], [data-theme="dark"] [data-accent="ultramarine"],
+[data-theme="dark"][data-accent="clay"], [data-theme="dark"] [data-accent="clay"],
+[data-theme="dark"][data-accent="iris"], [data-theme="dark"] [data-accent="iris"],
+[data-theme="dark"][data-accent="rose"], [data-theme="dark"] [data-accent="rose"] {
+  --sz-tint: color-mix(in oklab, var(--sz-accent) 10%, transparent);
+  --sz-tint-strong: color-mix(in oklab, var(--sz-accent) 16%, transparent);
+}
+
+@theme inline {
+  --color-page: var(--sz-page);
+  --color-surface: var(--sz-surface);
+  --color-raised: var(--sz-raised);
+  --color-ink: var(--sz-ink);
+  --color-ink-2: var(--sz-ink-2);
+  --color-muted: var(--sz-muted);
+  --color-faint: var(--sz-faint);
+  --color-line: var(--sz-line);
+  --color-line-strong: var(--sz-line-strong);
+  --color-accent: var(--sz-accent);
+  --color-accent-ink: var(--sz-accent-ink);
+  --color-on-accent: var(--sz-on-accent);
+  --color-feature: var(--sz-feature);
+  --color-feature-ink: var(--sz-feature-ink);
+  --color-tint: var(--sz-tint);
+  --color-tint-strong: var(--sz-tint-strong);
+  --color-kbd: var(--sz-kbd);
+  --color-focus: var(--sz-focus);
+  --color-danger: var(--sz-danger);
+  --color-danger-tint: var(--sz-danger-tint);
+  --color-success: var(--sz-success);
+  --color-success-tint: var(--sz-success-tint);
+  --color-warning: var(--sz-warning);
+  --color-warning-tint: var(--sz-warning-tint);
+  --shadow-pop: var(--sz-shadow-pop);
+  --shadow-card: var(--sz-shadow-card);
+}
+
+@theme {
+  /* One face: Geist for headings and text, Geist Mono for code and key caps. */
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+  /* One ease-out curve for everything that arrives or moves; no overshoot. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}

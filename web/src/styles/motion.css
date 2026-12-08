@@ -1,0 +1,19 @@
+/* The main window's motion keyframes beyond the basic ones in index.css. Under reduced motion index.css cuts every
+   animation to 1 ms, so these jump to their end. The timings follow the approved prototypes (web/dev/motion/main). */
+
+/* Menus and dialogs leave with their opening pop played backwards, faster and easing in. */
+@keyframes sz-pop-out { to { opacity: 0; transform: translateY(4px) scale(0.98); } }
+@keyframes sz-fade-out { to { opacity: 0; } }
+
+/* Home's totals: the old value lifts away as the new one settles. */
+@keyframes sz-value-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes sz-value-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Insights' columns and bars grow from their baseline once, when the screen is first shown. */
+@keyframes sz-grow-y { from { transform: scaleY(0); } }
+@keyframes sz-grow-x { from { transform: scaleX(0); } }
+
+/* The Update button arrives quietly: a short fade. Its notes rise with their lines in order. */
+@keyframes sz-arrive { from { opacity: 0; transform: translateY(2px); } }
+@keyframes sz-rise-8 { from { opacity: 0; transform: translateY(8px); } }
+@keyframes sz-rise-4 { from { opacity: 0; transform: translateY(4px); } }

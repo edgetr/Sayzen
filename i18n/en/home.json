@@ -1,0 +1,116 @@
+{
+  "title": "Home",
+  "next_pulse": "Next look {when}",
+  "doing": {
+    "pulse": "Looking at your day"
+  },
+  "composer": {
+    "placeholder": "Tell Sayzen what to do",
+    "send": "Send",
+    "talk": "Talk",
+    "stop_talking": "End",
+    "new_chat": "New chat",
+    "no_key": "Add an API key to ask Sayzen. Dictation works without one.",
+    "add_key": "Add a key"
+  },
+  "chat": {
+    "sayzen": "Sayzen",
+    "thinking": "Thinking",
+    "approval": "Waiting for your answer in the notch",
+    "approval_windows": "Waiting for your answer in the island at the top of the screen",
+    "failed": "Couldn’t answer"
+  },
+  "activity": "Activity",
+  "activity_empty": "What Sayzen does on its own shows up here: what the pulse noticed, what your schedules did, what your agents finished.",
+  "source": {
+    "pulse": "Pulse",
+    "schedule": "Scheduled"
+  },
+  "outcome": {
+    "failed": "Couldn’t finish",
+    "stopped": "Stopped"
+  },
+  "show_more": "Show more",
+  "show_less": "Show less",
+  "remove": "Remove",
+  "scheduled": "Scheduled",
+  "new_schedule": "New",
+  "schedules_empty": "Have Sayzen do something on its own, at a time you choose.",
+  "ideas": {
+    "email": {
+      "title": "Important email",
+      "prompt": "Read my mail from the last day and tell me only what needs me: people writing to me directly, deadlines, problems. Skip newsletters and receipts.",
+      "when": "Weekdays at 10:00"
+    },
+    "day": {
+      "title": "My day",
+      "prompt": "Tell me what my day looks like: meetings with their times, and reminders due today.",
+      "when": "Every day at 08:30"
+    },
+    "tasks": {
+      "title": "Task check",
+      "prompt": "Check my coding tasks and tell me which finished, failed or wait for me.",
+      "when": "Every 2 hours"
+    }
+  },
+  "when": {
+    "daily": "Every day at {time}",
+    "weekdays": "Weekdays at {time}",
+    "weekend": "Weekends at {time}",
+    "days": "{days} at {time}",
+    "interval_minutes": "{count, plural, one {Every minute} other {Every # minutes}}",
+    "interval_hours": "{count, plural, one {Every hour} other {Every # hours}}",
+    "once": "Once, {date}"
+  },
+  "next_run": "Next {when}",
+  "paused": "Paused",
+  "running": "Running now",
+  "last_failed": "Last run failed",
+  "menu": {
+    "run": "Run now",
+    "edit": "Edit",
+    "delete": "Delete",
+    "more": "More"
+  },
+  "delete_title": "Delete “{title}”?",
+  "delete_body": "It won’t run again. What it said stays under Activity.",
+  "delete_confirm": "Delete",
+  "dialog": {
+    "new": "New schedule",
+    "edit": "Edit schedule",
+    "what": "What to do",
+    "what_hint": "Write it as you’d tell a person. It runs on its own, with no conversation around it.",
+    "name": "Name",
+    "name_placeholder": "Optional",
+    "when": "When",
+    "kind": {
+      "daily": "Every day",
+      "weekdays": "Weekdays",
+      "days": "On some days",
+      "interval": "Every few hours",
+      "once": "Once"
+    },
+    "time": "Time",
+    "days": "Days",
+    "every": "Every",
+    "at": "Date and time",
+    "note": "It uses only tools set to run without asking. The result shows in the notch and here.",
+    "note_windows": "It uses only tools set to run without asking. The result shows in the island at the top of the screen and here.",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "pulse": "Pulse",
+  "pulse_note": "Sayzen looks at your calendar, reminders, mail and tasks, and opens the notch only when something needs you.",
+  "pulse_note_windows": "Sayzen checks your tasks and read-only connections, including Gmail and Google Calendar when connected, and opens the island at the top of the screen only when something needs you.",
+  "pulse_now": "Look now",
+  "pulse_last": "Last look {when}",
+  "totals": "So far",
+  "time_saved": "Time saved",
+  "speed": "Speed",
+  "streak": "Streak",
+  "wpm": "{value} wpm",
+  "days": "{count, plural, one {# day} other {# days}}",
+  "minutes": "{minutes}m",
+  "hours_minutes": "{hours}h {minutes}m",
+  "hold_to_dictate": "Hold to dictate"
+}

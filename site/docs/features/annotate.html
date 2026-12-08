@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Annotate: Sayzen docs</title>
+  <meta name="description" content="Draw on your screen while you talk, then send it to a coding agent, copy it, or keep it as a note.">
+  <meta property="og:title" content="Annotate: Sayzen docs">
+  <meta property="og:description" content="Draw on your screen while you talk, then send it to a coding agent, copy it, or keep it as a note.">
+  <meta property="og:url" content="https://sayzen-app.vercel.app/docs/features/annotate">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Sayzen">
+  <link rel="canonical" href="https://sayzen-app.vercel.app/docs/features/annotate">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/Geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+  <script src="/site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top wrap">
+    <div class="top-in">
+      <a class="brand" href="/"><img src="/icon-384.webp" width="22" height="22" alt=""><span>Sayzen</span></a>
+      <nav aria-label="Main">
+        <a href="/docs" aria-current="page">Docs</a>
+        <a href="/privacy">Privacy</a>
+      </nav>
+      <div class="appearance" role="group" aria-label="Appearance">
+        <div class="swatches">
+          <button class="swatch" type="button" data-accent="graphite" data-set-accent="graphite" aria-pressed="true" aria-label="Graphite accent" title="Graphite"></button>
+          <button class="swatch" type="button" data-accent="ultramarine" data-set-accent="ultramarine" aria-pressed="false" aria-label="Ultramarine accent" title="Ultramarine"></button>
+          <button class="swatch" type="button" data-accent="clay" data-set-accent="clay" aria-pressed="false" aria-label="Clay accent" title="Clay"></button>
+          <button class="swatch" type="button" data-accent="iris" data-set-accent="iris" aria-pressed="false" aria-label="Iris accent" title="Iris"></button>
+          <button class="swatch" type="button" data-accent="rose" data-set-accent="rose" aria-pressed="false" aria-label="Rose accent" title="Rose"></button>
+        </div>
+        <button class="theme-toggle" type="button" data-toggle-theme aria-pressed="false" aria-label="Switch to dark appearance"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></svg></button>
+      </div>
+      <a class="button small" href="/download">Download</a>
+    </div>
+  </header>
+    <div class="docs wrap">
+      <nav class="side" aria-label="Docs">
+        <h4>Start</h4>
+        <a href="/docs">Overview</a>
+        <a href="/docs/getting-started">Getting started</a>
+        <h4>Personalization</h4>
+        <a href="/docs/personalization/dictionary">Dictionary</a>
+        <a href="/docs/personalization/snippets">Snippets</a>
+        <a href="/docs/personalization/formatting-rules">Formatting rules</a>
+        <h4>Commands and agents</h4>
+        <a href="/docs/features/built-in-commands">Built-in commands</a>
+        <a href="/docs/beta/tools">Tools and MCP servers</a>
+        <a href="/docs/features/annotate" aria-current="page">Annotate</a>
+        <h4>Notes</h4>
+        <a href="/docs/features/notes">Notes</a>
+        <a href="/docs/features/meetings">Meetings</a>
+        <a href="/docs/features/shared-notes">Shared notes</a>
+        <h4>Help</h4>
+        <a href="/docs/support">Support</a>
+      </nav>
+      <main id="main">
+        <article>
+          <h1>Annotate</h1>
+<p class="intro">Show a coding agent what to change. Sayzen records your screen while you draw on it and talk, then you send it, copy it, or keep it as a note.</p>
+
+<h2 id="start">Starting and stopping</h2>
+<ul>
+  <li>Press Control-Option-A on a Mac, or Ctrl+Shift+F8 on Windows. You can also choose Annotate the Screen from the menu bar (the tray on Windows).</li>
+  <li>Sayzen records the display under the pointer. The island at the top of the screen says Annotating, with the time.</li>
+  <li>Press the shortcut again, or Stop in the island, to finish. It stops by itself at the longest length: 3 minutes, unless you change it in Settings › Annotate.</li>
+  <li>It doesn’t start while a dictation, question, conversation or meeting recording is under way.</li>
+</ul>
+
+<h2 id="draw">Drawing while you talk</h2>
+<p>Hold the dictation key (fn on a Mac, Right Ctrl on Windows) and drag to draw. To keep the pen on, press the hands-free dictation key or Pen in the island, and press it again to stop. Lines are drawn in your accent, fade from the screen after a moment, and stay in the recording.</p>
+<p>Talk as you go. The Commands keys rest while you annotate. Escape or Discard throws the whole recording away.</p>
+
+<h2 id="after">Afterwards</h2>
+<p>What you said is transcribed on your computer. Sayzen picks up to eight frames, where you drew first, then where the screen changed, then where you paused, and draws your lines into them. A sentence or two sums up what you said: written by your AI provider when a key is saved, otherwise by Apple Intelligence on a Mac, otherwise the first words you said.</p>
+<p>The island then offers:</p>
+<ul>
+  <li><strong>Send to</strong> your default agent. A send card shows the agent, the project, the brief exactly as it will be sent, and every picture; remove any you don’t want. Claude Code and Codex get the frames as pictures. T3 Code gets the words only.</li>
+  <li><strong>Copy</strong>: the frames as one picture, and the words.</li>
+  <li><strong>Save as note</strong>: a note with the summary and what you said, with the frames under it.</li>
+  <li><strong>Close</strong>.</li>
+</ul>
+
+<h2 id="privacy">Privacy</h2>
+<p>Nothing is recorded until you start it. Sayzen’s own windows are left out of the recording. Frames and audio stay in memory, and nothing leaves your computer until you choose Send, Copy or Save as note. Only the words go to a model for the summary. A result you leave waiting is dropped after 15 minutes.</p>
+
+<h2 id="permission">Permission</h2>
+<p>On a Mac, the first time you annotate asks for Screen Recording, in System Settings › Privacy &amp; Security. If it isn’t allowed, nothing is recorded and the island says where to allow it. Windows asks for nothing; it shows a border around what’s being captured.</p>
+          <nav class="docs-next" aria-label="Previous and next">
+            <a href="/docs/beta/tools">Previous: Tools and MCP servers</a>
+            <a href="/docs/features/notes">Next: Notes</a>
+          </nav>
+        </article>
+      </main>
+    </div>
+  <footer class="site wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/"><span>Sayzen</span></a>
+        <p>A free voice layer for your Mac or PC. Made by Edgetr.</p>
+      </div>
+      <div>
+        <h4>Sayzen</h4>
+        <a href="/download">Download</a>
+        <a href="/docs">Docs</a>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/docs/support">Support</a>
+      </div>
+      <div>
+        <h4>Edgetr</h4>
+        <a href="https://edgetr.tech">edgetr.tech</a>
+        <a href="https://volplane.me">Volplane</a>
+        <a href="https://fitlink.page">FitLink</a>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <a href="mailto:founder@edgetr.tech">founder@edgetr.tech</a>
+      </div>
+    </div>
+    <p class="foot-line"><span>© 2026 Edgetr</span><span class="made">Made in Istanbul</span></p>
+  </footer>
+</body>
+</html>

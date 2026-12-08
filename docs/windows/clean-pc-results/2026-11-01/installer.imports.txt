@@ -1,0 +1,69 @@
+Microsoft (R) COFF/PE Dumper Version 14.44.35229.0
+
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+
+
+
+Dump of file D:\dev\Sayzen\dist\windows\Sayzen-2.1.0-setup.exe
+
+
+
+File Type: EXECUTABLE IMAGE
+
+
+
+  Image has the following dependencies:
+
+
+
+    kernel32.dll
+
+    comctl32.dll
+
+    user32.dll
+
+    oleaut32.dll
+
+    advapi32.dll
+
+
+
+  Image has the following delay load dependencies:
+
+
+
+    kernel32.dll
+
+    user32.dll
+
+    kernel32.dll
+
+
+
+  Summary
+
+
+
+        8000 .bss
+
+        4000 .data
+
+        1000 .didata
+
+        1000 .edata
+
+        2000 .idata
+
+        2000 .itext
+
+        1000 .rdata
+
+       12000 .reloc
+
+       12000 .rsrc
+
+       B0000 .text
+
+        1000 .tls

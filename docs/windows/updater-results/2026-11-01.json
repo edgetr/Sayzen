@@ -1,0 +1,543 @@
+{
+  "results": [
+    {
+      "case": "wrong-signature",
+      "language": "en",
+      "utc": "2026-11-01T00:05:57.492581+00:00",
+      "status": {
+        "phase": "failed",
+        "available": false,
+        "version": "2.1.1",
+        "notes": [],
+        "progress": null,
+        "message": "signature error: Verification equation was not satisfied"
+      },
+      "tooltips": [
+        "The update could not be verified or downloaded. Please try again later."
+      ],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.2,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml",
+        "/setup.exe"
+      ]
+    },
+    {
+      "case": "tampered",
+      "language": "en",
+      "utc": "2026-11-01T00:06:02.173038+00:00",
+      "status": {
+        "phase": "failed",
+        "available": false,
+        "version": "2.1.1",
+        "notes": [],
+        "progress": null,
+        "message": "signature error: Verification equation was not satisfied"
+      },
+      "tooltips": [
+        "The update could not be verified or downloaded. Please try again later."
+      ],
+      "cachedExecutables": [],
+      "processSnapshots": 3,
+      "maxSampleGapSeconds": 0.258,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml",
+        "/setup.exe"
+      ]
+    },
+    {
+      "case": "missing",
+      "language": "en",
+      "utc": "2026-11-01T00:06:06.273818+00:00",
+      "status": {
+        "phase": "failed",
+        "available": false,
+        "version": null,
+        "notes": [],
+        "progress": null,
+        "message": "Missing signature"
+      },
+      "tooltips": [
+        "The update could not be verified or downloaded. Please try again later."
+      ],
+      "cachedExecutables": [],
+      "processSnapshots": 3,
+      "maxSampleGapSeconds": 0.19,
+      "directChildNames": [
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "length",
+      "language": "en",
+      "utc": "2026-11-01T00:06:10.204965+00:00",
+      "status": {
+        "phase": "failed",
+        "available": false,
+        "version": "2.1.1",
+        "notes": [],
+        "progress": null,
+        "message": "Installer length mismatch"
+      },
+      "tooltips": [
+        "The update could not be verified or downloaded. Please try again later."
+      ],
+      "cachedExecutables": [],
+      "processSnapshots": 3,
+      "maxSampleGapSeconds": 0.207,
+      "directChildNames": [
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml",
+        "/setup.exe"
+      ]
+    },
+    {
+      "case": "mac-absent",
+      "language": "en",
+      "utc": "2026-11-01T00:06:14.177513+00:00",
+      "status": {
+        "phase": "current",
+        "available": false,
+        "version": null,
+        "notes": [],
+        "progress": null,
+        "message": null
+      },
+      "tooltips": [],
+      "cachedExecutables": [],
+      "processSnapshots": 3,
+      "maxSampleGapSeconds": 0.193,
+      "directChildNames": [
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "mac-explicit",
+      "language": "en",
+      "utc": "2026-11-01T00:06:18.312139+00:00",
+      "status": {
+        "phase": "current",
+        "available": false,
+        "version": null,
+        "notes": [],
+        "progress": null,
+        "message": null
+      },
+      "tooltips": [],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.21,
+      "directChildNames": [
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "same",
+      "language": "en",
+      "utc": "2026-11-01T00:06:22.411222+00:00",
+      "status": {
+        "phase": "current",
+        "available": false,
+        "version": null,
+        "notes": [],
+        "progress": null,
+        "message": null
+      },
+      "tooltips": [],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.202,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "lower",
+      "language": "en",
+      "utc": "2026-11-01T00:06:26.077396+00:00",
+      "status": {
+        "phase": "current",
+        "available": false,
+        "version": null,
+        "notes": [],
+        "progress": null,
+        "message": null
+      },
+      "tooltips": [],
+      "cachedExecutables": [],
+      "processSnapshots": 3,
+      "maxSampleGapSeconds": 0.241,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "host",
+      "language": "en",
+      "utc": "2026-11-01T00:06:29.845155+00:00",
+      "status": {
+        "phase": "failed",
+        "available": false,
+        "version": "2.1.1",
+        "notes": [],
+        "progress": null,
+        "message": "Update address is not allowed"
+      },
+      "tooltips": [
+        "The update could not be verified or downloaded. Please try again later."
+      ],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.245,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "wrong-signature",
+      "language": "tr",
+      "utc": "2026-11-01T00:06:33.616593+00:00",
+      "status": {
+        "phase": "failed",
+        "available": false,
+        "version": "2.1.1",
+        "notes": [],
+        "progress": null,
+        "message": "signature error: Verification equation was not satisfied"
+      },
+      "tooltips": [
+        "Güncelleme doğrulanamadı veya indirilemedi. Lütfen daha sonra yeniden deneyin."
+      ],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.21,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml",
+        "/setup.exe"
+      ]
+    },
+    {
+      "case": "tampered",
+      "language": "tr",
+      "utc": "2026-11-01T00:06:38.475682+00:00",
+      "status": {
+        "phase": "failed",
+        "available": false,
+        "version": "2.1.1",
+        "notes": [],
+        "progress": null,
+        "message": "signature error: Verification equation was not satisfied"
+      },
+      "tooltips": [
+        "Güncelleme doğrulanamadı veya indirilemedi. Lütfen daha sonra yeniden deneyin."
+      ],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.259,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml",
+        "/setup.exe"
+      ]
+    },
+    {
+      "case": "missing",
+      "language": "tr",
+      "utc": "2026-11-01T00:06:42.430857+00:00",
+      "status": {
+        "phase": "failed",
+        "available": false,
+        "version": null,
+        "notes": [],
+        "progress": null,
+        "message": "Missing signature"
+      },
+      "tooltips": [
+        "Güncelleme doğrulanamadı veya indirilemedi. Lütfen daha sonra yeniden deneyin."
+      ],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.209,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "length",
+      "language": "tr",
+      "utc": "2026-11-01T00:06:46.186423+00:00",
+      "status": {
+        "phase": "failed",
+        "available": false,
+        "version": "2.1.1",
+        "notes": [],
+        "progress": null,
+        "message": "Installer length mismatch"
+      },
+      "tooltips": [
+        "Güncelleme doğrulanamadı veya indirilemedi. Lütfen daha sonra yeniden deneyin."
+      ],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.303,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml",
+        "/setup.exe"
+      ]
+    },
+    {
+      "case": "mac-absent",
+      "language": "tr",
+      "utc": "2026-11-01T00:06:49.980302+00:00",
+      "status": {
+        "phase": "current",
+        "available": false,
+        "version": null,
+        "notes": [],
+        "progress": null,
+        "message": null
+      },
+      "tooltips": [],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.194,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "mac-explicit",
+      "language": "tr",
+      "utc": "2026-11-01T00:06:53.676471+00:00",
+      "status": {
+        "phase": "current",
+        "available": false,
+        "version": null,
+        "notes": [],
+        "progress": null,
+        "message": null
+      },
+      "tooltips": [],
+      "cachedExecutables": [],
+      "processSnapshots": 3,
+      "maxSampleGapSeconds": 0.257,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "same",
+      "language": "tr",
+      "utc": "2026-11-01T00:06:57.895637+00:00",
+      "status": {
+        "phase": "current",
+        "available": false,
+        "version": null,
+        "notes": [],
+        "progress": null,
+        "message": null
+      },
+      "tooltips": [],
+      "cachedExecutables": [],
+      "processSnapshots": 3,
+      "maxSampleGapSeconds": 0.206,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "lower",
+      "language": "tr",
+      "utc": "2026-11-01T00:07:01.646845+00:00",
+      "status": {
+        "phase": "current",
+        "available": false,
+        "version": null,
+        "notes": [],
+        "progress": null,
+        "message": null
+      },
+      "tooltips": [],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.19,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "host",
+      "language": "tr",
+      "utc": "2026-11-01T00:07:05.461378+00:00",
+      "status": {
+        "phase": "failed",
+        "available": false,
+        "version": "2.1.1",
+        "notes": [],
+        "progress": null,
+        "message": "Update address is not allowed"
+      },
+      "tooltips": [
+        "Güncelleme doğrulanamadı veya indirilemedi. Lütfen daha sonra yeniden deneyin."
+      ],
+      "cachedExecutables": [],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.259,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml"
+      ]
+    },
+    {
+      "case": "valid",
+      "language": "tr",
+      "utc": "2026-11-01T00:07:24.524247+00:00",
+      "status": {
+        "phase": "ready",
+        "available": true,
+        "version": "2.1.1",
+        "notes": [],
+        "progress": null,
+        "message": null
+      },
+      "tooltips": [],
+      "cachedExecutables": [
+        "Updates\\e189cc18-9f46-44f6-81fd-3a8d58ac8046.exe"
+      ],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.268,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml",
+        "/setup.exe"
+      ]
+    },
+    {
+      "case": "valid",
+      "language": "en",
+      "utc": "2026-11-01T00:07:29.353612+00:00",
+      "status": {
+        "phase": "ready",
+        "available": true,
+        "version": "2.1.1",
+        "notes": [],
+        "progress": null,
+        "message": null
+      },
+      "tooltips": [],
+      "cachedExecutables": [
+        "Updates\\81aa1623-1be4-4f71-bdde-49666e1c5661.exe"
+      ],
+      "processSnapshots": 4,
+      "maxSampleGapSeconds": 0.288,
+      "directChildNames": [
+        "codex.exe",
+        "msedgewebview2.exe"
+      ],
+      "requestsDuringCheck": [
+        "/feed.xml",
+        "/setup.exe"
+      ]
+    }
+  ],
+  "hashes": {
+    "installed/Sayzen.exe": "3fdb69200e1e15913b07c2b822793ae334a1359cd45b3c4ced6acefb237f688a",
+    "stage/Sayzen.exe": "3fdb69200e1e15913b07c2b822793ae334a1359cd45b3c4ced6acefb237f688a",
+    "Sayzen-2.1.0-setup.exe": "95f89539b14f970f7a9849b07b703607e10a6a648e472495c5f214755971490f",
+    "Sayzen-2.1.1-setup.exe": "130221e09bd87a55e80fb5a3be02adf70aed6bb8c8471201203cc3e9b289c4ac"
+  },
+  "validInstallation": {
+    "before": "2.1.0",
+    "after": "2.1.1",
+    "beforePid": 15156,
+    "afterPid": 44608,
+    "installerChildren": {
+      "8972": "codex.exe",
+      "44868": "msedgewebview2.exe",
+      "29592": "81aa1623-1be4-4f71-bdde-49666e1c5661.exe"
+    }
+  },
+  "cleanup": {
+    "uninstallExitCode": 0,
+    "installedExecutable": false,
+    "uninstallRegistryEntry": false,
+    "startMenuShortcut": false,
+    "runValues": false,
+    "ports19337and19338Listening": false,
+    "cachedInstaller": false,
+    "disposableProfileRetained": true,
+    "profileRemoval": "Automatic approval review rejected recursive directory removal; the cached installer was removed individually.",
+    "outputMuteRestored": 0,
+    "outputScalarVolumeRestored": 0.7009534239768982,
+    "privateSigningKeys": "Memory only; fixture server terminated."
+  }
+}

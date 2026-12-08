@@ -1,0 +1,130 @@
+{
+  "features": [
+    "refractivity"
+  ],
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:0.94510,0.94118,0.92549,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.07059,0.07451,0.08627,1.00000"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Iris stroke",
+      "layers": [
+        {
+          "name": "iris-stroke",
+          "glass": true,
+          "image-name-specializations": [
+            {
+              "value": "iris-stroke.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "iris-stroke-dark.svg"
+            }
+          ]
+        }
+      ],
+      "lighting": "individual",
+      "specular": "inside",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.45
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "blur": {
+        "enabled": false,
+        "value": 0
+      },
+      "refractivity": {
+        "enabled": true,
+        "depth": 0.3,
+        "strength": 0.3
+      }
+    },
+    {
+      "name": "Ink strokes",
+      "layers": [
+        {
+          "name": "ink-strokes",
+          "glass": true,
+          "image-name-specializations": [
+            {
+              "value": "ink-strokes.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "ink-strokes-dark.svg"
+            }
+          ],
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "lighting": "individual",
+      "specular": "inside",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.3
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "blur": {
+        "enabled": false,
+        "value": 0
+      },
+      "refractivity": {
+        "enabled": false,
+        "depth": 0.0,
+        "strength": 0.0
+      }
+    },
+    {
+      "name": "Paper",
+      "lighting": "combined",
+      "specular": false,
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "layers": [
+        {
+          "name": "grain",
+          "glass": false,
+          "opacity": 0.5,
+          "image-name-specializations": [
+            {
+              "value": "grain.png"
+            },
+            {
+              "appearance": "dark",
+              "value": "grain-dark.png"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

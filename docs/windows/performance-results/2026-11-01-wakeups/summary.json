@@ -1,0 +1,2394 @@
+[
+  {
+    "scenario": "main",
+    "elapsedSeconds": 308.4390052,
+    "sampleCount": 27,
+    "summary": {
+      "workingSetBytes": {
+        "average": 756776960,
+        "maximum": 759734272,
+        "p95": 759734272,
+        "validSamples": 13
+      },
+      "gpuEngineSumPercent": {
+        "average": 0,
+        "maximum": 0,
+        "p95": 0,
+        "validSamples": 13
+      },
+      "cpuPercent": {
+        "average": 0.019041788798848765,
+        "maximum": 0.06249346468343727,
+        "p95": 0.06249346468343727,
+        "validSamples": 13
+      },
+      "dedicatedGpuBytes": {
+        "average": 0,
+        "maximum": 0,
+        "p95": 0,
+        "validSamples": 13
+      },
+      "contextSwitchesPerSecond": {
+        "average": 10.907405705393263,
+        "maximum": 17.488072041862946,
+        "p95": 17.488072041862946,
+        "validSamples": 10
+      },
+      "privateBytes": {
+        "average": 358871985.2307692,
+        "maximum": 361410560,
+        "p95": 361410560,
+        "validSamples": 13
+      }
+    },
+    "processSummary": [
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "workingSetBytes": {
+            "average": 42227239.384615384,
+            "maximum": 42323968,
+            "p95": 42323968,
+            "validSamples": 13
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.06185024003459655,
+            "maximum": 0.6185024003459655,
+            "p95": 0.6185024003459655,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 12563377.23076923,
+            "maximum": 12750848,
+            "p95": 12750848,
+            "validSamples": 13
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          }
+        },
+        "pid": 20604,
+        "role": "utility"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "workingSetBytes": {
+            "average": 147474274.46153846,
+            "maximum": 149614592,
+            "p95": 149614592,
+            "validSamples": 13
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.8784818114556863,
+            "maximum": 3.1228700074755262,
+            "p95": 3.1228700074755262,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 44957696,
+            "maximum": 47091712,
+            "p95": 47091712,
+            "validSamples": 13
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          }
+        },
+        "pid": 21700,
+        "role": "browser"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "workingSetBytes": {
+            "average": 72317085.53846154,
+            "maximum": 72474624,
+            "p95": 72474624,
+            "validSamples": 13
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.12491480029902105,
+            "maximum": 1.2491480029902104,
+            "p95": 1.2491480029902104,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 30771987.692307692,
+            "maximum": 30871552,
+            "p95": 30871552,
+            "validSamples": 13
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          }
+        },
+        "pid": 26320,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "workingSetBytes": {
+            "average": 69546929.23076923,
+            "maximum": 69693440,
+            "p95": 69693440,
+            "validSamples": 13
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.12491480029902105,
+            "maximum": 1.2491480029902104,
+            "p95": 1.2491480029902104,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 31185053.53846154,
+            "maximum": 31256576,
+            "p95": 31256576,
+            "validSamples": 13
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          }
+        },
+        "pid": 26536,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "workingSetBytes": {
+            "average": 15288162.461538462,
+            "maximum": 15368192,
+            "p95": 15368192,
+            "validSamples": 13
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 3106343.3846153845,
+            "maximum": 3190784,
+            "p95": 3190784,
+            "validSamples": 13
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          }
+        },
+        "pid": 30416,
+        "role": "crashpad-handler"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "workingSetBytes": {
+            "average": 101910055.38461539,
+            "maximum": 103174144,
+            "p95": 103174144,
+            "validSamples": 13
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "contextSwitchesPerSecond": {
+            "average": 3.2315563346578124,
+            "maximum": 6.427793986888715,
+            "p95": 6.427793986888715,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 45874884.92307692,
+            "maximum": 46608384,
+            "p95": 46608384,
+            "validSamples": 13
+          },
+          "cpuPercent": {
+            "average": 0.0142445552278985,
+            "maximum": 0.06249346468343727,
+            "p95": 0.06249346468343727,
+            "validSamples": 13
+          }
+        },
+        "pid": 32440,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "workingSetBytes": {
+            "average": 50263276.307692304,
+            "maximum": 50409472,
+            "p95": 50409472,
+            "validSamples": 13
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "contextSwitchesPerSecond": {
+            "average": 6.295861348029463,
+            "maximum": 10.231792301778528,
+            "p95": 10.231792301778528,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 13141543.384615384,
+            "maximum": 13225984,
+            "p95": 13225984,
+            "validSamples": 13
+          },
+          "cpuPercent": {
+            "average": 0.004797233570950265,
+            "maximum": 0.06236403642235344,
+            "p95": 0.06236403642235344,
+            "validSamples": 13
+          }
+        },
+        "pid": 32636,
+        "role": "Sayzen"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "workingSetBytes": {
+            "average": 162158119.3846154,
+            "maximum": 162320384,
+            "p95": 162320384,
+            "validSamples": 13
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 138117120,
+            "maximum": 138203136,
+            "p95": 138203136,
+            "validSamples": 13
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          }
+        },
+        "pid": 35188,
+        "role": "gpu-process"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "workingSetBytes": {
+            "average": 72314564.92307693,
+            "maximum": 72466432,
+            "p95": 72466432,
+            "validSamples": 13
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.12491480029902105,
+            "maximum": 1.2491480029902104,
+            "p95": 1.2491480029902104,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 30942759.384615384,
+            "maximum": 31039488,
+            "p95": 31039488,
+            "validSamples": 13
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          }
+        },
+        "pid": 38452,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "workingSetBytes": {
+            "average": 23277252.923076924,
+            "maximum": 23396352,
+            "p95": 23396352,
+            "validSamples": 13
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.06491157031863921,
+            "maximum": 0.6491157031863921,
+            "p95": 0.6491157031863921,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 8211219.692307692,
+            "maximum": 8318976,
+            "p95": 8318976,
+            "validSamples": 13
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          }
+        },
+        "pid": 38528,
+        "role": "utility"
+      }
+    ],
+    "processInventory": [
+      {
+        "created": "2026-11-01T00:23:03.6964780Z",
+        "pid": 26536,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=8 --skip-read-main-dll --launch-time-ticks=916204088729 --metrics-shmem-handle=4816,i,17523340335528664860,11113814564882968431,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708993808206286 --mojo-platform-channel-handle=4844 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.3885880Z",
+        "pid": 38452,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=6 --skip-read-main-dll --launch-time-ticks=916203781469 --metrics-shmem-handle=4452,i,8028688084607674186,17121772510037742010,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708991934122588 --mojo-platform-channel-handle=4380 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:02.7088960Z",
+        "pid": 32636,
+        "parentPid": 26600,
+        "commandLine": "D:\\dev\\tools\\clean-wake\\installed\\Sayzen.exe",
+        "role": "Sayzen"
+      },
+      {
+        "created": "2026-11-01T00:23:02.8806440Z",
+        "pid": 21700,
+        "parentPid": 32636,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=Sayzen.exe --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --noerrdialogs --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --mute-audio --remote-debugging-address=127.0.0.1 --remote-debugging-port=19339 --lang=tr-TR --mojo-named-platform-channel-pipe=32636.10472.1138458982292711863 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "browser"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0881180Z",
+        "pid": 38528,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=tr --service-sandbox-type=service --mute-audio --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2628,i,9999267863802756608,7955343078189376245,524288 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2064 /prefetch:13 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "utility"
+      },
+      {
+        "created": "2026-11-01T00:23:02.9046750Z",
+        "pid": 30416,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView /prefetch:4 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=320,65568 --database=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\\Crashpad --metrics-dir=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=156.0.8078.49 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --annotation=plat=Win64 \"--annotation=prod=Edge WebView2\" --annotation=ver=156.0.4314.50 --initial-client-data=0x184,0x188,0x18c,0x160,0x194,0x7fff76847470,0x7fff76847480,0x7fff76847490",
+        "role": "crashpad-handler"
+      },
+      {
+        "created": "2026-11-01T00:23:03.1633260Z",
+        "pid": 32440,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=916203555520 --metrics-shmem-handle=3856,i,5862959136309123187,17039717458332939710,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3880 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.5373740Z",
+        "pid": 26320,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --skip-read-main-dll --launch-time-ticks=916203929916 --metrics-shmem-handle=4680,i,1530874945237850534,5422015628631184671,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708992871164437 --mojo-platform-channel-handle=4636 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0485870Z",
+        "pid": 35188,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --gpu-preferences=WAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1860,i,8424926438057175118,5252484999900979467,262144 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=2084 /prefetch:2 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "gpu-process"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0520650Z",
+        "pid": 20604,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=tr --service-sandbox-type=none --mute-audio --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2232,i,14641643414418416336,16483104642241853104,524288 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2004 /prefetch:11 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "utility"
+      }
+    ],
+    "harnessSha256": "2A47E8EF286699CFCC770C7F1B9C357DE574D0856A816D0C77B5FD8CA078D533",
+    "sha256": "202F3CA631F75B9B32B32E810859E27ECC2811592B5CBB8B11CF68D6A1A484EB",
+    "completeCsSamples": 10,
+    "topThreads": [
+      {
+        "pid": 32636,
+        "tid": 15364,
+        "name": "tokio-rt-worker",
+        "csPerSecond": 6.295861348029463,
+        "samples": 10
+      },
+      {
+        "pid": 32440,
+        "tid": 7512,
+        "name": "CrRendererMain",
+        "csPerSecond": 1.2687049068218939,
+        "samples": 10
+      },
+      {
+        "pid": 32440,
+        "tid": 18260,
+        "name": "ThreadPoolForegroundWorker",
+        "csPerSecond": 1.0121547221212492,
+        "samples": 10
+      },
+      {
+        "pid": 32440,
+        "tid": 42944,
+        "name": "ThreadPoolForegroundWorker",
+        "csPerSecond": 0.6960126460734114,
+        "samples": 10
+      },
+      {
+        "pid": 21700,
+        "tid": 38244,
+        "name": "CrBrowserMain",
+        "csPerSecond": 0.379427368854837,
+        "samples": 10
+      },
+      {
+        "pid": 20604,
+        "tid": 41880,
+        "name": "unavailable",
+        "csPerSecond": 0.30925120017298274,
+        "samples": 2
+      },
+      {
+        "pid": 32440,
+        "tid": 14640,
+        "name": "ThreadPoolServiceThread",
+        "csPerSecond": 0.19283381960666146,
+        "samples": 10
+      },
+      {
+        "pid": 21700,
+        "tid": 25220,
+        "name": "ThreadPoolForegroundWorker",
+        "csPerSecond": 0.18677315900871508,
+        "samples": 10
+      }
+    ]
+  },
+  {
+    "scenario": "tray",
+    "elapsedSeconds": 304.8903865,
+    "sampleCount": 27,
+    "summary": {
+      "workingSetBytes": {
+        "average": 619870328.4705882,
+        "maximum": 673259520,
+        "p95": 673259520,
+        "validSamples": 17
+      },
+      "gpuEngineSumPercent": {
+        "average": 0,
+        "maximum": 0,
+        "p95": 0,
+        "validSamples": 17
+      },
+      "cpuPercent": {
+        "average": 0.007487230220983206,
+        "maximum": 0.1272829137567145,
+        "p95": 0.1272829137567145,
+        "validSamples": 17
+      },
+      "dedicatedGpuBytes": {
+        "average": 0,
+        "maximum": 0,
+        "p95": 0,
+        "validSamples": 17
+      },
+      "contextSwitchesPerSecond": {
+        "average": 7.8201121269237355,
+        "maximum": 15.168299871221135,
+        "p95": 15.168299871221135,
+        "validSamples": 13
+      },
+      "privateBytes": {
+        "average": 352670177.88235295,
+        "maximum": 354062336,
+        "p95": 354062336,
+        "validSamples": 17
+      }
+    },
+    "processSummary": [
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 42143021.176470585,
+            "maximum": 42303488,
+            "p95": 42303488,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.09849845884437528,
+            "maximum": 0.6484674703426645,
+            "p95": 0.6484674703426645,
+            "validSamples": 13
+          },
+          "privateBytes": {
+            "average": 12384376.470588235,
+            "maximum": 12472320,
+            "p95": 12472320,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 20604,
+        "role": "utility"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 146231536.94117647,
+            "maximum": 147185664,
+            "p95": 147185664,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 1.412181548622257,
+            "maximum": 11.376224903415851,
+            "p95": 11.376224903415851,
+            "validSamples": 13
+          },
+          "privateBytes": {
+            "average": 44089825.88235294,
+            "maximum": 44478464,
+            "p95": 44478464,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0.007487230220983206,
+            "maximum": 0.1272829137567145,
+            "p95": 0.1272829137567145,
+            "validSamples": 17
+          }
+        },
+        "pid": 21700,
+        "role": "browser"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 69898480.94117647,
+            "maximum": 72433664,
+            "p95": 72433664,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "privateBytes": {
+            "average": 30765296.94117647,
+            "maximum": 30842880,
+            "p95": 30842880,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 26320,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 67319205.64705883,
+            "maximum": 69664768,
+            "p95": 69664768,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "privateBytes": {
+            "average": 31190317.17647059,
+            "maximum": 31309824,
+            "p95": 31309824,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 26536,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 15263623.529411765,
+            "maximum": 15306752,
+            "p95": 15306752,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "privateBytes": {
+            "average": 3027666.8235294116,
+            "maximum": 3104768,
+            "p95": 3104768,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 30416,
+        "role": "crashpad-handler"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 27371881.411764707,
+            "maximum": 32837632,
+            "p95": 32837632,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.14928474036181952,
+            "maximum": 1.296934940685329,
+            "p95": 1.296934940685329,
+            "validSamples": 13
+          },
+          "privateBytes": {
+            "average": 40927472.941176474,
+            "maximum": 41291776,
+            "p95": 41291776,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 32440,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 50298398.11764706,
+            "maximum": 50446336,
+            "p95": 50446336,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 6.1601473790952825,
+            "maximum": 8.5268149637207,
+            "p95": 8.5268149637207,
+            "validSamples": 13
+          },
+          "privateBytes": {
+            "average": 13073709.176470589,
+            "maximum": 13135872,
+            "p95": 13135872,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 32636,
+        "role": "Sayzen"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 107881652.70588236,
+            "maximum": 162213888,
+            "p95": 162213888,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "privateBytes": {
+            "average": 138077605.6470588,
+            "maximum": 138190848,
+            "p95": 138190848,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 35188,
+        "role": "gpu-process"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 70161588.70588236,
+            "maximum": 72425472,
+            "p95": 72425472,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "privateBytes": {
+            "average": 30930823.529411763,
+            "maximum": 30994432,
+            "p95": 30994432,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 38452,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 23300939.29411765,
+            "maximum": 23388160,
+            "p95": 23388160,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 13
+          },
+          "privateBytes": {
+            "average": 8203083.294117647,
+            "maximum": 8273920,
+            "p95": 8273920,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 38528,
+        "role": "utility"
+      }
+    ],
+    "processInventory": [
+      {
+        "created": "2026-11-01T00:23:03.6964780Z",
+        "pid": 26536,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=8 --skip-read-main-dll --launch-time-ticks=916204088729 --metrics-shmem-handle=4816,i,17523340335528664860,11113814564882968431,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708993808206286 --mojo-platform-channel-handle=4844 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.3885880Z",
+        "pid": 38452,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=6 --skip-read-main-dll --launch-time-ticks=916203781469 --metrics-shmem-handle=4452,i,8028688084607674186,17121772510037742010,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708991934122588 --mojo-platform-channel-handle=4380 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:02.7088960Z",
+        "pid": 32636,
+        "parentPid": 26600,
+        "commandLine": "D:\\dev\\tools\\clean-wake\\installed\\Sayzen.exe",
+        "role": "Sayzen"
+      },
+      {
+        "created": "2026-11-01T00:23:02.8806440Z",
+        "pid": 21700,
+        "parentPid": 32636,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=Sayzen.exe --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --noerrdialogs --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --mute-audio --remote-debugging-address=127.0.0.1 --remote-debugging-port=19339 --lang=tr-TR --mojo-named-platform-channel-pipe=32636.10472.1138458982292711863 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "browser"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0881180Z",
+        "pid": 38528,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=tr --service-sandbox-type=service --mute-audio --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2628,i,9999267863802756608,7955343078189376245,524288 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2064 /prefetch:13 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "utility"
+      },
+      {
+        "created": "2026-11-01T00:23:02.9046750Z",
+        "pid": 30416,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView /prefetch:4 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=320,65568 --database=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\\Crashpad --metrics-dir=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=156.0.8078.49 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --annotation=plat=Win64 \"--annotation=prod=Edge WebView2\" --annotation=ver=156.0.4314.50 --initial-client-data=0x184,0x188,0x18c,0x160,0x194,0x7fff76847470,0x7fff76847480,0x7fff76847490",
+        "role": "crashpad-handler"
+      },
+      {
+        "created": "2026-11-01T00:23:03.1633260Z",
+        "pid": 32440,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=916203555520 --metrics-shmem-handle=3856,i,5862959136309123187,17039717458332939710,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3880 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.5373740Z",
+        "pid": 26320,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --skip-read-main-dll --launch-time-ticks=916203929916 --metrics-shmem-handle=4680,i,1530874945237850534,5422015628631184671,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708992871164437 --mojo-platform-channel-handle=4636 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0485870Z",
+        "pid": 35188,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --gpu-preferences=WAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1860,i,8424926438057175118,5252484999900979467,262144 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=2084 /prefetch:2 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "gpu-process"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0520650Z",
+        "pid": 20604,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=tr --service-sandbox-type=none --mute-audio --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2232,i,14641643414418416336,16483104642241853104,524288 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2004 /prefetch:11 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "utility"
+      }
+    ],
+    "harnessSha256": "2A47E8EF286699CFCC770C7F1B9C357DE574D0856A816D0C77B5FD8CA078D533",
+    "sha256": "202F3CA631F75B9B32B32E810859E27ECC2811592B5CBB8B11CF68D6A1A484EB",
+    "completeCsSamples": 13,
+    "topThreads": [
+      {
+        "pid": 32636,
+        "tid": 15364,
+        "name": "tokio-rt-worker",
+        "csPerSecond": 6.160147379095283,
+        "samples": 13
+      },
+      {
+        "pid": 21700,
+        "tid": 38244,
+        "name": "CrBrowserMain",
+        "csPerSecond": 1.1204834741756966,
+        "samples": 13
+      },
+      {
+        "pid": 32440,
+        "tid": 7512,
+        "name": "CrRendererMain",
+        "csPerSecond": 0.14928474036181952,
+        "samples": 13
+      },
+      {
+        "pid": 21700,
+        "tid": 33704,
+        "name": "CacheThread_BlockFile",
+        "csPerSecond": 0.14584903722328016,
+        "samples": 13
+      },
+      {
+        "pid": 21700,
+        "tid": 12480,
+        "name": "ThreadPoolServiceThread",
+        "csPerSecond": 0.09723269148218676,
+        "samples": 13
+      },
+      {
+        "pid": 20604,
+        "tid": 45436,
+        "name": "network.CrUtilityMain",
+        "csPerSecond": 0.04988211310328188,
+        "samples": 13
+      },
+      {
+        "pid": 21700,
+        "tid": 25220,
+        "name": "ThreadPoolForegroundWorker",
+        "csPerSecond": 0.04861634574109338,
+        "samples": 13
+      },
+      {
+        "pid": 20604,
+        "tid": 41320,
+        "name": "Chrome_ChildIOThread",
+        "csPerSecond": 0.04861634574109338,
+        "samples": 13
+      }
+    ]
+  },
+  {
+    "scenario": "model-loaded-tray",
+    "elapsedSeconds": 307.4653374,
+    "sampleCount": 27,
+    "summary": {
+      "workingSetBytes": {
+        "average": 973680880.9411764,
+        "maximum": 976990208,
+        "p95": 976990208,
+        "validSamples": 17
+      },
+      "gpuEngineSumPercent": {
+        "average": 0,
+        "maximum": 0,
+        "p95": 0,
+        "validSamples": 17
+      },
+      "cpuPercent": {
+        "average": 0.011026580188790117,
+        "maximum": 0.12494665477542358,
+        "p95": 0.12494665477542358,
+        "validSamples": 17
+      },
+      "dedicatedGpuBytes": {
+        "average": 0,
+        "maximum": 0,
+        "p95": 0,
+        "validSamples": 17
+      },
+      "contextSwitchesPerSecond": {
+        "average": 7.918608681866808,
+        "maximum": 13.384217152677335,
+        "p95": 13.384217152677335,
+        "validSamples": 14
+      },
+      "privateBytes": {
+        "average": 1220457411.764706,
+        "maximum": 1224187904,
+        "p95": 1224187904,
+        "validSamples": 17
+      }
+    },
+    "processSummary": [
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 42216508.23529412,
+            "maximum": 42532864,
+            "p95": 42532864,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "privateBytes": {
+            "average": 12374497.88235294,
+            "maximum": 12455936,
+            "p95": 12455936,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 20604,
+        "role": "utility"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 146412001.88235295,
+            "maximum": 148246528,
+            "p95": 148246528,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.6822557260592328,
+            "maximum": 3.1385000618598364,
+            "p95": 3.1385000618598364,
+            "validSamples": 14
+          },
+          "privateBytes": {
+            "average": 44512436.705882356,
+            "maximum": 46596096,
+            "p95": 46596096,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 21700,
+        "role": "browser"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 69180958.11764705,
+            "maximum": 69263360,
+            "p95": 69263360,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "privateBytes": {
+            "average": 29785148.23529412,
+            "maximum": 29876224,
+            "p95": 29876224,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 26320,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 66359055.058823526,
+            "maximum": 66510848,
+            "p95": 66510848,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "privateBytes": {
+            "average": 30340276.70588235,
+            "maximum": 30502912,
+            "p95": 30502912,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 26536,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 15259286.588235294,
+            "maximum": 15261696,
+            "p95": 15261696,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "privateBytes": {
+            "average": 3012246.588235294,
+            "maximum": 3014656,
+            "p95": 3014656,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 30416,
+        "role": "crashpad-handler"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 35993238.5882353,
+            "maximum": 36667392,
+            "p95": 36667392,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.4011665279910325,
+            "maximum": 3.684756549055993,
+            "p95": 3.684756549055993,
+            "validSamples": 14
+          },
+          "privateBytes": {
+            "average": 41177810.823529415,
+            "maximum": 41955328,
+            "p95": 41955328,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 32440,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 401034300.2352941,
+            "maximum": 401944576,
+            "p95": 401944576,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 6.696682645837531,
+            "maximum": 10.197498782992255,
+            "p95": 10.197498782992255,
+            "validSamples": 14
+          },
+          "privateBytes": {
+            "average": 883202409.4117647,
+            "maximum": 883273728,
+            "p95": 883273728,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0.011026580188790117,
+            "maximum": 0.12494665477542358,
+            "p95": 0.12494665477542358,
+            "validSamples": 17
+          }
+        },
+        "pid": 32636,
+        "role": "Sayzen"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 104635693.1764706,
+            "maximum": 105238528,
+            "p95": 105238528,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.09209773279828763,
+            "maximum": 0.6520245852390111,
+            "p95": 0.6520245852390111,
+            "validSamples": 14
+          },
+          "privateBytes": {
+            "average": 138087002.3529412,
+            "maximum": 138436608,
+            "p95": 138436608,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 35188,
+        "role": "gpu-process"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 69175898.35294117,
+            "maximum": 69423104,
+            "p95": 69423104,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "privateBytes": {
+            "average": 29759126.588235293,
+            "maximum": 29913088,
+            "p95": 29913088,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 38452,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "workingSetBytes": {
+            "average": 23413940.70588235,
+            "maximum": 23834624,
+            "p95": 23834624,
+            "validSamples": 17
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.046406049180722546,
+            "maximum": 0.6496846885301156,
+            "p95": 0.6496846885301156,
+            "validSamples": 14
+          },
+          "privateBytes": {
+            "average": 8206456.470588235,
+            "maximum": 8310784,
+            "p95": 8310784,
+            "validSamples": 17
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 17
+          }
+        },
+        "pid": 38528,
+        "role": "utility"
+      }
+    ],
+    "processInventory": [
+      {
+        "created": "2026-11-01T00:23:03.6964780Z",
+        "pid": 26536,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=8 --skip-read-main-dll --launch-time-ticks=916204088729 --metrics-shmem-handle=4816,i,17523340335528664860,11113814564882968431,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708993808206286 --mojo-platform-channel-handle=4844 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.3885880Z",
+        "pid": 38452,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=6 --skip-read-main-dll --launch-time-ticks=916203781469 --metrics-shmem-handle=4452,i,8028688084607674186,17121772510037742010,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708991934122588 --mojo-platform-channel-handle=4380 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:02.7088960Z",
+        "pid": 32636,
+        "parentPid": 26600,
+        "commandLine": "D:\\dev\\tools\\clean-wake\\installed\\Sayzen.exe",
+        "role": "Sayzen"
+      },
+      {
+        "created": "2026-11-01T00:23:02.8806440Z",
+        "pid": 21700,
+        "parentPid": 32636,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=Sayzen.exe --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --noerrdialogs --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --mute-audio --remote-debugging-address=127.0.0.1 --remote-debugging-port=19339 --lang=tr-TR --mojo-named-platform-channel-pipe=32636.10472.1138458982292711863 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "browser"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0881180Z",
+        "pid": 38528,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=tr --service-sandbox-type=service --mute-audio --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2628,i,9999267863802756608,7955343078189376245,524288 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2064 /prefetch:13 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "utility"
+      },
+      {
+        "created": "2026-11-01T00:23:02.9046750Z",
+        "pid": 30416,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView /prefetch:4 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=320,65568 --database=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\\Crashpad --metrics-dir=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=156.0.8078.49 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --annotation=plat=Win64 \"--annotation=prod=Edge WebView2\" --annotation=ver=156.0.4314.50 --initial-client-data=0x184,0x188,0x18c,0x160,0x194,0x7fff76847470,0x7fff76847480,0x7fff76847490",
+        "role": "crashpad-handler"
+      },
+      {
+        "created": "2026-11-01T00:23:03.1633260Z",
+        "pid": 32440,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=916203555520 --metrics-shmem-handle=3856,i,5862959136309123187,17039717458332939710,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3880 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.5373740Z",
+        "pid": 26320,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --skip-read-main-dll --launch-time-ticks=916203929916 --metrics-shmem-handle=4680,i,1530874945237850534,5422015628631184671,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708992871164437 --mojo-platform-channel-handle=4636 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0485870Z",
+        "pid": 35188,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --gpu-preferences=WAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1860,i,8424926438057175118,5252484999900979467,262144 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=2084 /prefetch:2 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "gpu-process"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0520650Z",
+        "pid": 20604,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=tr --service-sandbox-type=none --mute-audio --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2232,i,14641643414418416336,16483104642241853104,524288 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2004 /prefetch:11 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "utility"
+      }
+    ],
+    "harnessSha256": "2A47E8EF286699CFCC770C7F1B9C357DE574D0856A816D0C77B5FD8CA078D533",
+    "sha256": "202F3CA631F75B9B32B32E810859E27ECC2811592B5CBB8B11CF68D6A1A484EB",
+    "completeCsSamples": 14,
+    "topThreads": [
+      {
+        "pid": 32636,
+        "tid": 19728,
+        "name": "tokio-rt-worker",
+        "csPerSecond": 6.696682645837532,
+        "samples": 14
+      },
+      {
+        "pid": 21700,
+        "tid": 38244,
+        "name": "CrBrowserMain",
+        "csPerSecond": 0.6822557260592328,
+        "samples": 14
+      },
+      {
+        "pid": 32440,
+        "tid": 7512,
+        "name": "CrRendererMain",
+        "csPerSecond": 0.22570193041693756,
+        "samples": 14
+      },
+      {
+        "pid": 32440,
+        "tid": 18260,
+        "name": "ThreadPoolForegroundWorker",
+        "csPerSecond": 0.13159844818057118,
+        "samples": 14
+      },
+      {
+        "pid": 35188,
+        "tid": 30140,
+        "name": "GpuWatchdog",
+        "csPerSecond": 0.09209773279828765,
+        "samples": 14
+      },
+      {
+        "pid": 38528,
+        "tid": 28580,
+        "name": "storage.CrUtilityMain",
+        "csPerSecond": 0.046406049180722546,
+        "samples": 14
+      },
+      {
+        "pid": 32440,
+        "tid": 14640,
+        "name": "ThreadPoolServiceThread",
+        "csPerSecond": 0.04386614939352373,
+        "samples": 14
+      },
+      {
+        "pid": 26536,
+        "tid": 17280,
+        "name": "ThreadPoolForegroundWorker",
+        "csPerSecond": 0,
+        "samples": 14
+      }
+    ]
+  },
+  {
+    "scenario": "wake-silence-tray",
+    "elapsedSeconds": 306.70315389999996,
+    "sampleCount": 27,
+    "summary": {
+      "workingSetBytes": {
+        "average": 989068726.8571428,
+        "maximum": 1013440512,
+        "p95": 1013440512,
+        "validSamples": 14
+      },
+      "gpuEngineSumPercent": {
+        "average": 0,
+        "maximum": 0,
+        "p95": 0,
+        "validSamples": 14
+      },
+      "cpuPercent": {
+        "average": 0.040141912209854705,
+        "maximum": 0.1928278361994358,
+        "p95": 0.1928278361994358,
+        "validSamples": 14
+      },
+      "dedicatedGpuBytes": {
+        "average": 0,
+        "maximum": 0,
+        "p95": 0,
+        "validSamples": 14
+      },
+      "contextSwitchesPerSecond": {
+        "average": 38.17991532418189,
+        "maximum": 45.99822472407135,
+        "p95": 45.99822472407135,
+        "validSamples": 10
+      },
+      "privateBytes": {
+        "average": 1258529060.5714285,
+        "maximum": 1259216896,
+        "p95": 1259216896,
+        "validSamples": 14
+      }
+    },
+    "processSummary": [
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "workingSetBytes": {
+            "average": 42625024,
+            "maximum": 42672128,
+            "p95": 42672128,
+            "validSamples": 14
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.19165926968363062,
+            "maximum": 1.9165926968363063,
+            "p95": 1.9165926968363063,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 12500406.857142856,
+            "maximum": 12537856,
+            "p95": 12537856,
+            "validSamples": 14
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          }
+        },
+        "pid": 20604,
+        "role": "utility"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "workingSetBytes": {
+            "average": 145765522.2857143,
+            "maximum": 145809408,
+            "p95": 145809408,
+            "validSamples": 14
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.4422372303302464,
+            "maximum": 1.854894336562416,
+            "p95": 1.854894336562416,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 44021467.428571425,
+            "maximum": 44105728,
+            "p95": 44105728,
+            "validSamples": 14
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          }
+        },
+        "pid": 21700,
+        "role": "browser"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "workingSetBytes": {
+            "average": 68811044.57142857,
+            "maximum": 68890624,
+            "p95": 68890624,
+            "validSamples": 14
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 29324726.85714286,
+            "maximum": 29372416,
+            "p95": 29372416,
+            "validSamples": 14
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          }
+        },
+        "pid": 26320,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "workingSetBytes": {
+            "average": 66312192,
+            "maximum": 66408448,
+            "p95": 66408448,
+            "validSamples": 14
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 30216777.14285714,
+            "maximum": 30294016,
+            "p95": 30294016,
+            "validSamples": 14
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          }
+        },
+        "pid": 26536,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "workingSetBytes": {
+            "average": 15263744,
+            "maximum": 15278080,
+            "p95": 15278080,
+            "validSamples": 14
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 3023725.714285714,
+            "maximum": 3055616,
+            "p95": 3055616,
+            "validSamples": 14
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          }
+        },
+        "pid": 30416,
+        "role": "crashpad-handler"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "workingSetBytes": {
+            "average": 36661540.571428575,
+            "maximum": 37449728,
+            "p95": 37449728,
+            "validSamples": 14
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.3206342199018817,
+            "maximum": 1.2945747157000649,
+            "p95": 1.2945747157000649,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 41672704,
+            "maximum": 41979904,
+            "p95": 41979904,
+            "validSamples": 14
+          },
+          "cpuPercent": {
+            "average": 0.004451608388304633,
+            "maximum": 0.06232251743626487,
+            "p95": 0.06232251743626487,
+            "validSamples": 14
+          }
+        },
+        "pid": 32440,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "workingSetBytes": {
+            "average": 415465179.4285714,
+            "maximum": 438640640,
+            "p95": 438640640,
+            "validSamples": 14
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "contextSwitchesPerSecond": {
+            "average": 37.096295621896886,
+            "maximum": 42.35857877232068,
+            "p95": 42.35857877232068,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 921681627.4285715,
+            "maximum": 921751552,
+            "p95": 921751552,
+            "validSamples": 14
+          },
+          "cpuPercent": {
+            "average": 0.03569030382155007,
+            "maximum": 0.1928278361994358,
+            "p95": 0.1928278361994358,
+            "validSamples": 14
+          }
+        },
+        "pid": 32636,
+        "role": "Sayzen"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "workingSetBytes": {
+            "average": 105066788.57142857,
+            "maximum": 105107456,
+            "p95": 105107456,
+            "validSamples": 14
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.06586722300757909,
+            "maximum": 0.6586722300757909,
+            "p95": 0.6586722300757909,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 138178560,
+            "maximum": 138207232,
+            "p95": 138207232,
+            "validSamples": 14
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          }
+        },
+        "pid": 35188,
+        "role": "gpu-process"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "workingSetBytes": {
+            "average": 69179392,
+            "maximum": 69226496,
+            "p95": 69226496,
+            "validSamples": 14
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 29565513.14285714,
+            "maximum": 29601792,
+            "p95": 29601792,
+            "validSamples": 14
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          }
+        },
+        "pid": 38452,
+        "role": "renderer"
+      },
+      {
+        "summary": {
+          "dedicatedGpuBytes": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "workingSetBytes": {
+            "average": 23918299.42857143,
+            "maximum": 23977984,
+            "p95": 23977984,
+            "validSamples": 14
+          },
+          "gpuEngineSumPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          },
+          "contextSwitchesPerSecond": {
+            "average": 0.06322175936167265,
+            "maximum": 0.6322175936167266,
+            "p95": 0.6322175936167266,
+            "validSamples": 10
+          },
+          "privateBytes": {
+            "average": 8343552,
+            "maximum": 8404992,
+            "p95": 8404992,
+            "validSamples": 14
+          },
+          "cpuPercent": {
+            "average": 0,
+            "maximum": 0,
+            "p95": 0,
+            "validSamples": 14
+          }
+        },
+        "pid": 38528,
+        "role": "utility"
+      }
+    ],
+    "processInventory": [
+      {
+        "created": "2026-11-01T00:23:03.6964780Z",
+        "pid": 26536,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=8 --skip-read-main-dll --launch-time-ticks=916204088729 --metrics-shmem-handle=4816,i,17523340335528664860,11113814564882968431,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708993808206286 --mojo-platform-channel-handle=4844 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.3885880Z",
+        "pid": 38452,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=6 --skip-read-main-dll --launch-time-ticks=916203781469 --metrics-shmem-handle=4452,i,8028688084607674186,17121772510037742010,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708991934122588 --mojo-platform-channel-handle=4380 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:02.7088960Z",
+        "pid": 32636,
+        "parentPid": 26600,
+        "commandLine": "D:\\dev\\tools\\clean-wake\\installed\\Sayzen.exe",
+        "role": "Sayzen"
+      },
+      {
+        "created": "2026-11-01T00:23:02.8806440Z",
+        "pid": 21700,
+        "parentPid": 32636,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=Sayzen.exe --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --noerrdialogs --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --mute-audio --remote-debugging-address=127.0.0.1 --remote-debugging-port=19339 --lang=tr-TR --mojo-named-platform-channel-pipe=32636.10472.1138458982292711863 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "browser"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0881180Z",
+        "pid": 38528,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=tr --service-sandbox-type=service --mute-audio --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2628,i,9999267863802756608,7955343078189376245,524288 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2064 /prefetch:13 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "utility"
+      },
+      {
+        "created": "2026-11-01T00:23:02.9046750Z",
+        "pid": 30416,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView /prefetch:4 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=320,65568 --database=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\\Crashpad --metrics-dir=D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=156.0.8078.49 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --annotation=plat=Win64 \"--annotation=prod=Edge WebView2\" --annotation=ver=156.0.4314.50 --initial-client-data=0x184,0x188,0x18c,0x160,0x194,0x7fff76847470,0x7fff76847480,0x7fff76847490",
+        "role": "crashpad-handler"
+      },
+      {
+        "created": "2026-11-01T00:23:03.1633260Z",
+        "pid": 32440,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-no-pressure-read-main-dll --launch-time-ticks=916203555520 --metrics-shmem-handle=3856,i,5862959136309123187,17039717458332939710,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3880 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.5373740Z",
+        "pid": 26320,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=19339 --video-capture-use-gpu-memory-buffer --lang=tr --js-flags --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --skip-read-main-dll --launch-time-ticks=916203929916 --metrics-shmem-handle=4680,i,1530874945237850534,5422015628631184671,1048576 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708992871164437 --mojo-platform-channel-handle=4636 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54 /prefetch:1",
+        "role": "renderer"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0485870Z",
+        "pid": 35188,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --gpu-preferences=WAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --startup-read-main-dll --metrics-shmem-handle=1860,i,8424926438057175118,5252484999900979467,262144 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=2084 /prefetch:2 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "gpu-process"
+      },
+      {
+        "created": "2026-11-01T00:23:03.0520650Z",
+        "pid": 20604,
+        "parentPid": 21700,
+        "commandLine": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\156.0.4314.50\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=tr --service-sandbox-type=none --mute-audio --noerrdialogs --user-data-dir=\"D:\\dev\\tools\\clean-wake\\profile\\WebView2\\EBWebView\" --webview-exe-name=Sayzen.exe --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --startup-read-main-dll --metrics-shmem-handle=2232,i,14641643414418416336,16483104642241853104,524288 --field-trial-handle=2088,i,462112278966075716,10055629307744151282,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2104,i,17683513325281478537,17452716477906854469,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2004 /prefetch:11 /pfhostedapp:b9c86c97710dc1a8d479857e33022b15e06f4a54",
+        "role": "utility"
+      }
+    ],
+    "harnessSha256": "2A47E8EF286699CFCC770C7F1B9C357DE574D0856A816D0C77B5FD8CA078D533",
+    "sha256": "202F3CA631F75B9B32B32E810859E27ECC2811592B5CBB8B11CF68D6A1A484EB",
+    "completeCsSamples": 10,
+    "topThreads": [
+      {
+        "pid": 32636,
+        "tid": 19728,
+        "name": "tokio-rt-worker",
+        "csPerSecond": 14.357032533806564,
+        "samples": 10
+      },
+      {
+        "pid": 32636,
+        "tid": 15364,
+        "name": "tokio-rt-worker",
+        "csPerSecond": 12.752941212642275,
+        "samples": 10
+      },
+      {
+        "pid": 32636,
+        "tid": 38068,
+        "name": "tokio-rt-worker",
+        "csPerSecond": 9.986321875448045,
+        "samples": 10
+      },
+      {
+        "pid": 21700,
+        "tid": 38244,
+        "name": "CrBrowserMain",
+        "csPerSecond": 0.4422372303302464,
+        "samples": 10
+      },
+      {
+        "pid": 32440,
+        "tid": 7512,
+        "name": "CrRendererMain",
+        "csPerSecond": 0.25723031802576024,
+        "samples": 10
+      },
+      {
+        "pid": 20604,
+        "tid": 45436,
+        "name": "network.CrUtilityMain",
+        "csPerSecond": 0.19165926968363062,
+        "samples": 10
+      },
+      {
+        "pid": 35188,
+        "tid": 30140,
+        "name": "GpuWatchdog",
+        "csPerSecond": 0.06586722300757909,
+        "samples": 10
+      },
+      {
+        "pid": 32440,
+        "tid": 18260,
+        "name": "ThreadPoolForegroundWorker",
+        "csPerSecond": 0.06340390187612147,
+        "samples": 10
+      }
+    ]
+  }
+]
