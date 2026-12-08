@@ -30,9 +30,9 @@ The files below are part of these rules. Before changing anything a row names, r
 
 ## Identity and accounts
 
-- **Work identity:** the owner uses `g.egesuren@gmail.com` for Git authorship, registrations and contacts. Mert's commits use `Mert <168758385+mert2807@users.noreply.github.com>`, linked to GitHub account `mert2807` (ID `168758385`). Keep each contributor's own identity; never change Mert's authorship to the owner's to make a deployment pass.
+- **Work identity:** the owner uses `g.egesuren@gmail.com` for Git authorship, registrations and contacts. Keep each contributor's own identity; never rewrite someone's authorship to the owner's.
 - **Public contact:** Sayzen is an Edgetr product. Where a public or developer contact address is asked for, use `founder@edgetr.tech` (a Cloudflare forward to `g.egesuren@gmail.com`). Forms that only take a Google account's own address (Google's consent-screen support email) get `g.egesuren@gmail.com`.
-- **GitHub:** the owner uses `edgetr`; Mert uses `mert2807` with collaborator access to `edgetr/Sayzen`. Built apps are published to the public `edgetr/sayzen-releases`; it holds builds and the update feed only, never source.
+- **GitHub:** the owner uses `edgetr` and is the only collaborator on `edgetr/Sayzen` (Mert left the project on 2026-12-08). Built apps are published to the public `edgetr/sayzen-releases`; it holds builds and the update feed only, never source.
 - **Services** (Google Cloud, Clerk, Convex, Vercel, no Apple Developer account): [`docs/agents/accounts.md`](docs/agents/accounts.md).
 
 ## Git, PRs and authority
@@ -42,9 +42,9 @@ The files below are part of these rules. Before changing anything a row names, r
   - While that PR is open, stack further changes onto the same branch and PR instead of opening new ones.
   - The owner merges. After a merge, the next change starts a new branch from `main`.
   - If asked to merge, merge, switch back to `main`, pull, and delete the branch. GitHub deletes the remote branch on merge, and `fetch.prune` is on.
-- **Mert's changes:** when committing as Mert (`mert2807`), push a feature branch and open a PR. Mert and agents using his account may create and update PRs, but must not push directly to `main`, merge, or enable auto-merge. The owner reviews and squash-merges as `edgetr`.
+- **Outside contributions:** people outside the project send pull requests from forks, with DCO sign-off. The owner reviews and squash-merges them.
 - **Merge method:** every PR, including collaborators', lands with **Squash and merge** (`gh pr merge <n> --squash`), never a merge commit or rebase.
-- **"Push to main":** when the owner says this and the commit is made as `edgetr`, commit and push straight to `main` with no PR. Commits made as Mert follow the PR and owner-merge rule above.
+- **"Push to main":** when the owner says this and the commit is made as `edgetr`, commit and push straight to `main` with no PR.
 - **Worktrees:** remove a worktree, and its local branch, once its branch has merged or been pushed to `main`, to save disk space.
 - **Before every commit:** check the staged files for secrets (API keys, tokens, the Sparkle private key, signing material), personal data, private captures, whitespace errors (`git diff --cached --check`) and unrelated changes. Stage files by name.
 - **Commits:** a short imperative subject; the body says why. Sign off with `git commit -s` (the DCO in `CONTRIBUTING.md`).
