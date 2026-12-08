@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sayzen: hold a key, say anything</title>
-  <meta name="description" content="A free voice layer for Mac and Windows. Dictate into any app, transcribed on your computer. Ask questions, talk with a hands-free assistant, keep notes and meeting notes, and hand coding tasks to your own agents.">
+  <meta name="description" content="A free voice layer for the Mac. Dictate into any app, transcribed on your computer. Ask questions, talk with a hands-free assistant, keep notes and meeting notes, and hand coding tasks to your own agents.">
   <meta property="og:title" content="Sayzen: hold a key, say anything">
-  <meta property="og:description" content="On-device dictation, spoken questions, a hands-free assistant, notes, meetings and coding agents, for Mac and Windows. Free.">
+  <meta property="og:description" content="On-device dictation, spoken questions, a hands-free assistant, notes, meetings and coding agents, for the Mac. Free.">
   <meta property="og:url" content="https://sayzen-app.vercel.app">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Sayzen">
@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="/styles.css">
   <script src="/theme.js"></script>
   <script src="/site.js" defer></script>
-  <script src="/download.js"></script>
+  <script src="/download.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -62,17 +62,15 @@
     <section class="hero wrap" aria-labelledby="hero-title">
       <h1 id="hero-title" class="display hero-title">Hold a key. Say anything.</h1>
       <div class="hero-foot">
-        <p class="lede">Hold <span data-for="mac">fn</span><span data-for="windows">Right Ctrl</span> and talk. Your words are transcribed on this <span data-for="mac">Mac</span><span data-for="windows">PC</span> and typed into whichever box you’re in.</p>
+        <p class="lede">Hold fn and talk. Your words are transcribed on this Mac and typed into whichever box you’re in.</p>
         <div class="hero-cta">
-          <a class="button" href="https://github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen.dmg" data-download="mac" data-for="mac"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Mac</a>
-          <a class="button" href="https://github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen-Setup.exe" data-download="windows" data-for="windows"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Windows</a>
-          <p class="fine" data-for="mac">Free for Apple silicon Macs on macOS 14 or later. <a href="https://github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen-Setup.exe" data-download="windows">Also for Windows</a></p>
-          <p class="fine" data-for="windows">Free for 64-bit Windows 10 and 11. <a href="https://github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen.dmg" data-download="mac">Also for Mac</a></p>
+          <a class="button" href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg" data-download="mac"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Mac</a>
+          <p class="fine">Free for Apple silicon Macs on macOS 14 or later.</p>
         </div>
       </div>
       <figure class="frame">
         <p class="frame-line">I’ll review the draft this afternoon and leave comments before five. Let me know if anything else needs a second look.</p>
-        <p class="frame-note">Said while holding <span data-for="mac">fn</span><span data-for="windows">Right Ctrl</span>. Typed where the cursor was.</p>
+        <p class="frame-note">Said while holding fn. Typed where the cursor was.</p>
       </figure>
     </section>
 
@@ -80,7 +78,7 @@
       <div class="wrap">
         <div class="section-head" data-reveal>
           <h2 id="dictation-title" class="display">Say it. It’s written.</h2>
-          <p class="lede">Let go of <span data-for="mac">fn</span><span data-for="windows">Right Ctrl</span> and your words land where the cursor is. No text box? They wait on your clipboard.</p>
+          <p class="lede">Let go of fn and your words land where the cursor is. No text box? They wait on your clipboard.</p>
         </div>
 
         <div class="cleanup" data-reveal tabindex="0" aria-label="You said: so um could we move the design review to thursday at three uh i’d like selin to join too. Sayzen wrote: Could we move the design review to Thursday at 3? I’d like Selin to join too.">
@@ -91,15 +89,15 @@
         <div class="features">
           <div data-reveal>
             <h3>Hold to talk</h3>
-            <p>Hold <span data-for="mac">fn</span><span data-for="windows">Right Ctrl</span> while you speak. Let go, and the text lands in any app. Never in a password field.</p>
+            <p>Hold fn while you speak. Let go, and the text lands in any app. Never in a password field.</p>
           </div>
           <div data-reveal="2">
             <h3>Hands-free</h3>
-            <p>Press <span data-for="mac">fn and Space</span><span data-for="windows">Right Ctrl and Space</span> to talk without holding a key. Say “Enter” or press it to finish. Escape cancels.</p>
+            <p>Press fn and Space to talk without holding a key. Say “Enter” or press it to finish. Escape cancels.</p>
           </div>
           <div data-reveal="3">
             <h3>Parakeet or Whisper</h3>
-            <p>Parakeet transcribes English right on your <span data-for="mac">Mac</span><span data-for="windows">PC</span>. For other languages, switch to a Multilingual Whisper model.</p>
+            <p>Parakeet transcribes English right on your Mac. For other languages, switch to a Multilingual Whisper model.</p>
           </div>
           <div data-reveal="4">
             <h3>Learns how you write</h3>
@@ -113,7 +111,7 @@
       <div class="wrap band-ask">
         <div class="section-head" data-reveal>
           <h2 id="commands-title" class="display">Ask out loud.</h2>
-          <p class="lede">Hold <span data-for="mac">Right Command</span><span data-for="windows">Right Alt</span> and ask a question. The answer <span data-for="mac">grows out of the notch</span><span data-for="windows">appears at the top of your screen</span>. Press Enter to paste it.</p>
+          <p class="lede">Hold Right Command and ask a question. The answer grows out of the notch. Press Enter to paste it.</p>
         </div>
         <div class="notch-stage" id="ask" data-reveal="2" aria-hidden="true">
           <div class="notch"></div>
@@ -135,23 +133,22 @@
       <div class="wrap">
         <div class="section-head" data-reveal>
           <h2 id="assistant-title" class="display">Keep talking.</h2>
-          <p class="lede" data-for="mac">Tap Right Command twice, or say “Hey Sayzen”, for a hands-free conversation. It works with your apps, runs on a schedule, and checks in when something needs you.</p>
-          <p class="lede" data-for="windows">Tap Right Alt twice, or say “Hey Sayzen”, for a hands-free conversation. It works with your apps and asks before anything risky.</p>
+          <p class="lede">Tap Right Command twice, or say “Hey Sayzen”, for a hands-free conversation. It works with your apps, runs on a schedule, and checks in when something needs you.</p>
         </div>
         <div class="features">
           <div data-reveal>
             <h3>A conversation, not a command</h3>
-            <p>Talk without holding a key. What you say is transcribed on your <span data-for="mac">Mac</span><span data-for="windows">PC</span> at each pause. Say “that’s all” or press Escape to end; work already started keeps going.</p>
+            <p>Talk without holding a key. What you say is transcribed on your Mac at each pause. Say “that’s all” or press Escape to end; work already started keeps going.</p>
           </div>
           <div data-reveal="2">
             <h3>Your services, with your say</h3>
-            <p>Sign in to Gmail, Google Calendar, Google Drive, Notion, Linear and more<span data-for="mac">, alongside Apple’s Calendar, Reminders and Mail</span>. Commands, scripts and deletes always ask you first.</p>
+            <p>Sign in to Gmail, Google Calendar, Google Drive, Notion, Linear and more, alongside Apple’s Calendar, Reminders and Mail. Commands, scripts and deletes always ask you first.</p>
           </div>
-          <div data-reveal="3" data-for="mac">
+          <div data-reveal="3">
             <h3>Schedules</h3>
             <p>Ask in plain words: “every weekday at 10, summarize my important email.” Sayzen asks before it saves a schedule, and keeps what each run found in Home.</p>
           </div>
-          <div data-reveal="4" data-for="mac">
+          <div data-reveal="4">
             <h3>The pulse</h3>
             <p>Every so often it looks at your calendar, reminders, Mail and running tasks, and opens the notch only when something needs you. Change how often, or turn it off.</p>
           </div>
@@ -169,7 +166,7 @@
           <div>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
             <dt>Connected services</dt>
-            <dd>Gmail, Google Calendar, Google Drive, Notion, Linear and more, through a sign-in in your browser<span data-for="mac">, plus Apple’s Calendar, Reminders and Mail</span>.</dd>
+            <dd>Gmail, Google Calendar, Google Drive, Notion, Linear and more, through a sign-in in your browser, plus Apple’s Calendar, Reminders and Mail.</dd>
           </div>
           <div>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3.4 3.2 14.6 0 18M12 3c-3.2 3.4-3.2 14.6 0 18"/></svg>
@@ -184,7 +181,7 @@
           <div>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/></svg>
             <dt>Commands and scripts</dt>
-            <dd>Run <span data-for="mac">shell commands, AppleScript and Shortcuts</span><span data-for="windows">PowerShell commands</span>. Each one asks before it runs.</dd>
+            <dd>Run shell commands, AppleScript and Shortcuts. Each one asks before it runs.</dd>
           </div>
           <div>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>
@@ -224,7 +221,7 @@
           </div>
           <div data-reveal="2">
             <h3>Follow along quietly.</h3>
-            <p>Its time and progress sit <span data-for="mac">beside the notch</span><span data-for="windows">at the top of your screen</span> while you work on something else.</p>
+            <p>Its time and progress sit beside the notch while you work on something else.</p>
           </div>
           <div data-reveal="3">
             <h3>Review, or reply by voice.</h3>
@@ -238,16 +235,16 @@
       <div class="wrap">
         <div class="section-head" data-reveal>
           <h2 id="annotate-title" class="display">Show it. Say it.</h2>
-          <p class="lede">Press <span data-for="mac">Control-Option-A</span><span data-for="windows">Ctrl+Shift+F8</span>, then draw on your screen while you talk. Your coding agent gets the pictures and your words.</p>
+          <p class="lede">Press Control-Option-A, then draw on your screen while you talk. Your coding agent gets the pictures and your words.</p>
         </div>
         <div class="steps-plain">
           <div data-reveal>
             <h3>Draw while you talk.</h3>
-            <p>Hold <span data-for="mac">fn</span><span data-for="windows">Right Ctrl</span> and drag. Each line fades from the screen and stays in the recording.</p>
+            <p>Hold fn and drag. Each line fades from the screen and stays in the recording.</p>
           </div>
           <div data-reveal="2">
             <h3>Stop when you’re done.</h3>
-            <p>Press <span data-for="mac">Control-Option-A</span><span data-for="windows">Ctrl+Shift+F8</span> again. Sayzen keeps up to eight frames, with your marks in them, and what you said.</p>
+            <p>Press Control-Option-A again. Sayzen keeps up to eight frames, with your marks in them, and what you said.</p>
           </div>
           <div data-reveal="3">
             <h3>Send, copy or save.</h3>
@@ -267,7 +264,7 @@
         <div class="features">
           <div data-reveal>
             <h3>Notes</h3>
-            <p>Write in Markdown, or say “take a note” and Sayzen writes it. Notes stay encrypted on your <span data-for="mac">Mac</span><span data-for="windows">PC</span> unless you share one.</p>
+            <p>Write in Markdown, or say “take a note” and Sayzen writes it. Notes stay encrypted on your Mac unless you share one.</p>
           </div>
           <div data-reveal="2">
             <h3>Ask about a note</h3>
@@ -275,7 +272,7 @@
           </div>
           <div data-reveal="3">
             <h3>Meetings</h3>
-            <p>When a call starts, Sayzen asks before it records. Both sides are transcribed on your <span data-for="mac">Mac</span><span data-for="windows">PC</span>, and the notes come back with a summary, decisions and action items.</p>
+            <p>When a call starts, Sayzen asks before it records. Both sides are transcribed on your Mac, and the notes come back with a summary, decisions and action items.</p>
           </div>
           <div data-reveal="4">
             <h3>Write together</h3>
@@ -290,13 +287,12 @@
       <div class="wrap">
         <div class="section-head" data-reveal>
           <h2 id="models-title" class="display">Free app. Your own keys.</h2>
-          <p class="lede" data-for="mac">No subscription, no analytics. Dictation needs no key, and on a Mac with Apple Intelligence it’s cleaned up on the Mac too. Commands and the Assistant call your provider straight from your Mac.</p>
-          <p class="lede" data-for="windows">No subscription, no analytics. Dictation needs no key. Cleanup, Commands and the Assistant call your provider straight from your PC.</p>
+          <p class="lede">No subscription, no analytics. Dictation needs no key, and on a Mac with Apple Intelligence it’s cleaned up on the Mac too. Commands and the Assistant call your provider straight from your Mac.</p>
         </div>
         <div class="spec" data-reveal>
           <div><h3>Parakeet or Whisper</h3><p>Speech recognition on your computer. Parakeet for English, a Multilingual Whisper model for other languages. Downloaded once, in the app.</p></div>
-          <div data-for="mac"><h3>Apple Intelligence</h3><p>Cleans up dictation on your Mac, free. Needs macOS 26 on a Mac that supports it.</p></div>
-          <div><h3>Anthropic, OpenAI or OpenRouter</h3><p>Your own key, for Commands, the Assistant<span data-for="windows">, cleanup</span> and meeting notes. <span data-for="mac">Locked in the Keychain.</span><span data-for="windows">Sealed on this PC.</span></p></div>
+          <div><h3>Apple Intelligence</h3><p>Cleans up dictation on your Mac, free. Needs macOS 26 on a Mac that supports it.</p></div>
+          <div><h3>Anthropic, OpenAI or OpenRouter</h3><p>Your own key, for Commands, the Assistant and meeting notes. Locked in the Keychain.</p></div>
           <div><h3>Claude Code, Codex and T3 Code</h3><p>They use the sign-in they already have. No extra account.</p></div>
           <div><h3>Connections and MCP</h3><p>Your own services, signed in from your browser, and any MCP server you add.</p></div>
         </div>
@@ -328,12 +324,10 @@
         <div class="get-home" data-reveal>
           <img class="icon" src="/icon-384.webp" width="72" height="72" alt="">
           <div>
-            <h2 id="download-title" class="display">Free, for your <span data-for="mac">Mac</span><span data-for="windows">PC</span>.</h2>
-            <p data-for="mac">For Apple silicon Macs on macOS 14 or later. No account needed.</p>
-            <p data-for="windows">For 64-bit Windows 10 and 11. No account needed.</p>
+            <h2 id="download-title" class="display">Free, for your Mac.</h2>
+            <p>For Apple silicon Macs on macOS 14 or later. No account needed.</p>
             <div class="row">
-              <a class="button" href="https://github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen.dmg" data-download="mac" data-for="mac"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Mac</a>
-              <a class="button" href="https://github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen-Setup.exe" data-download="windows" data-for="windows"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Windows</a>
+              <a class="button" href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg" data-download="mac"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Mac</a>
               <a href="/download">Opening it the first time</a>
             </div>
             <span class="version" data-version></span>
@@ -347,15 +341,15 @@
           <div class="faq-list" data-reveal="2">
             <details>
               <summary>Is Sayzen free?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
-              <div class="faq-panel"><div class="faq-panel-in"><p>Yes, with no subscription. Dictation needs no account and no key<span data-for="mac">, and on a Mac with Apple Intelligence it’s cleaned up on the Mac for free</span>. <span data-for="mac">Commands and the Assistant use</span><span data-for="windows">Cleanup, Commands and the Assistant use</span> your own API key, and coding agents their own sign-in. You pay that provider only for what you use.</p></div></div>
+              <div class="faq-panel"><div class="faq-panel-in"><p>Yes, with no subscription. Dictation needs no account and no key, and on a Mac with Apple Intelligence it’s cleaned up on the Mac for free. Commands and the Assistant use your own API key, and coding agents their own sign-in. You pay that provider only for what you use.</p></div></div>
             </details>
             <details>
-              <summary>Why does macOS or Windows warn me the first time?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
-              <div class="faq-panel"><div class="faq-panel-in"><p>Sayzen isn’t notarized by Apple or signed with a paid Microsoft certificate yet. On macOS 14, right-click Sayzen in Applications and choose Open. On macOS 15 and later, open it once, choose Done, then go to System Settings › Privacy &amp; Security and choose Open Anyway. On Windows, choose More info, then Run anyway. You only do this once. <a href="/download">See the steps</a>.</p></div></div>
+              <summary>Why does macOS warn me the first time?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
+              <div class="faq-panel"><div class="faq-panel-in"><p>Sayzen isn’t notarized by Apple yet. On macOS 14, right-click Sayzen in Applications and choose Open. On macOS 15 and later, open it once, choose Done, then go to System Settings › Privacy &amp; Security and choose Open Anyway. You only do this once. <a href="/download">See the steps</a>.</p></div></div>
             </details>
             <details>
               <summary>Does my voice leave my computer?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
-              <div class="faq-panel"><div class="faq-panel-in"><p>No. Parakeet or Whisper turns speech into text on this <span data-for="mac">Mac</span><span data-for="windows">PC</span>, meetings and “Hey Sayzen” included. Text goes to the provider you set up only for Commands, the Assistant, and cleanup or meeting notes when they use it. Sayzen has no analytics.</p></div></div>
+              <div class="faq-panel"><div class="faq-panel-in"><p>No. Parakeet or Whisper turns speech into text on this Mac, meetings and “Hey Sayzen” included. Text goes to the provider you set up only for Commands, the Assistant, and cleanup or meeting notes when they use it. Sayzen has no analytics.</p></div></div>
             </details>
             <details>
               <summary>Which languages does it understand?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
@@ -387,7 +381,7 @@
     <div class="foot-grid">
       <div class="foot-brand">
         <a class="brand" href="/"><span>Sayzen</span></a>
-        <p>A free voice layer for your Mac or PC. Made by Edgetr.</p>
+        <p>A free voice layer for your Mac. Made by Edgetr.</p>
       </div>
       <div>
         <h4>Sayzen</h4>

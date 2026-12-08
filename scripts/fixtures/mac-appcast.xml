@@ -2,7 +2,7 @@
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
     <title>Sayzen</title>
-    <link>https://github.com/edgetr/sayzen-releases</link>
+    <link>https://github.com/edgetr/Sayzen</link>
     <item>
       <title>Sayzen 9.8.7</title>
       <pubDate>Sat, 31 Oct 2026 00:00:00 GMT</pubDate>
@@ -11,7 +11,7 @@
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <description><![CDATA[<h2>Sayzen 9.8.7</h2>
 <p>Test release</p>]]></description>
-      <enclosure url="https://github.com/edgetr/sayzen-releases/releases/download/v9.8.7/Sayzen-9.8.7.zip" length="12" type="application/octet-stream" sparkle:edSignature="TEST_SIGNATURE"/>
+      <enclosure url="https://github.com/edgetr/Sayzen/releases/download/v9.8.7/Sayzen-9.8.7.zip" length="12" type="application/octet-stream" sparkle:edSignature="TEST_SIGNATURE"/>
     </item>
   </channel>
 </rss>

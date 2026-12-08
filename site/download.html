@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download Sayzen</title>
-  <meta name="description" content="Download Sayzen free for Apple silicon Macs on macOS 14 or later and for 64-bit Windows 10 and 11, with the steps for opening it the first time.">
+  <meta name="description" content="Download Sayzen free for Apple silicon Macs on macOS 14 or later, with the steps for opening it the first time.">
   <meta property="og:title" content="Download Sayzen">
-  <meta property="og:description" content="A free voice layer for Apple silicon Macs on macOS 14 or later and for 64-bit Windows 10 and 11.">
+  <meta property="og:description" content="A free voice layer for Apple silicon Macs on macOS 14 or later.">
   <meta property="og:url" content="https://sayzen-app.vercel.app/download">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Sayzen">
@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="/styles.css">
   <script src="/theme.js"></script>
   <script src="/site.js" defer></script>
-  <script src="/download.js"></script>
+  <script src="/download.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -55,22 +55,11 @@
     <section class="get" id="get" aria-label="Download">
       <div class="wrap">
         <div class="get-card">
-          <div data-for="mac">
+          <div>
             <h1 class="display">Sayzen for Mac</h1>
             <p class="get-lede">Free for Apple silicon Macs on macOS 14 or later. Updates install from inside the app.</p>
             <div class="row">
-              <a class="button" href="https://github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen.dmg" data-download="mac"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Mac</a>
-              <a href="https://github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen-Setup.exe" data-download="windows">Also for Windows</a>
-            </div>
-            <span class="version" data-version></span>
-            <p class="elsewhere">Sayzen runs on Macs with Apple silicon and on 64-bit Windows 10 and 11. Open this page on one of them to download it.</p>
-          </div>
-          <div data-for="windows">
-            <h1 class="display">Sayzen for Windows</h1>
-            <p class="get-lede">Free for 64-bit Windows 10 and 11. Updates install from inside the app.</p>
-            <div class="row">
-              <a class="button" href="https://github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen-Setup.exe" data-download="windows"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Windows</a>
-              <a href="https://github.com/edgetr/sayzen-releases/releases/latest/download/Sayzen.dmg" data-download="mac">Also for Mac</a>
+              <a class="button" href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg" data-download="mac"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Mac</a>
             </div>
             <span class="version" data-version></span>
           </div>
@@ -83,10 +72,9 @@
       <div class="wrap">
       <div class="section-head">
         <h2 id="install-title" class="display">Opening it the first time</h2>
-        <p class="lede" data-for="mac">macOS stops it once, because Sayzen isn’t notarized yet.</p>
-        <p class="lede" data-for="windows">Windows warns once, because Sayzen isn’t signed with a paid certificate yet.</p>
+        <p class="lede">macOS stops it once, because Sayzen isn’t notarized yet.</p>
       </div>
-      <ol class="guide" data-for="mac">
+      <ol class="guide">
         <li>
           <h3>Drag Sayzen to Applications</h3>
           <p>Open Sayzen.dmg and drag Sayzen into your Applications folder.</p>
@@ -100,20 +88,6 @@
           <p>Open System Settings › Privacy &amp; Security, scroll down and choose Open Anyway. You only do this once.</p>
         </li>
       </ol>
-      <ol class="guide" data-for="windows">
-        <li>
-          <h3>Open the installer</h3>
-          <p>Open Sayzen-Setup.exe from your Downloads folder. It installs for your account only, so it needs no administrator password.</p>
-        </li>
-        <li>
-          <h3>Choose More info, then Run anyway</h3>
-          <p>Windows shows “Windows protected your PC.” Choose More info, then Run anyway. You only do this once.</p>
-        </li>
-        <li>
-          <h3>Finish and open Sayzen</h3>
-          <p>Sayzen opens when the installer finishes. It uses Microsoft Edge WebView2, which Windows 11 includes. If your PC doesn’t have it, Sayzen links to Microsoft’s download.</p>
-        </li>
-      </ol>
       </div>
     </section>
 
@@ -122,7 +96,7 @@
       <div class="section-head">
         <h2 id="after-title" class="display">After it opens</h2>
       </div>
-      <div class="after-list" data-for="mac">
+      <div class="after-list">
         <div>
           <h3>Allow access</h3>
           <p>Microphone, so Sayzen can hear you. Accessibility and Input Monitoring, so fn works as a shortcut and text can be typed into other apps.</p>
@@ -137,19 +111,6 @@
           <p>Dictation needs none, and on a Mac with Apple Intelligence it’s cleaned up on the Mac. Commands and the Assistant use a key from Anthropic, OpenAI or OpenRouter, locked in the Keychain.</p>
         </div>
       </div>
-      <div class="after-list" data-for="windows">
-        <div>
-          <h3>Hold Right Ctrl to dictate</h3>
-          <p>Your words are typed into the app you’re in. If Windows has turned off microphone access for desktop apps, Sayzen opens that setting. Every key can be changed in Settings.</p>
-        </div>
-        <div>
-          <h3>Download a speech model</h3>
-          <p>Start with Parakeet, for English, or choose a Multilingual Whisper model for other languages; it uses the graphics card when it can. From then on, transcription runs on your PC. <a href="/docs/getting-started">Getting started</a></p>
-        </div>
-        <div>
-          <h3>Add a key, if you like</h3>
-          <p>Dictation works without one. Windows has no on-device cleanup model, so cleanup, Commands and the Assistant use a key from Anthropic, OpenAI or OpenRouter, sealed on this PC.</p>
-        </div>
       </div>
       </div>
     </section>
@@ -159,7 +120,7 @@
     <div class="foot-grid">
       <div class="foot-brand">
         <a class="brand" href="/"><span>Sayzen</span></a>
-        <p>A free voice layer for your Mac or PC. Made by Edgetr.</p>
+        <p>A free voice layer for your Mac. Made by Edgetr.</p>
       </div>
       <div>
         <h4>Sayzen</h4>

@@ -32,7 +32,7 @@ The files below are part of these rules. Before changing anything a row names, r
 
 - **Work identity:** the owner uses `g.egesuren@gmail.com` for Git authorship, registrations and contacts. Keep each contributor's own identity; never rewrite someone's authorship to the owner's.
 - **Public contact:** Sayzen is an Edgetr product. Where a public or developer contact address is asked for, use `founder@edgetr.tech` (a Cloudflare forward to `g.egesuren@gmail.com`). Forms that only take a Google account's own address (Google's consent-screen support email) get `g.egesuren@gmail.com`.
-- **GitHub:** the owner uses `edgetr` and is the only collaborator on `edgetr/Sayzen` (Mert left the project on 2026-12-08). Built apps are published to the public `edgetr/sayzen-releases`; it holds builds and the update feed only, never source.
+- **GitHub:** the owner uses `edgetr` and is the only collaborator on `edgetr/Sayzen` (Mert left the project on 2026-12-08). Built apps and the update feed are published as releases of `edgetr/Sayzen`.
 - **Services** (Google Cloud, Clerk, Convex, Vercel, no Apple Developer account): [`docs/agents/accounts.md`](docs/agents/accounts.md).
 
 ## Git, PRs and authority

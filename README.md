@@ -1,6 +1,6 @@
 # Sayzen
 
-Status: 2.4.0 (2026-12-03) is the current release. The Windows installer was last published with 2.1.0; 2.1.1, 2.1.2, 2.2.0, 2.3.0 and 2.4.0 went out for the Mac only. Release notes are in [docs/releases](docs/releases).
+Status: 1.0.0 is the current release, the first since Sayzen went open source; [releases](https://github.com/edgetr/Sayzen/releases) are published here, for the Mac only until there is a Windows build again. Release notes are in [docs/releases](docs/releases).
 
 A free, open-source voice layer for macOS: hold a key to dictate into any text field, hold another to ask a question, or tap it twice for a hands-free conversation with the Assistant. Notes holds your notes, the ones Sayzen takes and the notes of meetings it records (when you say so), and an optional account shares a note to write in together. Annotate records the screen while you draw on it and talk, for a coding agent. The engine is Swift (`Sources/Sayzen`); the interface is a set of web pages written in `web/` (Vite, React, TypeScript) that run in native WKWebViews. The Windows port is a Rust engine in `windows/` with the same pages ([docs/WINDOWS-PORT.md](docs/WINDOWS-PORT.md)).
 

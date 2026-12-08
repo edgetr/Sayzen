@@ -1,6 +1,6 @@
 [package]
 name = "sayzen"
-version = "2.4.0"
+version = "1.0.0"
 edition = "2021"
 description = "Sayzen for Windows: the native engine behind the shared React pages in web/."
 publish = false

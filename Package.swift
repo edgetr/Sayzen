@@ -12,7 +12,7 @@ let package = Package(
         // Parakeet TDT, Sayzen's English speech model, on Core ML. Speech recognition only: no text normalization
         // engine, speech synthesis or diarization (tools 6.2 for the trait opt-out).
         .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.0", traits: []),
-        // Updates: Sparkle checks the feed in edgetr/sayzen-releases and verifies each update's EdDSA signature.
+        // Updates: Sparkle checks the feed in edgetr/Sayzen's releases and verifies each update's EdDSA signature.
         .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0")
     ],
     targets: [

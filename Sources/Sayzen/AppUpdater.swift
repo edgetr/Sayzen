@@ -3,7 +3,7 @@ import Foundation
 import Sparkle
 
 /// Sayzen's updates, through Sparkle, shown only in Sayzen's own window: Sparkle's window never opens. The feed
-/// (SUFeedURL in Info.plist) is the appcast attached to the latest release in edgetr/sayzen-releases; every update is
+/// (SUFeedURL in Info.plist) is the appcast attached to the latest release in edgetr/Sayzen; every update is
 /// verified against SUPublicEDKey and must be signed with the same certificate as the running app.
 ///
 /// Updates download quietly as soon as a check finds one, and the sidebar then offers Update (its notes on hover):
