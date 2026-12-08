@@ -47,9 +47,9 @@ The files below are part of these rules. Before changing anything a row names, r
 - **"Push to main":** when the owner says this and the commit is made as `edgetr`, commit and push straight to `main` with no PR. Commits made as Mert follow the PR and owner-merge rule above.
 - **Worktrees:** remove a worktree, and its local branch, once its branch has merged or been pushed to `main`, to save disk space.
 - **Before every commit:** check the staged files for secrets (API keys, tokens, the Sparkle private key, signing material), personal data, private captures, whitespace errors (`git diff --cached --check`) and unrelated changes. Stage files by name.
-- **Commits:** a short imperative subject; the body says why.
+- **Commits:** a short imperative subject; the body says why. Sign off with `git commit -s` (the DCO in `CONTRIBUTING.md`).
 - **History rewrites and force-pushes:** only when the owner asks. Make a backup bundle outside the repository first.
-- **Repository visibility:** never change it.
+- **Public repository:** `edgetr/Sayzen` is public under Apache-2.0 (2026-12-08), starting from one snapshot commit. The history before it is in the private `edgetr/Sayzen-archive`: never make it public, and never push its branches, commits or local checkpoint refs (`refs/t3/*`, `refs/codex/*`) to `edgetr/Sayzen`, nor run `git push --mirror`. Work from before 2026-12-08 is redone on the new `main`. Never change either repository's visibility.
 - **Releases, site deploys and builds for the owner:** publish a release only when the owner says to; builds for the owner go through the in-app updater. The rest is in [`docs/agents/releases.md`](docs/agents/releases.md).
 - **Setup tasks:** carry them through yourself and report the result. Stop only for what needs the owner: passwords or 2FA, creating accounts, payments. Then say in one line what they need to do.
 - **Spending:** none without the owner naming an amount. Anthropic API usage for testing Sayzen's AI features is authorized up to $5 per change; report what each run spent.
