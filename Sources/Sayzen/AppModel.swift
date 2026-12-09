@@ -2,12 +2,9 @@ import AppKit
 import AVFoundation
 import Combine
 import ServiceManagement
-import SwiftUI
 
 @MainActor final class AppModel: ObservableObject {
-    @Published var route: AppRoute = .home
     @Published var showSettings = false
-    @Published var showCommandPalette = false
     @Published var settingsTab = "Dictation"
     @Published var preferences = Preferences() { didSet { ReasoningEffort.adopt(preferences) } }
     @Published var vocabulary: [VocabularyEntry] = []
@@ -237,7 +234,7 @@ import SwiftUI
             conversationAgentTask = task
             noticeContinuationCheckpoint = CommandCheckpoint(transcript: "", answer: notice["answer"] as? String ?? notice["line"] as? String ?? "",
                 target: nil, selection: "", image: CommandImageSession().checkpoint(), web: CommandWebContext(), tools: [],
-                status: providerStatus, handoff: nil, answerRawContent: nil, agentImage: nil, conversationTask: task, continuation: continuingAgentTask)
+                handoff: nil, answerRawContent: nil, agentImage: nil, conversationTask: task, continuation: continuingAgentTask)
         }
     }
 
@@ -272,30 +269,19 @@ import SwiftUI
             op: "reply", refused: handoff["refused"] as? String)
         history.insert(item, at: 0); persistHistory()
     }
-    @Published var providerStatus = "Prepare local Whisper in Settings to get started."
     @Published private(set) var whisperSetupStatus = "Local Whisper is not loaded"
     @Published var modelReady = false
     @Published private(set) var whisperStage = WhisperStage.idle
     @Published private(set) var whisperDownloadProgress: Double?
     @Published var availableModels: [String] = []
-    @Published var apiKeyDraft = ""
     @Published var hasAPIKey = false
     @Published var keyStatus = ""
     @Published var commandInput = ""
     @Published var selectedCommandID: UUID?
-    @Published var micPermissionStatus = "Not requested"
-    @Published var accessibilityGranted = false
     let storageDirectory: URL
     var totalWords: Int { history.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count } }
-    var totalDuration: Double { history.reduce(0) { $0 + $1.duration } }
     /// Home's figures (UsageStatistics says what counts).
     var usage: UsageStatistics { UsageStatistics(history: history) }
-    var timeSaved: String { "\(Int(usage.timeSavedSeconds / 60)) min" }
-    var dictationSpeed: String { usage.speakingSeconds > 0 ? "\(Int(usage.wordsPerMinute.rounded())) wpm" : "— wpm" }
-    var dayStreak: String {
-        let count = UsageStatistics.currentStreak(history)
-        return "\(count) \(count == 1 ? "day" : "days")"
-    }
 
     private let store: LocalStore?
     /// API keys and the history key, sealed under the master key in the Keychain (Credentials.swift).
@@ -319,7 +305,6 @@ import SwiftUI
     private let capture = AudioCapture()
     private var subscriptions = Set<AnyCancellable>()
     private var work: Task<Void, Never>?
-    private var refreshTask: Task<Void, Never>?
     private var pasteTask: Task<Void, Never>?
     private var retryWork: Task<Void, Error>?
     @Published var retryingHistoryID: UUID?
@@ -388,7 +373,6 @@ import SwiftUI
         let image: CommandImageSession.Checkpoint
         let web: CommandWebContext
         let tools: [StoredToolEntry]
-        let status: String
         let handoff: [String: Any]?
         let answerRawContent: String?
         let agentImage: CommandImageContext?
@@ -447,7 +431,7 @@ import SwiftUI
         savedLogin = preferences.launchAtLogin
         speech.follow(preferences.whisperModel)
         speech.$status.sink { [weak self] status in
-            self?.whisperSetupStatus = status; self?.providerStatus = status
+            self?.whisperSetupStatus = status
         }.store(in: &subscriptions)
         speech.$isReady.sink { [weak self] in self?.modelReady = $0 }.store(in: &subscriptions)
         speech.$stage.sink { [weak self] in self?.whisperStage = $0 }.store(in: &subscriptions)
@@ -473,7 +457,7 @@ import SwiftUI
             self.recordingDurationPolicy.reachedLimit(turnID: self.operation)
         }
         capture.onFailure = { [weak self] in self?.fail(CaptureError.cannotRecord) }
-        if enableSystemIntegration { refreshPermissions(); watchMemoryPressure() }
+        if enableSystemIntegration { watchMemoryPressure() }
         if enableSystemIntegration { observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.cancelForSleepOrLock() } })
         observers.append(DistributedNotificationCenter.default().addObserver(forName: NSNotification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.cancelForSleepOrLock() } }) }
     }
@@ -561,7 +545,6 @@ import SwiftUI
     var whisperModelsDirectory: URL { speech.directory }
     /// Whether a local Whisper model is being downloaded or loaded right now.
     var isPreparingWhisper: Bool { preparingModel != nil }
-    func whisperModelDownloaded(_ name: String) -> Bool { speech.hasCachedModel(name) }
     /// The one place that says which Whisper model is selected, which is in use and how preparation stands.
     /// A loaded model whose files are gone no longer counts as in use, so every screen reports it missing.
     var whisperSelection: WhisperModelSelection {
@@ -645,7 +628,6 @@ import SwiftUI
                 self.loadedModel = selected
                 if self.voicePipeline != nil { self.modelReady = true }
                 self.whisperSetupStatus = "\(SpeechModelCatalog.label(selected)) · runs locally"
-                if !self.phase.isBusy { self.providerStatus = "\(SpeechModelCatalog.engineName(selected)) is ready. Use your shortcut or the Dictate button." }
             } catch {
                 guard self.whisperLoadGeneration == generation else { return }
                 self.whisperLoad = nil; self.preparingModel = nil
@@ -674,7 +656,6 @@ import SwiftUI
                 self.loadedModel = selected; self.preparingModel = nil; self.phase = .idle
                 if self.voicePipeline != nil { self.modelReady = true }
                 self.whisperSetupStatus = "\(SpeechModelCatalog.label(selected)) · runs locally"
-                self.providerStatus = "\(SpeechModelCatalog.engineName(selected)) is ready. Use your shortcut or the Dictate button."
             } catch {
                 guard self.operation == current else { return }
                 self.whisperSetupStatus = error is CancellationError ? "\(SpeechModelCatalog.engineName(selected)) preparation cancelled" : "\(SpeechModelCatalog.engineName(selected)) could not load. Try preparing the model again."
@@ -695,7 +676,7 @@ import SwiftUI
         let previousWebContext = commandWebContext
         let agentContinuation = mode == .assistant && followUp ? continuingAgentTask : nil
         let previousAgentTask = mode == .assistant && followUp ? conversationAgentTask : nil
-        let checkpoint: CommandCheckpoint? = mode == .assistant && followUp && self.mode == .assistant && phase == .answer ? CommandCheckpoint(transcript: transcript, answer: answer, target: target, selection: sessionSelection, image: commandImages.checkpoint(), web: commandWebContext, tools: turnTools, status: providerStatus, handoff: agentHandoff, answerRawContent: agentAnswerRawContent, agentImage: agentAcceptedImage, conversationTask: conversationAgentTask, continuation: continuingAgentTask) : agentContinuation == nil ? nil : noticeContinuationCheckpoint
+        let checkpoint: CommandCheckpoint? = mode == .assistant && followUp && self.mode == .assistant && phase == .answer ? CommandCheckpoint(transcript: transcript, answer: answer, target: target, selection: sessionSelection, image: commandImages.checkpoint(), web: commandWebContext, tools: turnTools, handoff: agentHandoff, answerRawContent: agentAnswerRawContent, agentImage: agentAcceptedImage, conversationTask: conversationAgentTask, continuation: continuingAgentTask) : agentContinuation == nil ? nil : noticeContinuationCheckpoint
         beginOperation(); self.mode = mode; phase = .preparing
         recordingUsesCommandIsland = mode == .assistant && followUp
         followUpCheckpoint = checkpoint
@@ -808,7 +789,6 @@ import SwiftUI
                 self.phase = .listening
                 // Described once the input is running and its device known, whether or not sound has come yet.
                 self.microphoneOpened(turn: current)
-                self.refreshPermissions()
             } catch { if self.operation == current, self.voiceSession.active { self.fail(error) } }
         }
     }
@@ -1029,9 +1009,10 @@ import SwiftUI
                         if let pasteTarget { pasted = await DesktopInsertion.paste(text, target: pasteTarget, retainClipboard: options.copyToClipboard || verdict == .unknown) }
                         guard self.operation == current, !Task.isCancelled else { return }
                         if pasted, let target { self.onInsertion?(text, target) }
-                        if pasted { self.providerStatus = "Inserted into \(target?.application.localizedName ?? "the active app")." }
-                        else if target == nil, options.autoPaste, !text.isEmpty, self.deliverDictationInApp?(text) == true { insertedInApp = true; self.providerStatus = "Inserted into Sayzen." }
-                        else if !text.isEmpty { self.copyInstead(text, source: "dictation", pasteFailed: pasteTarget != nil, concealed: target.map { $0.secureField || DesktopInsertion.focusIsSecure(for: $0) } ?? false) }
+                        if !pasted {
+                            if target == nil, options.autoPaste, !text.isEmpty, self.deliverDictationInApp?(text) == true { insertedInApp = true }
+                            else if !text.isEmpty { self.copyInstead(text, source: "dictation", pasteFailed: pasteTarget != nil, concealed: target.map { $0.secureField || DesktopInsertion.focusIsSecure(for: $0) } ?? false) }
+                        }
                         self.finishVoice(.completed(text), pasted: pasted || insertedInApp)
                         self.phase = .idle
                     }
@@ -1082,10 +1063,6 @@ import SwiftUI
             } catch { if self.operation == current { self.fail(error) } }
         }
     }
-    func runCommand(_ command: CommandPreset) {
-        selectedCommandID = command.id; mode = .assistant; route = .commands
-        if !commandInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { askTyped() }
-    }
     private func generate(prompt: String, system: String, key: String, model: String, provider: LLMProvider, current: UUID) async throws {
         try Task.checkCancellation()
         guard operation == current else { throw CancellationError() }
@@ -1099,7 +1076,6 @@ import SwiftUI
             phase = .answer; commandPasteSuppressed = true; followUpCheckpoint = nil
             finishVoice(.completed(answer))
             appendCompletedCommand(prompt: prompt, answer: answer)
-            providerStatus = "Sent to \(value["agent"] as? String ?? "agent")"
             return
         }
         commandImages.configureProvider(conversationID: conversationID, turnID: current, provider: provider, model: model, apiKey: key)
@@ -1179,7 +1155,6 @@ import SwiftUI
         finishVoice(.completed(result))
         appendCompletedCommand(prompt: prompt, answer: result, tools: pendingToolContext)
         pendingToolContext = CommandToolContext()
-        providerStatus = "Answer complete · \(model)"
     }
     private func appendCompletedCommand(prompt: String, answer: String, tools: CommandToolContext = .init()) {
         let refusal = agentHandoff?["refused"] as? String
@@ -1243,7 +1218,6 @@ import SwiftUI
         commandHighlightedText = ""; sessionSelection = ""
         sessionDynamicContext = .init()
         if whisperLoad == nil { preparingModel = nil }
-        providerStatus = modelReady ? "Ready · local \(SpeechModelCatalog.engineName(preferences.whisperModel))" : "Prepare local \(SpeechModelCatalog.engineName(preferences.whisperModel)) in Settings."
     }
     /// The screen locked or the Mac is going to sleep: a recording or an answer stops, but a speech model's download or
     /// load from Settings goes on (cancelling it would delete what was downloaded so far).
@@ -1412,10 +1386,9 @@ import SwiftUI
             agentHandoff = checkpoint.handoff; agentAnswerRawContent = checkpoint.answerRawContent; agentAcceptedImage = checkpoint.agentImage
             conversationAgentTask = checkpoint.conversationTask
             continuingAgentTask = checkpoint.continuation
-            commandPasteSuppressed = true; phase = .answer; providerStatus = checkpoint.status
+            commandPasteSuppressed = true; phase = .answer
         } else {
             phase = .idle; commandImages.reset()
-            providerStatus = modelReady ? "Ready · local \(SpeechModelCatalog.engineName(preferences.whisperModel))" : "Prepare local \(SpeechModelCatalog.engineName(preferences.whisperModel)) in Settings."
         }
     }
     private func fail(_ error: Error, code: String? = nil) {
@@ -1423,7 +1396,7 @@ import SwiftUI
         if error is CancellationError { finishVoice(.cancelled); cleanupVoiceCapture(); sessionKey = ""; phase = .idle; return }
         finishVoice(.error(code: code ?? (error is CaptureError || error is MicrophoneDeviceError ? "capture_start_failed" : "sayzen_error"), message: error.localizedDescription))
         cleanupVoiceCapture(); sessionKey = ""; sessionDynamicContext = .init()
-        phase = .error; errorMessage = error.localizedDescription; providerStatus = error.localizedDescription
+        phase = .error; errorMessage = error.localizedDescription
     }
     private func appendHistory(text: String, answer: String, mode: VoiceMode, duration: Double, keep: Bool, rawText: String? = nil, audioURL: URL? = nil, prepared: PreparedRecording? = nil, failure: String? = nil) {
         sessionKey = ""; sessionDynamicContext = .init()
@@ -1666,9 +1639,6 @@ import SwiftUI
     }
     var historyDeletionWriter: (([HistoryEntry]) throws -> Void)?
     var historyPersistenceWriter: (([HistoryEntry]) throws -> Void)?
-    func deleteSession(_ id: UUID) {
-        do { try deleteSessionChecked(id) } catch { errorMessage = error.localizedDescription }
-    }
     func deleteSessionChecked(_ id: UUID) throws {
         try deleteHistory(clearAll: false) { ($0.sessionID ?? $0.id) == id }
     }
@@ -1698,9 +1668,6 @@ import SwiftUI
         do { try deleteHistory(clearAll: false) { $0.id == id } }
         catch { errorMessage = error.localizedDescription }
     }
-    func clearHistory() {
-        do { try clearHistoryChecked() } catch { errorMessage = error.localizedDescription }
-    }
     func clearHistoryChecked() throws { try deleteHistory(clearAll: true) { _ in true } }
     func copyText(_ text: String, concealed: Bool = false) {
         if concealed {
@@ -1724,7 +1691,6 @@ import SwiftUI
     /// "Copied to clipboard" notification.
     private func copyInstead(_ text: String, source: String, pasteFailed: Bool, concealed: Bool = false) {
         copyText(text, concealed: concealed)
-        providerStatus = pasteFailed ? "Couldn't type it in, so it's on the clipboard." : "No text box was selected, so it's on the clipboard."
         onRecordingEvent?(.init(name: "text-copied", payload: ["source": source, "reason": pasteFailed ? "paste_failed" : "no_text_box"]))
     }
     /// The words of the last finished dictation, for "Paste last dictation". Kept in memory only, so it works with
@@ -1771,8 +1737,7 @@ import SwiftUI
     private func copyAnswerInstead(_ text: String, pasteFailed: Bool) {
         copyInstead(text, source: "assistant", pasteFailed: pasteFailed)
         guard mode == .assistant else { return }
-        let status = providerStatus
-        cancel(); providerStatus = status
+        cancel()
     }
     /// Which model cleans up dictation, as Settings › AI says.
     var cleanupEngine: CleanupEngine { CleanupEngine(saved: preferences.cleanupEngine) }
@@ -1800,7 +1765,7 @@ import SwiftUI
     }
     func providerHasKey(_ provider: LLMProvider) -> Bool { providerKeyPresence[provider.rawValue] ?? false }
     func refreshProviderSelection() {
-        refreshTask?.cancel(); modelRefreshGeneration = UUID(); availableModels = []
+        modelRefreshGeneration = UUID(); availableModels = []
         hasAPIKey = providerHasKey(selectedProvider); keyStatus = ""
     }
     func saveProviderKey(_ provider: LLMProvider, key: String) throws {
@@ -1808,10 +1773,10 @@ import SwiftUI
         guard !value.isEmpty, value.utf8.count <= 8192, !value.contains(where: \.isNewline) else { throw LocalCommandError(message: "Enter a valid API key.") }
         try credentials.write(Data(value.utf8), account: CredentialStore.apiKeyAccount(provider))
         invalidateImageConsent(provider: provider)
-        refreshTask?.cancel(); modelRefreshGeneration = UUID()
+        modelRefreshGeneration = UUID()
         if selectedProvider == provider { availableModels = [] }
         providerKeyPresence[provider.rawValue] = true; hasAPIKey = providerHasKey(selectedProvider)
-        apiKeyDraft = ""; keyStatus = "Key saved."
+        keyStatus = "Key saved."
     }
     func removeProviderKey(_ provider: LLMProvider) throws {
         if operationProvider == provider { cancel() }
@@ -1819,13 +1784,7 @@ import SwiftUI
         try credentials.remove(CredentialStore.apiKeyAccount(provider))
         invalidateImageConsent(provider: provider)
         providerKeyPresence[provider.rawValue] = false; hasAPIKey = providerHasKey(selectedProvider)
-        apiKeyDraft = ""; keyStatus = "Key removed."
-    }
-    func saveAPIKey() {
-        do { try saveProviderKey(selectedProvider, key: apiKeyDraft) } catch { apiKeyDraft = ""; keyStatus = error.localizedDescription }
-    }
-    func removeAPIKey() {
-        do { try removeProviderKey(selectedProvider) } catch { keyStatus = error.localizedDescription }
+        keyStatus = "Key removed."
     }
     @discardableResult func refreshModels(provider: LLMProvider) async throws -> [String] {
         let generation = UUID(); modelRefreshGeneration = generation
@@ -1854,36 +1813,17 @@ import SwiftUI
             }
         }
     }
-    func refreshModels() {
-        refreshTask?.cancel(); keyStatus = "Fetching available models…"
-        let provider = selectedProvider
-        refreshTask = Task { [weak self] in
-            guard let self else { return }
-            do { try await self.refreshModels(provider: provider) }
-            catch { if !Task.isCancelled, self.selectedProvider == provider { self.keyStatus = error.localizedDescription } }
-        }
-    }
-    func refreshPermissions() {
-        accessibilityGranted = AXIsProcessTrusted()
-        switch AVCaptureDevice.authorizationStatus(for: .audio) {
-        case .authorized: micPermissionStatus = "Allowed"
-        case .denied, .restricted: micPermissionStatus = "Not allowed"
-        default: micPermissionStatus = "Not requested"
-        }
-    }
     func requestMicrophone() {
         Task { @MainActor in
             if AVCaptureDevice.authorizationStatus(for: .audio) == .denied {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
             } else { _ = await AVCaptureDevice.requestAccess(for: .audio) }
-            refreshPermissions()
         }
     }
     func requestAccessibility() {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
         _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-        refreshPermissions()
     }
     /// The loaded model stays in memory for the whole session (Large v3 Turbo: about 260 MB in Sayzen on the Neural
     /// Engine, about 540 MB with its encoder on the GPU). Only critical memory pressure releases it, and only between
@@ -1898,5 +1838,5 @@ import SwiftUI
         guard modelReady, !phase.isBusy, !keepsWhisperLoaded, !isModelPreparationOperation, whisperLoad == nil else { return }
         speech.unload(); loadedModel = nil
     }
-    func shutdown() { memoryPressure?.cancel(); memoryPressure = nil; cancel(); refreshTask?.cancel(); privateClipboard?.releaseGlobally(); privateClipboard = nil }
+    func shutdown() { memoryPressure?.cancel(); memoryPressure = nil; cancel(); privateClipboard?.releaseGlobally(); privateClipboard = nil }
 }

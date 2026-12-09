@@ -376,7 +376,6 @@ enum SayzenVersion {
         case "get_installed_app_options": return await installedApps()
         case "get_microphone_list": return MicrophoneDevices.list(includeVirtual: settings["show_virtual_microphones"] as? Bool ?? false)
         case "check_permissions":
-            model.refreshPermissions()
             let microphone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized, accessibility = AXIsProcessTrusted()
             return ["microphone": microphone, "accessibility": accessibility, "microphone_granted": microphone, "accessibility_granted": accessibility,
                     "microphone_denied": [.denied, .restricted].contains(AVCaptureDevice.authorizationStatus(for: .audio)),
@@ -384,7 +383,7 @@ enum SayzenVersion {
         case "request_microphone_permission":
             if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined { _ = await AVCaptureDevice.requestAccess(for: .audio) }
             else if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized { model.requestMicrophone() }
-            model.refreshPermissions(); return AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+            return AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         case "request_accessibility_permission": model.requestAccessibility(); return AXIsProcessTrusted()
         case "request_input_monitoring_permission":
             // macOS asks only once; after that the person turns it on in System Settings.
@@ -483,7 +482,6 @@ enum SayzenVersion {
         case "sayzen_save_key":
             let provider = try requestedProvider(args), key = string("apiKey").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !key.isEmpty else { throw LocalCommandError(message: "Enter an API key first.") }
-            defer { model.apiKeyDraft = "" }
             try model.saveProviderKey(provider, key: key)
             refreshModelCatalogInBackground(provider)
             return providerSettings()

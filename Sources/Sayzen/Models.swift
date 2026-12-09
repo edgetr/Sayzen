@@ -1,20 +1,4 @@
 import Foundation
-import SwiftUI
-
-enum AppRoute: String, CaseIterable, Identifiable {
-    case home = "Home", formatting = "Formatting", dictionary = "Dictionary", snippets = "Snippets", commands = "Commands", insights = "Insights"
-    var id: String { rawValue }
-    var icon: String {
-        switch self {
-        case .home: return "house.fill"
-        case .formatting: return "rectangle.and.pencil.and.ellipsis"
-        case .dictionary: return "book"
-        case .snippets: return "text.bubble"
-        case .commands: return "at"
-        case .insights: return "chart.bar"
-        }
-    }
-}
 
 enum VoiceMode: String, Codable, CaseIterable, Identifiable {
     case dictation = "Dictation", assistant = "Command"
@@ -24,17 +8,6 @@ enum VoiceMode: String, Codable, CaseIterable, Identifiable {
 enum VoicePhase: String {
     case idle, preparing, listening, transcribing, thinking, answer, error
     var isBusy: Bool { [.preparing, .listening, .transcribing, .thinking].contains(self) }
-    var label: String {
-        switch self {
-        case .idle: return "Ready"
-        case .preparing: return "Loading local Whisper"
-        case .listening: return "Listening"
-        case .transcribing: return "Transcribing on this Mac"
-        case .thinking: return "Thinking"
-        case .answer: return "Answer"
-        case .error: return "Something needs attention"
-        }
-    }
 }
 
 struct HistoryEntry: Codable, Identifiable {

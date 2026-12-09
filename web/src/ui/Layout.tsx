@@ -20,9 +20,8 @@ export function Card({ className, children, padded = true }: { className?: strin
   return <section className={cx("rounded-[12px] border border-line bg-raised", padded && "p-5", className)}>{children}</section>;
 }
 
-/** The one larger panel a screen may lead with: raised and neutral, with a stronger edge. `art` is kept for callers;
- *  engravings are retired, so it draws nothing. */
-export function Feature({ className, children }: { className?: string; children: ReactNode; art?: boolean }) {
+/** The one larger panel a screen may lead with: raised and neutral, with a stronger edge. */
+export function Feature({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <section className={cx("relative overflow-hidden rounded-[12px] border border-line-strong bg-raised p-5 text-ink", className)}>
       <div className="relative flex h-full flex-col justify-between">{children}</div>

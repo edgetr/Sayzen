@@ -325,26 +325,4 @@ final class KeychainHelperTests: XCTestCase {
       return status_of(status);
     }
     """#
-
-    // The file-based keychain API, which test keychains need, is deprecated as a whole; calls through the
-    // protocol keep its warnings out of the build.
-    private static let keychainAPI: DeprecatedKeychainAPI.Type = Deprecated.self
-    private static func open(_ path: String) throws -> SecKeychain { try keychainAPI.open(path) }
-    private static func disallowPrompts() { keychainAPI.disallowPrompts() }
-}
-
-/// Calls the deprecated keychain API through a protocol, which keeps its deprecation warnings out of the tests.
-private protocol DeprecatedKeychainAPI {
-    static func open(_ path: String) throws -> SecKeychain
-    static func disallowPrompts()
-}
-private enum Deprecated: DeprecatedKeychainAPI {
-    @available(macOS, deprecated: 10.10)
-    static func open(_ path: String) throws -> SecKeychain {
-        var keychain: SecKeychain?
-        guard SecKeychainOpen(path, &keychain) == errSecSuccess, let keychain else { throw XCTSkip("The test keychain could not be opened.") }
-        return keychain
-    }
-    @available(macOS, deprecated: 10.10)
-    static func disallowPrompts() { SecKeychainSetUserInteractionAllowed(false) }
 }

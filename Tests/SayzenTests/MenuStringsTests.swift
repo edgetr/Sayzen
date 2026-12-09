@@ -9,19 +9,6 @@ final class MenuStringsTests: XCTestCase {
         XCTAssertEqual(MenuStrings.language(setting: nil), "en")
     }
 
-    func testTheMenuFileHasWords() throws {
-        func keys(_ language: String) throws -> Set<String> {
-            let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                .appendingPathComponent("i18n/\(language)/menu.json")
-            func flatten(_ value: Any, _ prefix: String) -> [String] {
-                guard let object = value as? [String: Any] else { return [prefix] }
-                return object.flatMap { flatten($0.value, prefix.isEmpty ? $0.key : prefix + "." + $0.key) }
-            }
-            return Set(flatten(try JSONSerialization.jsonObject(with: Data(contentsOf: url)), ""))
-        }
-        XCTAssertFalse(try keys("en").isEmpty)
-    }
-
     /// The file is walked here the way every lookup used to walk it: each key must still give the same words.
     func testEveryKeyOfTheFileGivesItsWords() throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

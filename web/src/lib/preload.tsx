@@ -27,10 +27,3 @@ export function whenIdle(work: () => void, timeout = 1500): () => void {
   const id = window.setTimeout(work, 200);
   return () => window.clearTimeout(id);
 }
-
-/** Fetches every page in the background, one after another, so later navigation never waits for code. */
-export function preloadAll(pages: Iterable<Preloadable>) {
-  return whenIdle(() => {
-    void [...pages].reduce<Promise<unknown>>((previous, page) => previous.then(() => page.preload()).catch(() => {}), Promise.resolve());
-  });
-}
