@@ -68,6 +68,10 @@ if [[ -f "$TASK_ROOT/Resources/AppIcon.icns" ]]; then
 fi
 rm -f "$APP/Contents/Resources/Assets.car"
 cp "$TASK_ROOT/Resources/asset-manifest.json" "$APP/Contents/Resources/asset-manifest.json"
+# Licence and third-party notices (Apache-2.0 §4 and dependencies' licences), read by Settings › About.
+for NOTICE_FILE in LICENSE NOTICE THIRD_PARTY_NOTICES.md; do
+    cp "$TASK_ROOT/$NOTICE_FILE" "$APP/Contents/Resources/$NOTICE_FILE"
+done
 # The pages are hashed builds of web/. --delete prunes superseded files, so the bundle holds exactly the current build.
 [[ -f "$TASK_ROOT/Resources/Web/app/index.html" ]] || { print -u2 "Resources/Web/app is missing: build web/ first (cd web && npm run build)."; exit 1; }
 mkdir -p "$APP/Contents/Resources/Web"

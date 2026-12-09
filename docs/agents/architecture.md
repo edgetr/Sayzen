@@ -25,6 +25,7 @@ React pages (web/src)  ── window.sayzen.invoke/listen (public/sayzen-bridge.
     Connections.swift, OAuth.swift, GoogleConnections.swift, WebCoordinator+Connections.swift  (Settings › Connections: catalog, browser sign-in, Google's APIs)
     Account.swift, ConvexRelay.swift, WebCoordinator+Account.swift  (the optional account: Clerk sign-in, the sealed session, the pages' WebSocket relay to Convex, shared notes' copies)
     BuiltinTools.swift, Providers.swift, ChatCompletionClient.swift, AppUpdater.swift
+    LicenceNotices.swift  (reads bundled LICENSE, NOTICE and THIRD_PARTY_NOTICES.md for `get_licence_notice`, main window only)
     Credentials.swift   (API keys and the history key, sealed under the master key from native/keychain/)
 ```
 

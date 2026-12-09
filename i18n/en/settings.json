@@ -665,7 +665,22 @@
     "onboarding_confirm_title": "Show onboarding again?",
     "onboarding_confirm_description": "Your settings stay as they are.",
     "updates": "Updates",
-    "updates_button": "Check now"
+    "updates_button": "Check now",
+    "licences": "Licences",
+    "open_source": "Open source",
+    "open_source_note": "Sayzen is open source under the Apache License 2.0.",
+    "source_button": "Source on GitHub",
+    "acknowledgements": "Acknowledgements",
+    "acknowledgements_note": "Sayzen’s licence, trademark notice and third-party licences.",
+    "acknowledgements_button": "View",
+    "documents": {
+      "label": "Licence documents",
+      "third_party": "Third-party",
+      "license": "Apache 2.0",
+      "notice": "Notice"
+    },
+    "document_load_failed": "This notice couldn’t be loaded.",
+    "close": "Close"
   },
   "fn_key": {
     "change_input_source": "macOS also uses fn to switch the input source. Set “Press 🌐 key to” to “Do Nothing” so fn only starts Sayzen.",

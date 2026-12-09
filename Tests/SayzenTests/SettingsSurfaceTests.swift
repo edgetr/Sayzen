@@ -27,7 +27,8 @@ final class SettingsSurfaceTests: XCTestCase {
                      "delete_dictionary_term", "add_snippet", "set_active_command_preset", "edit_formatting_rule", "update_agent_config",
                      "connect_agent", "install_agent", "sign_in_agent", "set_agent_task_run", "reset_onboarding", "app_restart",
                      "get_history", "get_session_detail", "search_transcripts", "get_audio_data", "get_dynamic_tag_previews",
-                     "reply_agent_task_from_history", "open_mcp_server_folder", "sayzen_ask_typed", "set_command_modal_highlighted_text"] {
+                     "reply_agent_task_from_history", "open_mcp_server_folder", "sayzen_ask_typed", "set_command_modal_highlighted_text",
+                     "get_licence_notice"] {
             XCTAssertNoThrow(try WebCoordinator.validateSettingsCommand(name, surface: main, main: main), name)
             XCTAssertThrowsError(try WebCoordinator.validateSettingsCommand(name, surface: island, main: main), name) { error in
                 XCTAssertEqual((error as? LocalCommandError)?.code, "forbidden")

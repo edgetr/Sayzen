@@ -213,6 +213,59 @@
     request_screen_recording_permission: () => grantLater("screen_recording"),
     take_open_screen: () => { const value = state.openScreen ?? null; state.openScreen = null; return value; },
     app_version: () => "0.1.0",
+    // WebCoordinator "get_licence_notice" (LicenceNotices.read): bundled LICENSE, NOTICE and THIRD_PARTY_NOTICES.md.
+    get_licence_notice: ({ document } = {}) => {
+      const files = {
+        notice: {
+          filename: "NOTICE",
+          text: [
+            "Sayzen",
+            "Copyright 2026 Gökay Ege Süren and contributors",
+            "",
+            "This product is licensed under the Apache License, Version 2.0 (see LICENSE).",
+            "It includes third-party software under their own licences; see",
+            "THIRD_PARTY_NOTICES.md.",
+            "",
+            "Trademarks",
+            "----------",
+            "\"Sayzen\" and the Sayzen icon are trademarks of Gökay Ege Süren.",
+          ].join("\n"),
+        },
+        license: {
+          filename: "LICENSE",
+          text: [
+            "                                 Apache License",
+            "                           Version 2.0, January 2004",
+            "                        http://www.apache.org/licenses/",
+            "",
+            "   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION",
+            "",
+            "   (Dev mock preview — the packaged app bundles the full LICENSE file.)",
+          ].join("\n"),
+        },
+        third_party: {
+          filename: "THIRD_PARTY_NOTICES.md",
+          text: [
+            "# Third-party notices",
+            "",
+            "Sayzen is licensed under the Apache License 2.0 (see `LICENSE`). It includes or links the third-party components below, each under its own licence.",
+            "",
+            "| Ecosystem | Component | Version | Licence |",
+            "| --- | --- | --- | --- |",
+            "| Swift (Mac app) | argmax-oss-swift | 1.1.1 | MIT |",
+            "| Swift (Mac app) | fluidaudio | 0.18.0 | Apache-2.0 |",
+            "| Swift (Mac app) | sparkle | 2.10.0 | MIT and others |",
+            "| Web (React UI) | react | 19.2.4 | MIT |",
+            "| Web (React UI) | @fontsource-variable/geist | 5.2.8 | OFL-1.1 |",
+            "",
+            "(Dev mock preview — the packaged app bundles the full THIRD_PARTY_NOTICES.md file.)",
+          ].join("\n"),
+        },
+      };
+      const entry = files[document];
+      if (!entry) throw { kind: "notices", code: "invalid_document", message: "Unknown licence document.", retryable: false };
+      return { document, ...entry };
+    },
     // WebCoordinator "get_update_status", "check_for_updates_now" and "install_update"; see ?update above.
     get_update_status: () => state.update,
     check_for_updates_now: () => {
