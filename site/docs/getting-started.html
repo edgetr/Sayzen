@@ -31,12 +31,37 @@
         <a href="/privacy">Privacy</a>
       </nav>
       <div class="appearance" role="group" aria-label="Appearance">
-        <div class="swatches">
-          <button class="swatch" type="button" data-accent="graphite" data-set-accent="graphite" aria-pressed="true" aria-label="Graphite accent" title="Graphite"></button>
-          <button class="swatch" type="button" data-accent="ultramarine" data-set-accent="ultramarine" aria-pressed="false" aria-label="Ultramarine accent" title="Ultramarine"></button>
-          <button class="swatch" type="button" data-accent="clay" data-set-accent="clay" aria-pressed="false" aria-label="Clay accent" title="Clay"></button>
-          <button class="swatch" type="button" data-accent="iris" data-set-accent="iris" aria-pressed="false" aria-label="Iris accent" title="Iris"></button>
-          <button class="swatch" type="button" data-accent="rose" data-set-accent="rose" aria-pressed="false" aria-label="Rose accent" title="Rose"></button>
+        <div class="accent-picker" data-accent-picker>
+          <button class="accent-trigger" type="button" data-accent-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Accent colour: Graphite" title="Accent colour">
+            <span class="accent-chip" aria-hidden="true"></span>
+          </button>
+          <div class="accent-menu" role="menu" aria-label="Accent colour" hidden>
+            <button class="accent-option" type="button" role="menuitemradio" data-accent="graphite" data-set-accent="graphite" aria-checked="true">
+              <span class="accent-chip" aria-hidden="true"></span>
+              <span>Graphite</span>
+              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.8"/></svg>
+            </button>
+            <button class="accent-option" type="button" role="menuitemradio" data-accent="ultramarine" data-set-accent="ultramarine" aria-checked="false">
+              <span class="accent-chip" aria-hidden="true"></span>
+              <span>Ultramarine</span>
+              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.8"/></svg>
+            </button>
+            <button class="accent-option" type="button" role="menuitemradio" data-accent="clay" data-set-accent="clay" aria-checked="false">
+              <span class="accent-chip" aria-hidden="true"></span>
+              <span>Clay</span>
+              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.8"/></svg>
+            </button>
+            <button class="accent-option" type="button" role="menuitemradio" data-accent="iris" data-set-accent="iris" aria-checked="false">
+              <span class="accent-chip" aria-hidden="true"></span>
+              <span>Iris</span>
+              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.8"/></svg>
+            </button>
+            <button class="accent-option" type="button" role="menuitemradio" data-accent="rose" data-set-accent="rose" aria-checked="false">
+              <span class="accent-chip" aria-hidden="true"></span>
+              <span>Rose</span>
+              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.8"/></svg>
+            </button>
+          </div>
         </div>
         <button class="theme-toggle" type="button" data-toggle-theme aria-pressed="false" aria-label="Switch to dark appearance"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></svg></button>
       </div>
@@ -135,19 +160,22 @@
         <a href="/docs">Docs</a>
         <a href="/privacy">Privacy policy</a>
         <a href="/docs/support">Support</a>
+        <a href="https://github.com/edgetr/Sayzen">GitHub</a>
       </div>
       <div>
         <h4>Edgetr</h4>
-        <a href="https://edgetr.tech">edgetr.tech</a>
+        <a href="https://edgetr.tech">Edgetr</a>
         <a href="https://volplane.me">Volplane</a>
         <a href="https://fitlink.page">FitLink</a>
+        <a href="https://petal.codes">Petal</a>
+        <a href="https://farside-six.vercel.app">Farside</a>
       </div>
       <div>
         <h4>Contact</h4>
         <a href="mailto:founder@edgetr.tech">founder@edgetr.tech</a>
       </div>
     </div>
-    <p class="foot-line"><span>© 2026 Edgetr</span><span class="made">Made in Istanbul</span></p>
+    <p class="foot-line"><span>© 2026 Edgetr</span><span class="made"><span>Apache-2.0</span><span>Made in Istanbul</span></span></p>
   </footer>
 </body>
 </html>
