@@ -1,5 +1,5 @@
 /* The main window's motion keyframes beyond the basic ones in index.css. Under reduced motion index.css cuts every
-   animation to 1 ms, so these jump to their end. The timings follow the approved prototypes (web/dev/motion/main). */
+   animation to 1 ms, so these jump to their end. */
 
 /* Menus and dialogs leave with their opening pop played backwards, faster and easing in. */
 @keyframes sz-pop-out { to { opacity: 0; transform: translateY(4px) scale(0.98); } }

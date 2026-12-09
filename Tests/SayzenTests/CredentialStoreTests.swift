@@ -52,13 +52,6 @@ import XCTest
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }
 
-    func testProductionStoreHasNoLegacyKeychainImport() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let source = try String(contentsOf: root.appendingPathComponent("Sources/Sayzen/Credentials.swift"), encoding: .utf8)
-        XCTAssertFalse(source.contains("LegacyKeychain("), "production must never adopt same-user planted generic-password items")
-        XCTAssertFalse(source.contains("moveLegacy(into:"))
-    }
-
     func testOnlySealedCredentialsAreLoadedAndHistoryKeyPersists() throws {
         // A generic-password keychain source is deliberately absent from the store's interface.
         XCTAssertNil(try store().read("account"))

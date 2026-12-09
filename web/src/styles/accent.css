@@ -55,6 +55,3 @@
 
 /* Increase Contrast: every glass edge becomes a visible line. */
 [data-contrast="more"], [data-contrast="more"] [data-accent] { --sz-glass-line: color-mix(in oklab, var(--sz-ink) 34%, transparent); }
-
-/* Grain is retired: surfaces are flat. The class stays harmless for anything that still names it. */
-.sz-grain { position: relative; }

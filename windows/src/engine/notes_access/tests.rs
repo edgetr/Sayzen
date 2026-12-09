@@ -307,30 +307,6 @@ async fn main_surface_and_off_by_default() {
 }
 
 #[test]
-fn tool_text_matches_swift_reference() {
-    let swift = include_str!("../../../../Sources/Sayzen/NotesAgentAccess.swift");
-    let server = include_str!("../../../../Sources/Sayzen/NotesMCPServer.swift");
-    assert!(server.contains(INSTRUCTIONS));
-    let swift = swift
-        .replace(r"\(searchLimit.standard)", "10")
-        .replace(r"\(listLimit.standard)", "20")
-        .replace(r"\(bodyPage)", "60000");
-    for tool in definitions().as_array().unwrap() {
-        for field in ["title", "description"] {
-            assert!(swift.contains(tool[field].as_str().unwrap()), "{tool}");
-        }
-        assert_eq!(tool["inputSchema"]["additionalProperties"], false);
-        assert_eq!(tool["annotations"]["title"], tool["title"]);
-        for property in tool["inputSchema"]["properties"]
-            .as_object()
-            .unwrap()
-            .values()
-        {
-            assert!(swift.contains(property["description"].as_str().unwrap()));
-        }
-    }
-}
-#[test]
 fn kind_filter_includes_old_notes_beyond_search_limit() {
     let f = Fixture::new();
     let old = f

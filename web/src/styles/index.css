@@ -49,8 +49,6 @@
   .sz-title { font: 500 13px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--color-ink-2); }
   /* A status in a word or two (Connected, Done, Failed, Paused), coloured by what it says. */
   .sz-status { font: 500 12px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; color: var(--color-muted); }
-  /* Engravings are retired. A screen that still names one draws nothing rather than a filled square. */
-  .sz-engraving { display: none; }
 }
 
 /* Panels that float over other content are fully solid under Reduce Transparency. Outside the layers, so it wins. */

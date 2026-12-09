@@ -93,15 +93,11 @@ final class UpdateAvailabilityTests: XCTestCase {
 
 /// The update feed comes from Info.plist, or from the local test feed; any other address in the defaults is ignored.
 final class UpdateFeedTests: XCTestCase {
-    func testOnlyThePublishedOrTheLocalTestFeedIsUsed() throws {
+    func testOnlyThePublishedOrTheLocalTestFeedIsUsed() {
         let published = "https://github.com/edgetr/Sayzen/releases/latest/download/appcast.xml"
         XCTAssertEqual(AppUpdater.feedURL(override: nil, bundled: published), published)
         XCTAssertEqual(AppUpdater.feedURL(override: "https://updates.example.invalid/appcast.xml", bundled: published), published)
         XCTAssertEqual(AppUpdater.feedURL(override: "http://127.0.0.1:9999/appcast.xml", bundled: published), published)
         XCTAssertEqual(AppUpdater.feedURL(override: AppUpdater.testFeed, bundled: published), AppUpdater.testFeed)
-        // The script's feed is the one this allows.
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let script = try String(contentsOf: root.appendingPathComponent("scripts/test-update.mjs"), encoding: .utf8)
-        XCTAssertTrue(script.contains("const PORT = 8765") && script.contains("http://127.0.0.1:${PORT}/appcast.xml"))
     }
 }

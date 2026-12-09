@@ -99,7 +99,7 @@ enum LaunchMode: Equatable {
         if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined { AVCaptureDevice.requestAccess(for: .audio) { _ in } }
         if !AXIsProcessTrusted() { _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) }
     }
-    func applicationDidBecomeActive(_ notification: Notification) { coordinator?.model.refreshPermissions(); coordinator?.backend.followLoginItem() }
+    func applicationDidBecomeActive(_ notification: Notification) { coordinator?.backend.followLoginItem() }
     func applicationDidHide(_ notification: Notification) { coordinator?.applicationHidden() }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { coordinator?.showMain(); return true }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

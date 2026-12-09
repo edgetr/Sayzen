@@ -57,10 +57,6 @@ struct RecordingSessionLifecycle {
     private(set) var firstPCM = false
     private(set) var terminal: [String: Any]?
 
-    static func processingBlockedEvent() -> RecordingSessionEvent {
-        .init(name: "recording-start-blocked", payload: ["reason": "processing_in_progress", "remaining_ms": 0], blockedStartSoundEligible: true)
-    }
-
     mutating func begin(turnID: UUID, mode: VoiceMode) -> [RecordingSessionEvent] {
         guard self.turnID != turnID else { return [] }
         self.turnID = turnID; self.mode = mode; active = true; capturing = true; firstPCM = false; terminal = nil

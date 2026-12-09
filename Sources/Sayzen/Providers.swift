@@ -297,11 +297,6 @@ final class WhisperService: ObservableObject {
         return options
     }
 
-    /// Uses a model that is already loaded, for tests that must not download anything.
-    func useLoaded(_ loaded: WhisperKit, name: String) {
-        generation = UUID(); promptCache = nil; pipeline = loaded; loadedModel = name; isReady = true; status = "Local Whisper is ready"
-    }
-
     /// A quick transcript of in-memory audio while the person is still speaking, each word with when it was said
     /// in seconds from the first sample, so the live words can be lined up by time (`LiveWords`). It stops decoding
     /// as soon as its task is cancelled. `language` is the one to hear in, or nil to let Whisper detect it.
