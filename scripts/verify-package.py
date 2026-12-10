@@ -63,12 +63,9 @@ for path in [app / "Contents/MacOS/Sayzen", *(resources / "Web").rglob("*")]:
             if needle in data:
                 problems.append(f"{path.relative_to(app)} mentions {needle.decode()}")
 
-# The keychain helper: the committed, signed binary, unchanged (native/keychain/build.sh).
-helper, committed = app / "Contents/MacOS/sayzen-keychain", root / "build/keychain/sayzen-keychain"
-if not helper.is_file():
-    problems.append("Missing Contents/MacOS/sayzen-keychain")
-elif digest(helper) != digest(committed):
-    problems.append("Contents/MacOS/sayzen-keychain differs from build/keychain/sayzen-keychain")
+# The old self-signed keychain helper is retired; a leftover binary in dist/ would fail Apple notarization.
+if (app / "Contents/MacOS/sayzen-keychain").exists():
+    problems.append("Leftover file: Contents/MacOS/sayzen-keychain")
 
 # The native menus' words, as written in i18n/<language>/menu.json.
 for language in ("en",):
@@ -89,4 +86,4 @@ if problems:
     print("\n".join(problems), file=sys.stderr)
     sys.exit(1)
 print(f"Sayzen {version}: {len(packaged)} web files, {len(manifest['native_assets'])} native assets, "
-      f"{len(manifest['audio_assets'])} sounds, notices and the keychain helper verified; no leftover files.")
+      f"{len(manifest['audio_assets'])} sounds and notices verified; no leftover files.")

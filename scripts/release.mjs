@@ -1,24 +1,29 @@
 // Publishes the version in Resources/Info.plist as a Sayzen release for the in-app updater.
-//   node scripts/release.mjs [--dry-run]
+//   node scripts/release.mjs [--dry-run [--notarize]]
 //
-// Builds the app as a release build, signed with the self-signed "Sayzen" identity and the hardened runtime
-// (Sparkle installs an update only when it is signed with the same certificate as the running app, and only
-// after checking its EdDSA signature against SUPublicEDKey). Zips it for the updater, puts the same signed app
-// in Sayzen.dmg for downloads from the website, signs the zip with the Sparkle key in the login Keychain,
-// writes appcast.xml (this release and the two before it), and creates the GitHub release in edgetr/Sayzen,
-// tagged at the commit it was built from, with the notes in docs/releases/<version>.md. Every release stays.
-// --dry-run stops before publishing and leaves the files in release/; it checks neither the branch nor origin.
+// Builds the app as a release build, signed with a valid Apple "Developer ID Application" certificate, a secure
+// timestamp and the hardened runtime (full library validation enabled; Sparkle installs an update only when it
+// carries the same Apple Team ID as the running app and passes its EdDSA signature check against SUPublicEDKey).
+// Submits the app for Apple notarization, staples the ticket onto Sayzen.app, zips the stapled app for Sparkle,
+// wraps the same stapled app in a signed, notarized and stapled Sayzen.dmg for website downloads, signs the zip
+// with the Sparkle key in the login Keychain, writes appcast.xml (this release and the two before it), and creates
+// the GitHub release in edgetr/Sayzen, tagged at the commit it was built from, with the notes in
+// docs/releases/<version>.md. Every release stays.
+//
+// --dry-run stops before publishing and leaves the files in release/; it checks neither the branch nor origin, and
+// skips Apple notarization unless --notarize is also passed. Real releases always notarize and staple.
+// Override signing/notarization selection with SAYZEN_SIGN_IDENTITY, SAYZEN_TEAM_ID and SAYZEN_NOTARY_PROFILE.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const REPO = 'edgetr/Sayzen'
-// SHA-1 of the "Sayzen" certificate in the login Keychain; its root hash pins every release.
-const IDENTITY = '3A5A9AAABB4F9D1720F898D4E8805C75A7424076'
 const SPARKLE_ACCOUNT = 'sayzen'
 const SPARKLE_BIN = '.build/artifacts/sparkle/Sparkle/bin'
+const NOTARY_PROFILE = process.env.SAYZEN_NOTARY_PROFILE || 'sayzen-notary'
 const KEEP = 3
 const dry = process.argv.includes('--dry-run')
+const shouldNotarize = !dry || process.argv.includes('--notarize')
 
 const run = (command, args, options = {}) =>
   (execFileSync(command, args, { stdio: ['ignore', 'pipe', 'inherit'], ...options }) ?? '').toString().trim()
@@ -62,47 +67,97 @@ if (!dry) {
 }
 if (!existsSync(notes)) fail(`write ${notes} first.`)
 if (spawnSync('gh', ['release', 'view', tag, '--repo', REPO], { stdio: 'ignore' }).status === 0) fail(`${tag} is already released.`)
-if (!run('security', ['find-identity', '-p', 'codesigning']).includes(IDENTITY)) fail('the Sayzen signing identity is not in the Keychain.')
+const resolveDeveloperID = () => {
+  const output = run('security', ['find-identity', '-v', '-p', 'codesigning'])
+  const requested = process.env.SAYZEN_SIGN_IDENTITY?.trim()
+  const teamFilter = process.env.SAYZEN_TEAM_ID?.trim()
+  const matches = [...output.matchAll(/^\s*\d+\)\s+([0-9A-F]{40})\s+"(Developer ID Application:[^"]+)"/gm)]
+    .map((m) => ({ sha1: m[1], name: m[2], teamId: /\(([A-Z0-9]{10})\)$/.exec(m[2])?.[1] ?? null }))
+    .filter((item) => !requested || item.sha1.toLowerCase() === requested.toLowerCase() || item.name === requested)
+    .filter((item) => !teamFilter || item.teamId === teamFilter)
+  if (matches.length === 0) {
+    fail(requested
+      ? `Developer ID Application identity "${requested}" is not in the Keychain.`
+      : 'no valid "Developer ID Application" signing identity is in the Keychain.')
+  }
+  if (matches.length > 1) {
+    fail(`multiple Developer ID Application identities found (${matches.map((m) => m.name).join(', ')}); set SAYZEN_SIGN_IDENTITY or SAYZEN_TEAM_ID.`)
+  }
+  return matches[0]
+}
+const signing = resolveDeveloperID()
 const publicKey = run(join(SPARKLE_BIN, 'generate_keys'), ['--account', SPARKLE_ACCOUNT, '-p'])
 if (plistValue('Resources/Info.plist', 'SUPublicEDKey') !== publicKey) fail('SUPublicEDKey does not match the Sparkle key in the Keychain.')
+if (shouldNotarize) {
+  const notaryCheck = spawnSync('xcrun', ['notarytool', 'history', '--keychain-profile', NOTARY_PROFILE], { encoding: 'utf8' })
+  if (notaryCheck.status !== 0) {
+    fail(`notarytool profile "${NOTARY_PROFILE}" is not configured or unavailable. Run: xcrun notarytool store-credentials ${NOTARY_PROFILE} --apple-id <email> --team-id ${signing.teamId ?? '<TEAM_ID>'} --password <app-specific-password>`)
+  }
+}
 
-run('./scripts/build-app.sh', ['release'], { stdio: 'inherit' })
+run('./scripts/build-app.sh', ['release'], { stdio: 'inherit', env: { ...process.env, SAYZEN_SIGN_IDENTITY: signing.sha1 } })
 
-// The app updates only if it is the version released, points at this repository and is signed by the pinned
-// certificate with the hardened runtime and exactly the entitlements in Resources/Sayzen.entitlements.
+// The app updates only if it is the version released, points at this repository and is signed by our Developer ID
+// certificate with a secure timestamp, the hardened runtime (full library validation), and exactly the entitlements
+// in Resources/Sayzen.entitlements.
 const info = join(app, 'Contents/Info.plist')
 if (plistValue(info, 'CFBundleShortVersionString') !== version) fail('the built app has another version.')
 if (!plistValue(info, 'SUFeedURL').includes(`${REPO}/releases/latest/download/appcast.xml`)) fail('SUFeedURL does not point at this repository\'s releases.')
 if (plistValue(info, 'SUPublicEDKey') !== publicKey) fail('the built app carries another update key.')
 run('codesign', ['--verify', '--deep', '--strict', app])
 const requirement = execFileSync('codesign', ['-d', '-r-', app]).toString()
-if (!requirement.toLowerCase().includes(`certificate root = h"${IDENTITY.toLowerCase()}"`)) fail('the app is not signed by the Sayzen certificate.')
+if (!requirement.includes('identifier "com.sayzen.mac"') || !requirement.includes('anchor apple generic')) {
+  fail('the app designated requirement is not an Apple-signed com.sayzen.mac identity.')
+}
+if (signing.teamId && !new RegExp(`certificate leaf\\[subject\\.OU\\] = "?${signing.teamId}"?`).test(requirement)) {
+  fail(`the app designated requirement does not pin Team ID ${signing.teamId}.`)
+}
 const signature = spawnSync('codesign', ['-d', '-vvv', '--entitlements', '-', '--xml', app], { encoding: 'utf8' })
 if (!/flags=0x10000\(runtime\)/.test(signature.stderr)) fail('the app is not signed with the hardened runtime.')
+if (!/^Authority=Developer ID Application:/m.test(signature.stderr)) fail('the app is not signed with a Developer ID Application certificate.')
+const signedTeam = signature.stderr.match(/^TeamIdentifier=([A-Z0-9]{10})$/m)?.[1]
+if (!signedTeam || (signing.teamId && signedTeam !== signing.teamId)) fail('the app signature does not carry the expected Team ID.')
+if (!/^Timestamp=/m.test(signature.stderr)) fail('the app signature has no secure timestamp.')
 const entitlements = (text) => [...text.matchAll(/<key>([^<]+)<\/key>\s*<([a-z]+)/g)].map((m) => `${m[1]}=${m[2]}`).sort().join()
+if (signature.stdout.includes('com.apple.security.cs.disable-library-validation')) {
+  fail('the app must not carry disable-library-validation.')
+}
 if (entitlements(signature.stdout) !== entitlements(readFileSync('Resources/Sayzen.entitlements', 'utf8')))
   fail('the app is signed with other entitlements than Resources/Sayzen.entitlements.')
 run('python3', ['scripts/verify-package.py'], { stdio: 'inherit' })
 // codesign -d writes what it finds to stderr; the CDHash line needs -vvv.
 const cdhash = (path) => spawnSync('codesign', ['-d', '-vvv', path], { encoding: 'utf8' }).stderr.match(/^CDHash=([0-9a-f]+)$/m)?.[1]
-// macOS remembers keychain access by the keychain helper's code hash (native/keychain/main.swift), so it must be
-// the helper every earlier release shipped. It runs, and answers no one but Sayzen: this script is not Sayzen,
-// and the shipped helper takes no options.
-const helper = join(app, 'Contents/MacOS/sayzen-keychain')
-if (!existsSync(helper) || cdhash(helper) !== readFileSync('build/keychain/cdhash', 'utf8').trim())
-  fail('the keychain helper changed; every Mac would ask for keychain access again.')
-if (spawnSync(helper, ['read']).status !== 3 || spawnSync(helper, ['read', '--no-ui']).status !== 64)
-  fail('the keychain helper does not refuse other callers.')
-// And it answers a hardened Sayzen: the same caller checks against parents signed with the Sayzen certificate,
-// one as a release is and others not (Tests/SayzenTests/KeychainHelperTests.swift).
-run('swift', ['test', '--filter', 'KeychainHelperTests'], { stdio: 'inherit', env: { ...process.env, SAYZEN_SIGNING_TESTS: '1' } })
+
+const notarize = (target) => {
+  console.log(`release: submitting ${target} to Apple notarization…`)
+  const res = spawnSync('xcrun', ['notarytool', 'submit', target, '--keychain-profile', NOTARY_PROFILE, '--wait', '--output-format', 'json'], { encoding: 'utf8' })
+  let parsed = null
+  try { parsed = JSON.parse(res.stdout || '{}') } catch {}
+  if (res.status !== 0 || parsed?.status !== 'Accepted') {
+    if (parsed?.id) {
+      spawnSync('xcrun', ['notarytool', 'log', parsed.id, '--keychain-profile', NOTARY_PROFILE], { stdio: 'inherit' })
+    }
+    fail(`notarization failed for ${target} (${parsed?.status || `exit ${res.status}`}).`)
+  }
+  console.log(`release: notarized ${target} (${parsed.id}).`)
+}
 
 mkdirSync('release', { recursive: true })
 // The Windows installer's copy goes too: one left by an earlier release must not sit beside this release's files.
 for (const file of [zip, dmg, feed, windowsDownload]) rmSync(file, { force: true })
 run('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, zip])
+if (shouldNotarize) {
+  // Notarize Sayzen.app, staple the ticket onto the bundle, verify Gatekeeper acceptance, and re-zip the stapled
+  // bundle so Sparkle updates deliver an app that carries its notarization ticket offline as well.
+  notarize(zip)
+  run('xcrun', ['stapler', 'staple', app], { stdio: 'inherit' })
+  run('xcrun', ['stapler', 'validate', app], { stdio: 'inherit' })
+  run('spctl', ['--assess', '--type', 'execute', '--verbose=4', app], { stdio: 'inherit' })
+  rmSync(zip, { force: true })
+  run('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, zip])
+}
 
-// The disk image holds the app signed above, untouched, next to a link to /Applications.
+// The disk image holds the signed (and stapled) app above, untouched, next to a link to /Applications.
 const staging = run('mktemp', ['-d', '/tmp/sayzen-dmg-XXXXXX'])
 try {
   run('ditto', [app, join(staging, 'Sayzen.app')])
@@ -111,6 +166,14 @@ try {
 } finally {
   rmSync(staging, { recursive: true, force: true })
 }
+run('codesign', ['--force', '--sign', signing.sha1, '--timestamp', dmg])
+run('codesign', ['--verify', '--verbose=2', dmg])
+if (shouldNotarize) {
+  notarize(dmg)
+  run('xcrun', ['stapler', 'staple', dmg], { stdio: 'inherit' })
+  run('xcrun', ['stapler', 'validate', dmg], { stdio: 'inherit' })
+  run('spctl', ['--assess', '--type', 'open', '--context', 'context:primary-signature', '--verbose=4', dmg], { stdio: 'inherit' })
+}
 const mount = run('mktemp', ['-d', '/tmp/sayzen-mount-XXXXXX'])
 let same = false
 try {
@@ -118,6 +181,10 @@ try {
   try {
     const inside = join(mount, 'Sayzen.app')
     run('codesign', ['--verify', '--deep', '--strict', inside])
+    if (shouldNotarize) {
+      run('xcrun', ['stapler', 'validate', inside], { stdio: 'inherit' })
+      run('spctl', ['--assess', '--type', 'execute', '--verbose=4', inside], { stdio: 'inherit' })
+    }
     same = !!cdhash(app) && cdhash(inside) === cdhash(app)
   } finally {
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -206,6 +273,7 @@ const appcast = [
 writeFileSync(feed, appcast)
 
 console.log(`release: ${zip} (${Math.round(statSync(zip).size / 1048576)} MB), ${dmg} and ${feed} are ready.`)
+if (dry && !shouldNotarize) console.log('release: notarization skipped in --dry-run (pass --notarize to submit to Apple).')
 if (dry) process.exit(0)
 if (readFileSync(feed, 'utf8') !== appcast) fail(`${feed} changed after it was written.`)
 // Asked again: the build above took minutes.

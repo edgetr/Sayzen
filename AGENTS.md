@@ -33,7 +33,7 @@ The files below are part of these rules. Before changing anything a row names, r
 - **Work identity:** the owner uses `g.egesuren@gmail.com` for Git authorship, registrations and contacts. Keep each contributor's own identity; never rewrite someone's authorship to the owner's.
 - **Public contact:** Sayzen is an Edgetr product. Where a public or developer contact address is asked for, use `founder@edgetr.tech` (a Cloudflare forward to `g.egesuren@gmail.com`). Forms that only take a Google account's own address (Google's consent-screen support email) get `g.egesuren@gmail.com`.
 - **GitHub:** the owner uses `edgetr` and is the only collaborator on `edgetr/Sayzen` (Mert left the project on 2026-12-08). Built apps and the update feed are published as releases of `edgetr/Sayzen`.
-- **Services** (Google Cloud, Clerk, Convex, Vercel, no Apple Developer account): [`docs/agents/accounts.md`](docs/agents/accounts.md).
+- **Services** (Google Cloud, Clerk, Convex, Vercel, Apple Developer): [`docs/agents/accounts.md`](docs/agents/accounts.md).
 
 ## Git, PRs and authority
 
@@ -63,7 +63,7 @@ Sayzen's account runs on development instances (Clerk, Convex) until the owner b
 
 The full invariants are in [`docs/agents/security.md`](docs/agents/security.md). Read all of it before changing anything security-relevant: keys or anything sealed; pages, CSP, the bridge or which surface may send a command; approvals, tool policies or anything that runs commands; coding agents, task worktrees or delivery; the microphone, screen, clipboard or Accessibility; Notes, the notes MCP server, the account or Convex; connections, OAuth or web tools; the pulse and schedules; the dev bridge; signing. In short:
 
-- Keys, the master key, connection tokens and the account session are sealed (`Credentials.swift`) and never go into pages, logs, events, URLs or child environments. Never rebuild the Keychain helper or rotate the Sparkle key casually.
+- Keys, the master key, connection tokens and the account session are sealed (`Credentials.swift`) and never go into pages, logs, events, URLs or child environments. Never rotate the Sparkle key casually.
 - Sealed stores (History, notes, assistant storage, kept audio and frames) stay sealed; a file that can't be opened is never replaced.
 - Pages have a strict CSP and load nothing remote; the bridge accepts only the main frame of `sayzen://localhost`. Settings, keys, tool configuration, Notes and the account are accepted only from `main`; approvals and agent permission answers only from the island (`command`).
 - Approvals show exactly what they allow. Commands, scripts, opaque agent tools, deletes and edits outside a task's folder or into `.git` or the agents' project settings (`.claude`, `.codex`, `.mcp.json`), writes to a shared note and schedule changes always ask, even with "Run tools without asking" or "Approve everything".

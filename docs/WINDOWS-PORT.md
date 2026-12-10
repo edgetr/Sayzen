@@ -22,7 +22,7 @@ Decided 2026-10-31. Sayzen for Windows is the whole product, not a dictation app
 | WhisperKit (CoreML) | whisper.cpp through `whisper-rs`: Vulkan on any GPU, CPU otherwise. GGML models are downloaded on first use like WhisperKit's |
 | Paste through Accessibility and ⌘V | Clipboard and `SendInput` Ctrl+V. UI Automation finds the focused field and refuses password fields (`IsPassword`) |
 | `CorrectionLearning` (AX polling) | UI Automation `ValuePattern` polling, under the same limits |
-| Keychain master key and `sayzen-keychain` helper | DPAPI (`CryptProtectData`, current user) protects the master key. AES-GCM sealing of `credentials.sealed` is unchanged |
+| Keychain master key (Team ID-bound login Keychain item) | DPAPI (`CryptProtectData`, current user) protects the master key. AES-GCM sealing of `credentials.sealed` is unchanged |
 | Process groups (`OwnedProcess`) | Job objects (kill on close): each child starts suspended, joins its job, then runs, with no console window. Batch files (`t3.cmd`, npm's shims) run through `cmd.exe` with Rust's own batch escaping |
 | Login shell PATH | The machine's, then the user's `Path` from the registry with `%VARIABLES%` expanded, then the usual install folders; programs found by `PATHEXT` |
 | Agent install and sign-in in Terminal | A PowerShell window (`irm https://claude.ai/install.ps1 \| iex`, `npm install -g @openai/codex`, `claude auth login`); T3 Code's page |
@@ -39,7 +39,7 @@ Decided 2026-10-31. Sayzen for Windows is the whole product, not a dictation app
 | `KeepAwake` (IOKit) | `SetThreadExecutionState` |
 | `URLSession` for provider calls | `reqwest` on tokio. TLS is SChannel on Windows, so the system's certificate store (a company's inspecting proxy included) applies and nothing is built from C; rustls elsewhere, where only the engine's tests run |
 | Sparkle and `InAppUserDriver` | The same appcast format and Ed25519 signatures, checked by Sayzen's own updater. The update installer replaces the app folder |
-| Self-signed "Sayzen" certificate | Unsigned for now. SmartScreen's "More info › Run anyway" on first launch |
+| Apple Developer ID Application certificate, hardened runtime, notarized and stapled | Unsigned for now. SmartScreen's "More info › Run anyway" on first launch |
 | `Sayzen mcp` and its Unix domain socket (`MCP/notes.sock`, 0700 folder, 0600 socket, `getpeereid`) | `Sayzen.exe mcp` and a named pipe `\\.\pipe\sayzen-notes-<user SID>` whose DACL grants only that SID, refusing remote clients and checking the peer's token SID (see the Notes checklist line) |
 | `%APPDATA%`-style Application Support | `%LOCALAPPDATA%\Sayzen` (the WebView2 profile lives in `WebView2\` there) |
 | Apps by bundle ID (`com.tinyspeck.slackmacgap`) | Apps by executable (`slack.exe`), found from the Start menu, Settings › Apps and Store packages. Formatting's catalog maps the Mac's apps to theirs |

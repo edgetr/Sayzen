@@ -4,18 +4,50 @@ import Security
 import XCTest
 @testable import Sayzen
 
-/// The sealed credentials file and the move from Sayzen 1.0.0's keychain items, with the master key and the
-/// old items in memory. No keychain is touched (KeychainHelperTests covers the keychain itself).
+/// The sealed credentials file and direct Keychain master-key storage. Keychain tests create an isolated
+/// temporary keychain outside the user's search list so the user's login keychain is never touched.
 @MainActor final class CredentialStoreTests: XCTestCase {
     private var directory: URL!
     private var file: URL { directory.appendingPathComponent(CredentialStore.fileName) }
     private let master = SymmetricKey(size: .bits256)
+    private var testKeychains: [String] = []
 
     override func setUp() async throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("sayzen-credentials-\(UUID())", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
-    override func tearDown() async throws { try? FileManager.default.removeItem(at: directory) }
+    override func tearDown() async throws {
+        for path in testKeychains { _ = Self.run("/usr/bin/security", ["delete-keychain", path]) }
+        testKeychains = []
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    @discardableResult
+    private static func run(_ executable: String, _ arguments: [String]) -> (status: Int32, output: Data) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        process.standardInput = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return (-1, Data()) }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return (process.terminationStatus, data)
+    }
+
+    private func freshKeychain() throws -> (path: String, ref: SecKeychain) {
+        let path = directory.appendingPathComponent("test-\(UUID()).keychain-db").path
+        XCTAssertEqual(Self.run("/usr/bin/security", ["create-keychain", "-p", "test", path]).status, 0)
+        testKeychains.append(path)
+        XCTAssertEqual(Self.run("/usr/bin/security", ["unlock-keychain", "-p", "test", path]).status, 0)
+        let searched = String(decoding: Self.run("/usr/bin/security", ["list-keychains", "-d", "user"]).output, as: UTF8.self)
+        XCTAssertFalse(searched.contains(path))
+        var keychain: SecKeychain?
+        XCTAssertEqual(SecKeychainOpen(path, &keychain), errSecSuccess)
+        return (path, try XCTUnwrap(keychain))
+    }
 
     private func store(key: SymmetricKey? = nil) -> CredentialStore {
         let key = key ?? master
@@ -63,45 +95,35 @@ import XCTest
         XCTAssertEqual(made.withUnsafeBytes { Data($0) }, again.withUnsafeBytes { Data($0) })
     }
 
-    func testTheHelperIsUsedAndADevelopmentBuildFallsBackToTheKeychain() throws {
-        let fallbackKey = SymmetricKey(size: .bits256)
-        var fallbacks = 0
-        let fallback: MasterKeySource = { fallbacks += 1; return fallbackKey }
-        func helper(_ body: String) throws -> URL {
-            let url = directory.appendingPathComponent("helper-\(UUID())")
-            try Data("#!/bin/sh\n\(body)\n".utf8).write(to: url)
-            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
-            return url
-        }
-        // A key printed on the helper's output, as the helper before the handover did, is refused and not a reason
-        // to ask the keychain directly; the handover itself is tested with signed helpers in KeychainHelperTests.
-        XCTAssertThrowsError(try MasterKey.chained(helper: helper("printf '0123456789abcdef0123456789abcdef'"), fallback: fallback)())
-        XCTAssertEqual(fallbacks, 0)
-        // Refused as a caller (3) or as unprotected (6): a development build reads the keychain itself.
-        for status in [3, 6] {
-            let key = try MasterKey.chained(helper: helper("echo 'Only Sayzen can use this helper.' >&2; exit \(status)"), fallback: fallback)()
-            XCTAssertEqual(key.withUnsafeBytes { Data($0) }, fallbackKey.withUnsafeBytes { Data($0) })
-        }
-        XCTAssertEqual(fallbacks, 2)
-        // A keychain failure, or no key, is not a reason to ask macOS a second time.
-        XCTAssertThrowsError(try MasterKey.chained(helper: helper("exit 4"), fallback: fallback)())
-        XCTAssertThrowsError(try MasterKey.chained(helper: helper("printf short"), fallback: fallback)())
-        XCTAssertEqual(fallbacks, 2)
-        _ = try MasterKey.chained(helper: nil, fallback: fallback)()
-        XCTAssertEqual(fallbacks, 3)
+    func testFromKeychainCreatesOneKeyAndReadsItBack() throws {
+        let (path, keychain) = try freshKeychain()
+        let first = try MasterKey.fromKeychain(keychain)
+        let second = try MasterKey.fromKeychain(keychain)
+        let firstBytes = first.withUnsafeBytes { Data($0) }
+        XCTAssertEqual(firstBytes.count, MasterKey.length)
+        XCTAssertEqual(second.withUnsafeBytes { Data($0) }, firstBytes)
+        XCTAssertEqual(Self.run("/usr/bin/security", ["find-generic-password", "-s", MasterKey.service, "-a", MasterKey.account, path]).status, 0)
     }
 
-    func testTheHelperGetsNothingFromSayzensEnvironment() throws {
-        let url = directory.appendingPathComponent("env-helper")
-        // Fails with two of Sayzen's variables as its message, which Sayzen passes on, so the test can read them.
-        try Data("#!/bin/sh\necho \"${SAYZEN_TEST_MARKER:-none} ${HOME:-none}\" >&2\nexit 1\n".utf8).write(to: url)
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
-        setenv("SAYZEN_TEST_MARKER", "leaked", 1)
-        defer { unsetenv("SAYZEN_TEST_MARKER") }
-        XCTAssertThrowsError(try MasterKey.fromHelper(url)) { error in
-            guard case MasterKey.Failure.unavailable(let message) = error else { return XCTFail("\(error)") }
-            XCTAssertEqual(message, "none none")
-        }
+    func testFromKeychainNeverReplacesAnInvalidItem() throws {
+        let (path, keychain) = try freshKeychain()
+        var item: [CFString: Any] = [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: MasterKey.service,
+            kSecAttrAccount: MasterKey.account,
+            kSecAttrLabel: MasterKey.service,
+            kSecValueData: Data("short".utf8),
+            kSecUseKeychain: keychain,
+        ]
+        XCTAssertEqual(SecItemAdd(item as CFDictionary, nil), errSecSuccess)
+        XCTAssertThrowsError(try MasterKey.fromKeychain(keychain))
+        // The existing item stays untouched so a sealed store is never orphaned.
+        item = [kSecClass: kSecClassGenericPassword, kSecAttrService: MasterKey.service, kSecAttrAccount: MasterKey.account,
+                kSecReturnData: true, kSecMatchLimit: kSecMatchLimitOne, kSecMatchSearchList: [keychain]]
+        var result: CFTypeRef?
+        XCTAssertEqual(SecItemCopyMatching(item as CFDictionary, &result), errSecSuccess)
+        XCTAssertEqual(result as? Data, Data("short".utf8))
+        _ = path
     }
 
     func testTheAppKeepsProviderKeysInTheInjectedStore() throws {

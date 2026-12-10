@@ -4,8 +4,4 @@
     <key>com.apple.security.device.audio-input</key><true/>
     <!-- Calendar and Reminders, read through EventKit when the assistant looks at what's coming up. -->
     <key>com.apple.security.personal-information.calendars</key><true/>
-    <!-- Sayzen and its Sparkle framework carry the same self-signed certificate, which has no Team ID; library
-         validation compares Team IDs, so without this macOS refuses to load Sparkle. The rest of the hardened
-         runtime stays on: no debugger attachment and no DYLD_ variables. -->
-    <key>com.apple.security.cs.disable-library-validation</key><true/>
 </dict></plist>

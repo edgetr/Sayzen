@@ -3,6 +3,59 @@ set -euo pipefail
 TASK_ROOT="${0:A:h:h}"
 cd "$TASK_ROOT"
 CONFIGURATION="${1:-debug}"
+# Resolve a valid Apple signing identity up front (ignoring expired and untrusted certificates) so release builds
+# fail fast when no Developer ID Application certificate is installed. Releases require a valid "Developer ID
+# Application" identity (or an explicit SAYZEN_SIGN_IDENTITY); debug builds prefer "Apple Development", then
+# "Developer ID Application", falling back to ad-hoc ("-") for contributors without an Apple certificate. Optional
+# SAYZEN_TEAM_ID narrows matching when multiple identities exist.
+VALID_IDENTITIES="$(security find-identity -v -p codesigning 2>/dev/null || true)"
+pick_identity() {
+    local prefix="$1"
+    /usr/bin/python3 - "$prefix" "${SAYZEN_TEAM_ID:-}" "$VALID_IDENTITIES" <<'PY'
+import re, sys
+prefix, team_id, text = sys.argv[1], sys.argv[2], sys.argv[3]
+matches = []
+for m in re.finditer(r'^\s*\d+\)\s+([0-9A-F]{40})\s+"([^"]+)"', text, re.M):
+    sha1, name = m.group(1), m.group(2)
+    if not name.startswith(prefix):
+        continue
+    if team_id and f"({team_id})" not in name:
+        continue
+    matches.append((sha1, name))
+if len(matches) == 1:
+    print(matches[0][0])
+elif len(matches) > 1:
+    names = ", ".join(name for _, name in matches)
+    print(f"Multiple \"{prefix}\" signing identities found ({names}); set SAYZEN_SIGN_IDENTITY or SAYZEN_TEAM_ID.", file=sys.stderr)
+    sys.exit(2)
+PY
+}
+IDENTITY=""
+if [[ -n "${SAYZEN_SIGN_IDENTITY:-}" ]]; then
+    IDENTITY="$SAYZEN_SIGN_IDENTITY"
+    if [[ "$IDENTITY" == "-" ]]; then
+        if [[ "$CONFIGURATION" == "release" ]]; then print -u2 "Refusing to sign a release ad-hoc."; exit 1; fi
+    elif ! print -r -- "$VALID_IDENTITIES" | grep -Fq "$IDENTITY"; then
+        if [[ "$CONFIGURATION" == "release" ]]; then print -u2 "Valid signing identity \"$IDENTITY\" not found; refusing to sign a release ad-hoc."; exit 1; fi
+        print "Valid signing identity \"$IDENTITY\" not found; signing ad-hoc."
+        IDENTITY="-"
+    fi
+elif [[ "$CONFIGURATION" == "release" ]]; then
+    IDENTITY="$(pick_identity "Developer ID Application:")"
+    if [[ -z "$IDENTITY" ]]; then
+        print -u2 'No valid "Developer ID Application" signing identity found in the Keychain. Install a Developer ID Application certificate (or pass SAYZEN_SIGN_IDENTITY for a local test build).'
+        exit 1
+    fi
+else
+    IDENTITY="$(pick_identity "Apple Development:")"
+    if [[ -z "$IDENTITY" ]]; then
+        IDENTITY="$(pick_identity "Developer ID Application:")"
+    fi
+    if [[ -z "$IDENTITY" ]]; then
+        print "No valid Apple signing identity found; signing ad-hoc."
+        IDENTITY="-"
+    fi
+fi
 # The interface pages (web/) build into Resources/Web/app. SAYZEN_SKIP_WEB_BUILD=1 reuses the last build.
 # A release installs exactly what the lockfile names every time: a node_modules folder left by earlier work
 # can hold other versions. Other builds install only when the folder is missing.
@@ -83,29 +136,29 @@ done
 # Sparkle, the updater, ships as a framework next to the executable (the binary's rpath points here).
 rm -rf "$APP/Contents/Frameworks"; mkdir -p "$APP/Contents/Frameworks"
 ditto "$PRODUCTS/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
-# The keychain helper (native/keychain/) ships byte for byte as committed, already signed: macOS remembers
-# keychain access by its code hash, so one approval lasts across updates. The app is signed around it, never it.
-cp "$TASK_ROOT/build/keychain/sayzen-keychain" "$APP/Contents/MacOS/sayzen-keychain"
-# Sign with the stable self-signed "Sayzen" identity from the login keychain when it is present. A stable
-# identity keeps macOS permissions and future updates attached to the app across rebuilds, and is the one the
-# keychain helper answers; ad-hoc signing ("-") changes identity on every build. Override with SAYZEN_SIGN_IDENTITY.
-IDENTITY="${SAYZEN_SIGN_IDENTITY:-3A5A9AAABB4F9D1720F898D4E8805C75A7424076}"
-if [[ "$IDENTITY" != "-" ]] && ! security find-identity -p codesigning | grep -q "$IDENTITY"; then
-    # A release must carry the stable identity: an ad-hoc build would lose its permissions and Keychain access.
-    if [[ "$CONFIGURATION" == "release" ]]; then print -u2 "Signing identity $IDENTITY not found; refusing to sign a release ad-hoc."; exit 1; fi
-    print "Signing identity $IDENTITY not found; signing ad-hoc."
-    IDENTITY="-"
-fi
-# Hardened runtime: no injected libraries, no debugger attachment, no DYLD_ overrides. The microphone and
-# Calendars (EventKit) are declared in the entitlements; Sayzen uses no JIT or unsigned libraries.
+# Remove any leftover self-signed keychain helper from earlier builds; Developer ID Team IDs preserve Keychain access
+# natively across updates, and an unsigned or self-signed helper binary would fail Apple notarization.
+rm -f "$APP/Contents/MacOS/sayzen-keychain"
 # Sparkle's helpers are signed inside out, as its documentation describes, all with the same identity as the app.
+# Signed Apple builds use the hardened runtime (full library validation enabled; both Sayzen and Sparkle carry the
+# same Apple Team ID) and a secure timestamp required for notarization. Ad-hoc debug fallbacks omit the hardened
+# runtime because ad-hoc signatures carry no Team ID for library validation.
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
-codesign --force --options runtime --sign "$IDENTITY" "$SPARKLE/Versions/B/XPCServices/Installer.xpc"
-codesign --force --options runtime --sign "$IDENTITY" --preserve-metadata=entitlements "$SPARKLE/Versions/B/XPCServices/Downloader.xpc"
-codesign --force --options runtime --sign "$IDENTITY" "$SPARKLE/Versions/B/Autoupdate"
-codesign --force --options runtime --sign "$IDENTITY" "$SPARKLE/Versions/B/Updater.app"
-codesign --force --options runtime --sign "$IDENTITY" "$SPARKLE"
-codesign --force --options runtime --sign "$IDENTITY" --entitlements "$TASK_ROOT/Resources/Sayzen.entitlements" "$APP"
-SIGNATURE="$(codesign --display --verbose=2 "$APP" 2>&1)"
-[[ "$SIGNATURE" == *"(runtime)"* ]] || { print -u2 "The app was not signed with the hardened runtime."; exit 1; }
+if [[ "$IDENTITY" == "-" ]]; then
+    CODESIGN_FLAGS=(--force --timestamp=none --sign -)
+else
+    CODESIGN_FLAGS=(--force --options runtime --timestamp --sign "$IDENTITY")
+fi
+codesign "${CODESIGN_FLAGS[@]}" "$SPARKLE/Versions/B/XPCServices/Installer.xpc"
+codesign "${CODESIGN_FLAGS[@]}" --preserve-metadata=entitlements "$SPARKLE/Versions/B/XPCServices/Downloader.xpc"
+codesign "${CODESIGN_FLAGS[@]}" "$SPARKLE/Versions/B/Autoupdate"
+codesign "${CODESIGN_FLAGS[@]}" "$SPARKLE/Versions/B/Updater.app"
+codesign "${CODESIGN_FLAGS[@]}" "$SPARKLE"
+codesign "${CODESIGN_FLAGS[@]}" --entitlements "$TASK_ROOT/Resources/Sayzen.entitlements" "$APP"
+codesign --verify --deep --strict "$APP"
+if [[ "$IDENTITY" != "-" ]]; then
+    SIGNATURE="$(codesign --display --verbose=2 "$APP" 2>&1)"
+    [[ "$SIGNATURE" == *"(runtime)"* ]] || { print -u2 "The app was not signed with the hardened runtime."; exit 1; }
+    [[ "$SIGNATURE" != *"TeamIdentifier=not set"* ]] || { print -u2 "The app signature carries no Team ID."; exit 1; }
+fi
 print "Built $APP"

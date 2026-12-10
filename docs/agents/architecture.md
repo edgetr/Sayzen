@@ -26,7 +26,7 @@ React pages (web/src)  ── window.sayzen.invoke/listen (public/sayzen-bridge.
     Account.swift, ConvexRelay.swift, WebCoordinator+Account.swift  (the optional account: Clerk sign-in, the sealed session, the pages' WebSocket relay to Convex, shared notes' copies)
     BuiltinTools.swift, Providers.swift, ChatCompletionClient.swift, AppUpdater.swift
     LicenceNotices.swift  (reads bundled LICENSE, NOTICE and THIRD_PARTY_NOTICES.md for `get_licence_notice`, main window only)
-    Credentials.swift   (API keys and the history key, sealed under the master key from native/keychain/)
+    Credentials.swift   (API keys and the history key, sealed under the master key in the macOS Keychain)
 ```
 
 - **Shared notes:** the main window's `ConvexReactClient` (`web/src/lib/shared.tsx`) talks to Convex through the engine: its WebSocket is `RelaySocket` (`web/src/lib/relaySocket.ts`), whose frames the engine forwards over its own `wss://` connection, and its token is a placeholder the engine swaps for the real id_token on the way out (`docs/ACCOUNT.md`). The open shared note syncs as ProseMirror steps (`prosemirror-sync`); `SharedSync` keeps each copy on this Mac up to date through `notes_sync_shared`.

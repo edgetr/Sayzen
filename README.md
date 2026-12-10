@@ -14,7 +14,7 @@ Requires macOS 14+, Xcode, Swift and Node. The tested configuration is Apple Sil
 
 ```sh
 scripts/build-app.sh            # debug build of dist/Sayzen.app (also builds web/)
-scripts/build-app.sh release    # optimized, signed with the stable "Sayzen" identity
+scripts/build-app.sh release    # optimized, signed with Developer ID Application (or SAYZEN_SIGN_IDENTITY)
 ```
 
 ## Pages
