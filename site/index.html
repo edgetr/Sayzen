@@ -1,561 +1,116 @@
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sayzen: hold a key, say anything</title>
-  <meta name="description" content="A free voice layer for the Mac. Dictate into any app, transcribed on your computer. Ask questions from the notch, keep notes and meetings, annotate your screen, and hand coding tasks to your own agents.">
-  <meta property="og:title" content="Sayzen: hold a key, say anything">
-  <meta property="og:description" content="On-device dictation, spoken questions from the notch, a hands-free assistant, notes, meetings, Annotate and coding agents, for the Mac. Free.">
-  <meta property="og:url" content="https://sayzen-app.vercel.app">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Sayzen">
-  <link rel="canonical" href="https://sayzen-app.vercel.app">
-  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="/favicon.ico" sizes="48x48">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preload" href="/fonts/Geist-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/GeistMono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/theme.js"></script>
-  <script src="/site.js" defer></script>
-  <script src="/download.js" defer></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sayzen — Just say it.</title>
+  <meta name="description" content="Hold fn and talk into any Mac app. Private dictation, quick answers, meeting notes, and hands-off coding. Free for Apple silicon Macs.">
+  <meta property="og:title" content="Sayzen — Just say it.">
+  <meta property="og:description" content="Talk into any Mac app, ask questions, capture meetings, and hand off edits by voice. Free and open source.">
+  <meta name="theme-color" content="#fff8e9">
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="preload" href="assets/lake.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="landing.js"></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="top wrap">
-    <div class="top-in">
-      <a class="brand" href="/"><img src="/icon-384.webp" width="22" height="22" alt=""><span>Sayzen</span></a>
-      <nav aria-label="Main">
-        <a href="/docs">Docs</a>
-        <a href="/privacy">Privacy</a>
-      </nav>
-      <div class="appearance" role="group" aria-label="Appearance">
-        <div class="accent-picker" data-accent-picker>
-          <button class="accent-trigger" type="button" data-accent-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Accent colour: Graphite" title="Accent colour">
-            <span class="accent-chip" aria-hidden="true"></span>
-          </button>
-          <div class="accent-menu" role="menu" aria-label="Accent colour" hidden>
-            <button class="accent-option" type="button" role="menuitemradio" data-accent="graphite" data-set-accent="graphite" aria-checked="true">
-              <span class="accent-chip" aria-hidden="true"></span>
-              <span>Graphite</span>
-              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.8"/></svg>
-            </button>
-            <button class="accent-option" type="button" role="menuitemradio" data-accent="ultramarine" data-set-accent="ultramarine" aria-checked="false">
-              <span class="accent-chip" aria-hidden="true"></span>
-              <span>Ultramarine</span>
-              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.8"/></svg>
-            </button>
-            <button class="accent-option" type="button" role="menuitemradio" data-accent="clay" data-set-accent="clay" aria-checked="false">
-              <span class="accent-chip" aria-hidden="true"></span>
-              <span>Clay</span>
-              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.8"/></svg>
-            </button>
-            <button class="accent-option" type="button" role="menuitemradio" data-accent="iris" data-set-accent="iris" aria-checked="false">
-              <span class="accent-chip" aria-hidden="true"></span>
-              <span>Iris</span>
-              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.8"/></svg>
-            </button>
-            <button class="accent-option" type="button" role="menuitemradio" data-accent="rose" data-set-accent="rose" aria-checked="false">
-              <span class="accent-chip" aria-hidden="true"></span>
-              <span>Rose</span>
-              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.8"/></svg>
-            </button>
-          </div>
-        </div>
-        <button class="theme-toggle" type="button" data-toggle-theme aria-pressed="false" aria-label="Switch to dark appearance"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></svg></button>
-      </div>
-      <a class="button small" href="/download">Download</a>
-    </div>
-  </header>
-
-  <nav class="rail" aria-label="On this page">
-    <a href="#hero"><span>Overview</span></a>
-    <a href="#workflows"><span>Workflows</span></a>
-    <a href="#models"><span>Models</span></a>
-    <a href="#appearance"><span>Appearance</span></a>
-    <a href="#download"><span>Download</span></a>
+<body id="top">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="mark" viewBox="0 0 40 40">
+    <path fill="currentColor" stroke="none" d="M4 13Q-1 20 4 27Q9 20 4 13M12 7Q7 19 12 33Q17 19 12 7M28 7Q23 19 28 33Q33 19 28 7M36 13Q31 20 36 27Q41 20 36 13"/>
+    <path fill="var(--mark,#2248b6)" stroke="none" d="M20 1Q15 19 20 39Q25 19 20 1"/>
+  </symbol>
+  <symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .6a11.8 11.8 0 0 0-3.73 23c.59.11.8-.25.8-.56v-2.2c-3.28.72-3.98-1.39-3.98-1.39-.53-1.36-1.31-1.73-1.31-1.73-1.07-.73.08-.71.08-.71 1.19.09 1.81 1.22 1.81 1.22 1.05 1.8 2.76 1.28 3.44.98.11-.76.42-1.28.75-1.57-2.62-.3-5.38-1.32-5.38-5.84 0-1.29.46-2.34 1.22-3.16-.12-.3-.53-1.5.12-3.12 0 0 .99-.32 3.25 1.21a11.3 11.3 0 0 1 5.92 0c2.25-1.53 3.24-1.21 3.24-1.21.65 1.62.24 2.82.12 3.12a4.5 4.5 0 0 1 1.22 3.16c0 4.53-2.76 5.53-5.39 5.83.43.37.81 1.08.81 2.19v3.22c0 .31.21.68.82.56A11.8 11.8 0 0 0 12 .6Z"/></symbol>
+  <symbol id="apple" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M17.1.55c.15 1.49-.58 2.94-1.41 3.9-.92 1.08-2.26 1.82-3.68 1.71-.18-1.39.52-2.87 1.4-3.86.92-1.03 2.4-1.71 3.69-1.75ZM21.6 17c-.47 1.42-1.14 2.68-2.03 3.99-1.11 1.61-2.1 2.64-3.53 2.68-1.26.03-1.73-.82-3.78-.82-1.94 0-2.69.86-3.9.85-1.41-.01-2.42-1.09-3.59-2.8C1.2 15.69 1.23 9.57 4.86 7.32c2.98-1.86 5.32-.21 7.04-.21 1.65 0 3.19-1.35 5.52-1.04a5.47 5.47 0 0 1 3.7 2.01c-3.67 2.19-3.48 7.15.48 8.92Z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1Z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="brand" href="index.html" aria-label="Sayzen home"><svg aria-hidden="true"><use href="#mark"/></svg>Sayzen</a>
+  <nav id="menu" aria-label="Main">
+    <a href="#features">What it does</a>
+    <a href="#privacy">Privacy</a>
+    <a href="https://sayzen-app.vercel.app/docs">Docs <svg class="external" aria-hidden="true"><use href="#arrow"/></svg></a>
   </nav>
-
-  <main id="main">
-    <section class="hero wrap" id="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title" class="display hero-title">Hold a key. Say anything.</h1>
-        <p class="lede">On-device dictation, spoken answers from the notch, notes, meetings and coding agents for your Mac. Free.</p>
-        <div class="hero-cta">
-          <div class="row">
-            <a class="button" href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg" data-download="mac"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Mac</a>
-            <a class="hero-secondary" href="/download">First-launch steps</a>
-          </div>
-          <p class="fine">Free for Apple silicon Macs on macOS 14 or later. <span class="hero-version" data-version></span></p>
-        </div>
-        <div class="hero-keys" aria-label="Core keyboard shortcuts">
-          <span><kbd>fn</kbd> Dictate</span>
-          <span><kbd>Right ⌘</kbd> Ask</span>
-          <span><kbd>⌃⌥A</kbd> Annotate</span>
-        </div>
+  <a class="github" href="https://github.com/edgetr/Sayzen"><svg aria-hidden="true"><use href="#git"/></svg>GitHub</a>
+  <button id="toggle" aria-label="Menu" aria-controls="menu" aria-expanded="false"><span></span><span></span></button>
+</header>
+<main id="main">
+  <section class="hero" aria-labelledby="title">
+    <div class="landscape"></div>
+    <div class="headline">
+      <h1 id="title">Just <em>say it.</em></h1>
+      <p>Hold <kbd>fn</kbd> and talk into any Mac app. Get clean dictation,<br> quick answers, and meeting notes. Free and open source.</p>
+      <div class="actions">
+        <a class="button" href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
+        <button class="button play" id="demo"><svg aria-hidden="true"><use href="#play"/></svg><span>Play demo</span></button>
       </div>
-
-      <div class="hero-stage">
-        <div class="notch-stage" id="ask" aria-label="Live preview of Sayzen answering a spoken question from the MacBook notch">
-          <div class="notch" aria-hidden="true"></div>
-          <div class="said" id="ask-said" aria-hidden="true"></div>
-          <div class="pill" id="ask-pill" aria-hidden="true"><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-          <div class="island" id="ask-answer" aria-hidden="true"><div class="island-body"><div class="card">
-            <span class="thinking" id="ask-thinking">Thinking</span>
-            <p class="stream" id="ask-stream"></p>
-            <div class="actions unfold" id="ask-actions"><span class="ibtn primary">Paste</span><span class="ibtn">Close</span></div>
-          </div></div></div>
-          <div class="island compact" id="ask-compact" aria-hidden="true"><div class="island-body"><div class="compact-row">
-            <span class="elapsed" id="ask-elapsed">0:00</span>
-          </div></div></div>
+      <span class="install-link">Free · Apple silicon · macOS 14+</span>
+    </div>
+    <div class="sample" role="group" aria-label="Dictation examples">
+      <div class="composer">
+        <div class="toolbar">
+          <div class="app"><i class="app-icon messages"></i><span>Messages</span></div>
+          <button aria-label="Previous example" id="prev"><svg aria-hidden="true"><use href="#next"/></svg></button>
+          <button aria-label="Next example" id="forward"><svg aria-hidden="true"><use href="#next"/></svg></button>
         </div>
-
-        <div class="cleanup hero-cleanup" tabindex="0" role="button" aria-pressed="false" aria-label="Dictation cleanup sample. You said: so um could we move the design review to thursday at three uh i’d like selin to join too. Sayzen wrote: Could we move the design review to Thursday at 3? I’d like Selin to join too.">
-          <div class="cleanup-head" aria-hidden="true">
-            <span class="cleanup-meta">
-              <kbd>fn</kbd>
-              <span class="names"><span class="heard-label">You said</span><span class="wrote-label">Sayzen wrote</span></span>
-            </span>
-            <span class="cleanup-hint"><span class="pointer">Hover or click to clean up</span><span class="touch">Tap to clean up</span></span>
-          </div>
-          <p class="cleanup-text" aria-hidden="true"><span class="t" data-to="">so </span><span class="t filler" data-to="">um</span><span class="t" data-to=""> </span><span class="t" data-to="Could">could</span> we move the design review to <span class="t" data-to="Thursday">thursday</span> at <span class="t" data-to="3?">three</span> <span class="t filler" data-to="">uh</span><span class="t" data-to=""> </span><span class="t" data-to="I’d">i’d</span> like <span class="t" data-to="Selin">selin</span> to join <span class="t" data-to="too.">too</span></p>
-        </div>
+        <div class="utterance"><span id="phrase">Running five minutes late. Grab us a table outside?</span><i></i></div>
+        <div class="sr" aria-live="polite" id="announcement"></div>
       </div>
-    </section>
-
-    <section class="panel deep" id="workflows" aria-labelledby="workflows-title">
-      <div class="wrap">
-        <div class="section-head" data-reveal>
-          <h2 id="workflows-title" class="display">Five workflows. One quiet layer.</h2>
-          <p class="lede">Dictate into any box, ask from the notch, hand work to coding agents, draw on your screen, or keep notes and meetings.</p>
-        </div>
-
-        <div class="wf-shell" data-tabs data-reveal="2">
-          <div class="wf-tabs" role="tablist" aria-label="Sayzen workflows">
-            <button type="button" role="tab" id="tab-dictation" aria-selected="true" aria-controls="panel-dictation" data-tab="dictation">Dictation</button>
-            <button type="button" role="tab" id="tab-assistant" aria-selected="false" aria-controls="panel-assistant" data-tab="assistant" tabindex="-1">Ask &amp; Assistant</button>
-            <button type="button" role="tab" id="tab-agents" aria-selected="false" aria-controls="panel-agents" data-tab="agents" tabindex="-1">Coding Agents</button>
-            <button type="button" role="tab" id="tab-annotate" aria-selected="false" aria-controls="panel-annotate" data-tab="annotate" tabindex="-1">Annotate</button>
-            <button type="button" role="tab" id="tab-notes" aria-selected="false" aria-controls="panel-notes" data-tab="notes" tabindex="-1">Notes &amp; Meetings</button>
-          </div>
-
-          <div class="wf-panel" role="tabpanel" id="panel-dictation" aria-labelledby="tab-dictation" data-tab-panel="dictation">
-            <div class="wf-grid">
-              <div class="wf-specimen spec-dictation" aria-label="On-device dictation engine and personalization preview">
-                <div class="sp-bar">
-                  <span class="sp-title">On-device transcription</span>
-                  <span class="sp-tag mono">Parakeet English</span>
-                </div>
-                <div class="sp-wave" aria-hidden="true">
-                  <svg viewBox="0 0 360 44" preserveAspectRatio="none">
-                    <rect x="4" y="18" width="4" height="8" rx="2"/>
-                    <rect x="16" y="14" width="4" height="16" rx="2"/>
-                    <rect x="28" y="10" width="4" height="24" rx="2"/>
-                    <rect x="40" y="15" width="4" height="14" rx="2"/>
-                    <rect x="52" y="8" width="4" height="28" rx="2"/>
-                    <rect x="64" y="4" width="4" height="36" rx="2" class="is-accent"/>
-                    <rect x="76" y="11" width="4" height="22" rx="2" class="is-accent"/>
-                    <rect x="88" y="6" width="4" height="32" rx="2" class="is-accent"/>
-                    <rect x="100" y="14" width="4" height="16" rx="2" class="is-accent"/>
-                    <rect x="112" y="17" width="4" height="10" rx="2"/>
-                    <rect x="124" y="12" width="4" height="20" rx="2"/>
-                    <rect x="136" y="7" width="4" height="30" rx="2" class="is-accent"/>
-                    <rect x="148" y="3" width="4" height="38" rx="2" class="is-accent"/>
-                    <rect x="160" y="9" width="4" height="26" rx="2" class="is-accent"/>
-                    <rect x="172" y="13" width="4" height="18" rx="2"/>
-                    <rect x="184" y="16" width="4" height="12" rx="2"/>
-                    <rect x="196" y="11" width="4" height="22" rx="2"/>
-                    <rect x="208" y="6" width="4" height="32" rx="2" class="is-accent"/>
-                    <rect x="220" y="10" width="4" height="24" rx="2" class="is-accent"/>
-                    <rect x="232" y="5" width="4" height="34" rx="2" class="is-accent"/>
-                    <rect x="244" y="12" width="4" height="20" rx="2"/>
-                    <rect x="256" y="16" width="4" height="12" rx="2"/>
-                    <rect x="268" y="13" width="4" height="18" rx="2"/>
-                    <rect x="280" y="9" width="4" height="26" rx="2"/>
-                    <rect x="292" y="14" width="4" height="16" rx="2"/>
-                    <rect x="304" y="11" width="4" height="22" rx="2"/>
-                    <rect x="316" y="16" width="4" height="12" rx="2"/>
-                    <rect x="328" y="18" width="4" height="8" rx="2"/>
-                    <rect x="340" y="15" width="4" height="14" rx="2"/>
-                    <rect x="352" y="19" width="4" height="6" rx="2"/>
-                  </svg>
-                </div>
-                <div class="sp-rows">
-                  <div class="sp-row">
-                    <span class="sp-key">Dictionary</span>
-                    <span class="sp-val"><span class="sp-muted">selin</span> → <strong>Selin</strong></span>
-                    <span class="sp-meta">Learned</span>
-                  </div>
-                  <div class="sp-row">
-                    <span class="sp-key">Snippet</span>
-                    <span class="sp-val">“my calendar” → <span class="mono">cal.edgetr.tech/ege</span></span>
-                    <span class="sp-meta">Expanded</span>
-                  </div>
-                  <div class="sp-row">
-                    <span class="sp-key">Mail rule</span>
-                    <span class="sp-val">Clean punctuation and paragraph breaks</span>
-                    <span class="sp-meta">Apple Intelligence</span>
-                  </div>
-                </div>
-                <div class="sp-foot">
-                  <span><kbd>fn</kbd> Hold</span>
-                  <span><kbd>fn Space</kbd> Hands-free</span>
-                  <span><kbd>“Enter”</kbd> Finish</span>
-                </div>
-              </div>
-
-              <div class="wf-copy">
-                <h3>Say it. It’s written.</h3>
-                <p>Let go of fn and your words land in any focused text box, or wait on your clipboard when none is focused. Never in a password field.</p>
-                <ul class="wf-points">
-                  <li><strong>Hold or hands-free</strong> Press fn and Space to talk without holding a key. Say “Enter” to finish, or Escape to cancel.</li>
-                  <li><strong>Parakeet or Whisper</strong> English runs fast on-device with Parakeet; switch to Multilingual Whisper for other languages.</li>
-                  <li><strong>Learns how you write</strong> Keep names in your dictionary, expand spoken snippets, and set formatting rules per app.</li>
-                </ul>
-                <p class="more"><a href="/docs/personalization/dictionary">Personalization docs</a></p>
-              </div>
-            </div>
-          </div>
-
-          <div class="wf-panel" role="tabpanel" id="panel-assistant" aria-labelledby="tab-assistant" data-tab-panel="assistant" hidden>
-            <div class="wf-grid">
-              <div class="wf-specimen spec-assistant" aria-label="Notch assistant conversation with tool calls and schedules">
-                <div class="sp-island-wrap">
-                  <div class="sp-island">
-                    <div class="sp-island-head">
-                      <span>Assistant</span>
-                      <span class="sp-island-btn">End</span>
-                    </div>
-                    <p class="sp-island-heard">“Did anything move on my afternoon calendar?”</p>
-                    <div class="sp-island-tools">
-                      <span>Checked Google Calendar</span>
-                      <span>Read Mail</span>
-                    </div>
-                    <p class="sp-island-reply">Design review moved to 3:00 PM with Selin. Your 4:30 PM slot is now open.</p>
-                  </div>
-                </div>
-                <div class="sp-rows">
-                  <div class="sp-row">
-                    <span class="sp-key">Schedule</span>
-                    <span class="sp-val">Summarize important email</span>
-                    <span class="sp-meta mono">Weekdays 10:00</span>
-                  </div>
-                  <div class="sp-row">
-                    <span class="sp-key">The pulse</span>
-                    <span class="sp-val">Checks calendar, mail and tasks quietly</span>
-                    <span class="sp-meta">Hourly</span>
-                  </div>
-                </div>
-                <div class="sp-tags" aria-label="Connected services">
-                  <span>Gmail</span>
-                  <span>Calendar</span>
-                  <span>Notion</span>
-                  <span>Linear</span>
-                  <span>Apple Mail</span>
-                  <span>MCP</span>
-                </div>
-              </div>
-
-              <div class="wf-copy">
-                <h3>Ask once, or keep talking.</h3>
-                <p>Hold Right Command for a quick answer from the notch, or tap it twice — or say “Hey Sayzen” — for a hands-free conversation.</p>
-                <ul class="wf-points">
-                  <li><strong>Your services, with your say</strong> Connect Gmail, Google Calendar, Drive, Notion, Linear, Apple apps, or any MCP server. Shell commands, scripts and deletes always ask first.</li>
-                  <li><strong>Schedules</strong> Ask in plain words: “every weekday at 10, summarize my important email.” Results stay in Home.</li>
-                  <li><strong>The pulse</strong> Looks in on your calendar, reminders, mail and tasks, opening the notch only when something needs you.</li>
-                </ul>
-                <p class="more"><a href="/docs/features/built-in-commands">Built-in tools</a> and <a href="/docs/beta/tools">MCP servers</a></p>
-              </div>
-            </div>
-          </div>
-
-          <div class="wf-panel" role="tabpanel" id="panel-agents" aria-labelledby="tab-agents" data-tab-panel="agents" hidden>
-            <div class="wf-grid">
-              <div class="wf-specimen spec-agents" aria-label="Parallel coding agent tasks running in isolated git worktrees">
-                <div class="sp-bar">
-                  <span class="sp-title"><kbd>Right ⌘</kbd> “Ask Claude to fix the sidebar focus ring”</span>
-                  <span class="sp-meta">3 active</span>
-                </div>
-                <div class="sp-agent-list">
-                  <div class="sp-agent-row is-primary">
-                    <span class="sp-num mono">1</span>
-                    <div class="sp-agent-main">
-                      <strong>Claude Code</strong>
-                      <span class="mono">fix/sidebar-focus</span>
-                    </div>
-                    <span class="sp-status">Pull request ready</span>
-                    <span class="sp-time mono">01:42</span>
-                  </div>
-                  <div class="sp-agent-row">
-                    <span class="sp-num mono">2</span>
-                    <div class="sp-agent-main">
-                      <strong>Codex</strong>
-                      <span class="mono">feat/whisper-cache</span>
-                    </div>
-                    <span class="sp-status">Running tests</span>
-                    <span class="sp-time mono">00:54</span>
-                  </div>
-                  <div class="sp-agent-row">
-                    <span class="sp-num mono">3</span>
-                    <div class="sp-agent-main">
-                      <strong>T3 Code</strong>
-                      <span class="mono">chore/csp-headers</span>
-                    </div>
-                    <span class="sp-status">Reviewing diff</span>
-                    <span class="sp-time mono">00:28</span>
-                  </div>
-                </div>
-                <div class="sp-foot">
-                  <span class="mono">~/.sayzen/worktrees</span>
-                  <span>Your checkout stays untouched</span>
-                </div>
-              </div>
-
-              <div class="wf-copy">
-                <h3>Hand it off. Keep going.</h3>
-                <p>Say “Ask Claude to…”, “Ask Codex to…” or “Ask T3 Code to…”. Each task runs on its own branch away from your checkout.</p>
-                <ul class="wf-points">
-                  <li><strong>Up to three at once</strong> Check the task and project, press Enter, and let agents work in parallel while the Mac stays awake.</li>
-                  <li><strong>Follow along at the notch</strong> Elapsed time and progress sit beside the notch without pulling focus from what you’re doing.</li>
-                  <li><strong>Delivered cleanly</strong> Finished work opens as a pull request by default, and you can reply by voice inside the same task.</li>
-                </ul>
-                <p class="more"><a href="/docs/beta/tools">Coding agents setup</a></p>
-              </div>
-            </div>
-          </div>
-
-          <div class="wf-panel" role="tabpanel" id="panel-annotate" aria-labelledby="tab-annotate" data-tab-panel="annotate" hidden>
-            <div class="wf-grid">
-              <div class="wf-specimen spec-annotate" aria-label="Annotate screen drawing and narration sent to a coding agent">
-                <div class="sp-ann-notch">
-                  <span>Annotating</span>
-                  <span class="sp-ann-pen">Pen</span>
-                  <span class="mono">00:18</span>
-                  <span class="sp-island-btn">Stop</span>
-                </div>
-                <div class="sp-canvas" aria-hidden="true">
-                  <div class="sp-wire-top">
-                    <div class="sp-wire-search"></div>
-                    <div class="sp-wire-btn"></div>
-                  </div>
-                  <div class="sp-wire-filters">
-                    <span></span><span></span><span></span>
-                  </div>
-                  <div class="sp-wire-cards">
-                    <div></div>
-                    <div></div>
-                  </div>
-                  <svg class="sp-ink-layer" viewBox="0 0 420 156" preserveAspectRatio="none" fill="none">
-                    <path d="M10 61C9 47 54 44 108 45C162 46 196 51 193 62C190 73 148 77 98 76C45 75 11 72 10 61Z" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M196 56C216 48 232 39 248 29" stroke-width="2.4" stroke-linecap="round"/>
-                    <path d="M238 26L250 28L244 38" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </div>
-                <p class="sp-quote">“Move this filter bar next to the search field and tighten the card spacing.”</p>
-                <div class="sp-ann-foot">
-                  <div class="sp-frames mono">
-                    <span>Frame 1 0:04</span>
-                    <span>Frame 2 0:11</span>
-                    <span>Frame 3 0:16</span>
-                  </div>
-                  <div class="sp-ann-actions">
-                    <span class="sp-action primary">Send to Claude Code</span>
-                    <span class="sp-action">Copy</span>
-                    <span class="sp-action">Save as note</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="wf-copy">
-                <h3>Show it. Say it.</h3>
-                <p>Press Control-Option-A, then draw directly on your screen while you talk. Your coding agent gets the annotated frames and your words.</p>
-                <ul class="wf-points">
-                  <li><strong>Draw while you talk</strong> Hold fn and drag. Lines appear in your accent, fade from the screen, and stay baked into the capture.</li>
-                  <li><strong>Key frames picked automatically</strong> Sayzen selects up to eight frames where you drew or the screen changed, and transcribes your narration on-device.</li>
-                  <li><strong>Send, copy or save</strong> Hand frames and brief to Claude Code or Codex, send the words to T3 Code, copy a contact sheet, or save as a note.</li>
-                </ul>
-                <p class="more"><a href="/docs/features/annotate">Annotate in detail</a></p>
-              </div>
-            </div>
-          </div>
-
-          <div class="wf-panel" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" data-tab-panel="notes" hidden>
-            <div class="wf-grid">
-              <div class="wf-specimen spec-notes" aria-label="Meeting summary, action items, and live dual-speaker transcript">
-                <div class="sp-bar">
-                  <span class="sp-title">Design review</span>
-                  <span class="sp-meta mono">24 min</span>
-                  <span class="sp-tag">Transcribed on Mac</span>
-                </div>
-                <div class="sp-note-body">
-                  <div class="sp-note-block">
-                    <span class="sp-note-label">Summary</span>
-                    <p>Confirmed Graphite as the default preset and tightened narrow-screen gutters to 16px across every page.</p>
-                  </div>
-                  <div class="sp-note-cols">
-                    <div class="sp-note-block">
-                      <span class="sp-note-label">Decisions</span>
-                      <p>Keep the notch island OLED black in both light and dark themes.</p>
-                    </div>
-                    <div class="sp-note-block">
-                      <span class="sp-note-label">Action items</span>
-                      <p>Verify strict CSP headers and publish the signed disk image.</p>
-                    </div>
-                  </div>
-                </div>
-                <div class="sp-transcript">
-                  <div class="sp-turn">
-                    <span class="sp-time mono">04:12</span>
-                    <span class="sp-speaker">You</span>
-                    <span>Let’s keep the notch black in both light and dark mode.</span>
-                  </div>
-                  <div class="sp-turn">
-                    <span class="sp-time mono">04:29</span>
-                    <span class="sp-speaker">Them</span>
-                    <span>Agreed, it should grow straight out of the display.</span>
-                  </div>
-                </div>
-                <div class="sp-askbar">
-                  <span>Ask about this note…</span>
-                  <kbd>fn</kbd>
-                </div>
-              </div>
-
-              <div class="wf-copy">
-                <h3>Write it down. Remember calls.</h3>
-                <p>Your Markdown notes, voice notes and meeting notes in one encrypted list on your Mac, with an ask box under every note.</p>
-                <ul class="wf-points">
-                  <li><strong>Meeting notes on your terms</strong> Sayzen notices a call starting without listening and asks before recording. Both sides transcribe on your Mac.</li>
-                  <li><strong>Ask about a note</strong> Type or speak under any note to get answers, edit with Undo, or launch a coding task straight from it.</li>
-                  <li><strong>Optional live sharing</strong> Share a note and edit together in real time with an optional account — the only part of Sayzen that’s hosted.</li>
-                </ul>
-                <p class="more"><a href="/docs/features/notes">Notes</a>, <a href="/docs/features/meetings">Meetings</a> and <a href="/docs/features/shared-notes">Shared notes</a></p>
-              </div>
-            </div>
-          </div>
-        </div>
+      <button class="voice" aria-label="Play dictation example, 0:04"><svg aria-hidden="true"><use href="#mic"/></svg><span class="wave" aria-hidden="true"></span><span class="timer">0:04</span></button>
+    </div>
+  </section>
+  <section class="wrap features" id="features">
+    <h2>Press, speak, <em>done.</em></h2>
+    <p class="lede">Hold <kbd>fn</kbd> to talk. Let go and your words land right where your cursor is.</p>
+    <div class="showcase">
+      <div class="choices">
+        <button aria-expanded="true" aria-controls="specimen" data-mode="dictate"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mic"/></svg>Dictation</button>
+        <div><p>Pause, ramble, or start over. Sayzen can drop filler words and match the tone of the app you’re in. Teach it names you use often or press fn + Space to go hands-free.</p><a href="https://sayzen-app.vercel.app/docs/personalization/dictionary">Personalize how it writes <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+        <button aria-expanded="false" aria-controls="specimen" data-mode="assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-3l-5 3v-3M7 11h.1m5 0h.1m5 0h.1"/></svg>Ask &amp; Assistant</button>
+        <div><p>Hold Right ⌘ to ask a question without switching tabs. Tap twice or say “Hey Sayzen” to keep talking. Connect your calendar and mail for daily check-ins.</p><a href="https://sayzen-app.vercel.app/docs/features/built-in-commands">See what you can ask <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+        <button aria-expanded="false" aria-controls="specimen" data-mode="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5q0-2 2-2h12q2 0 2 2v10l-6 6H6q-2 0-2-2ZM14 21v-6h6M8 8h8m-8 4h5"/></svg>Notes &amp; meetings</button>
+        <div><p>Sayzen asks before recording a call and transcribes both sides on your Mac. Catch up on decisions and next steps, ask about a note later, or share one to write together.</p><a href="https://sayzen-app.vercel.app/docs/features/meetings">Explore notes &amp; meetings <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+        <button aria-expanded="false" aria-controls="specimen" data-mode="agents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Coding agents</button>
+        <div><p>Circle what looks off and talk through the change. Review the brief, then send it with pictures to Claude Code or Codex, or as words to T3 Code. Keep working while they make the edits.</p><a href="https://sayzen-app.vercel.app/docs/features/annotate">See how to mark up your screen <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
       </div>
-    </section>
-
-    <section class="panel" id="models" aria-labelledby="models-title">
-      <div class="wrap">
-        <div class="section-head" data-reveal>
-          <h2 id="models-title" class="display">Free app. Local voice. Your own keys.</h2>
-          <p class="lede">No subscription and no analytics. Speech recognition runs on your Mac; Commands and the Assistant call your provider straight from your computer.</p>
-        </div>
-        <div class="spec" data-reveal="2">
-          <div><h3>Speech recognition</h3><p>Parakeet for English or a Multilingual Whisper model for other languages. Downloaded once and run locally on your Mac.</p></div>
-          <div><h3>Dictation cleanup</h3><p>Apple Intelligence on macOS 26 cleans up dictation on-device for free, or switch to your AI provider in Settings.</p></div>
-          <div><h3>Commands &amp; Assistant</h3><p>Your own Anthropic, OpenAI or OpenRouter key, encrypted and locked in the macOS Keychain.</p></div>
-          <div><h3>Coding agents</h3><p>Claude Code, Codex and T3 Code run with the sign-in they already have. No extra account.</p></div>
-          <div><h3>Tools &amp; Connections</h3><p>Apple Calendar, Reminders and Mail, Google, Notion, Linear, web search, shell scripts (always asking first) and any MCP server.</p></div>
-        </div>
-        <p class="more" data-reveal="3"><a href="/docs/features/built-in-commands">Built-in tools</a>, <a href="/docs/beta/tools">connect an MCP server</a>, or read the <a href="/privacy">privacy policy</a>.</p>
-      </div>
-    </section>
-
-    <section class="panel deep" id="appearance" aria-labelledby="appearance-title">
-      <div class="wrap">
-        <div class="section-head" data-reveal>
-          <h2 id="appearance-title" class="display">Make it yours.</h2>
-          <p class="lede">Five accents, light or dark. Pick one here and the whole page follows.</p>
-        </div>
-        <div class="choices" role="group" aria-label="Accent">
-          <button type="button" data-accent="graphite" data-set-accent="graphite" aria-pressed="true"><i aria-hidden="true"></i>Graphite</button>
-          <button type="button" data-accent="ultramarine" data-set-accent="ultramarine" aria-pressed="false"><i aria-hidden="true"></i>Ultramarine</button>
-          <button type="button" data-accent="clay" data-set-accent="clay" aria-pressed="false"><i aria-hidden="true"></i>Clay</button>
-          <button type="button" data-accent="iris" data-set-accent="iris" aria-pressed="false"><i aria-hidden="true"></i>Iris</button>
-          <button type="button" data-accent="rose" data-set-accent="rose" aria-pressed="false"><i aria-hidden="true"></i>Rose</button>
-        </div>
-        <div class="mode-switch" role="group" aria-label="Light or dark">
-          <button type="button" data-set-theme="light" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>Light</button>
-          <button type="button" data-set-theme="dark" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></svg>Dark</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel" id="download" aria-labelledby="download-title">
-      <div class="wrap">
-        <div class="get-home" data-reveal>
-          <img class="icon" src="/icon-384.webp" width="72" height="72" alt="">
-          <div>
-            <h2 id="download-title" class="display">Free, for your Mac.</h2>
-            <p>For Apple silicon Macs on macOS 14 or later. Open source under Apache-2.0, with no account needed.</p>
-            <div class="row">
-              <a class="button" href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg" data-download="mac"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9.5l5 5 5-5M4 17.5h12"/></svg>Download for Mac</a>
-              <a href="/download">Opening it the first time</a>
-              <a href="https://github.com/edgetr/Sayzen">Source on GitHub</a>
-            </div>
-            <span class="version" data-version></span>
-          </div>
-        </div>
-
-        <div class="faq">
-          <div class="section-head" data-reveal>
-            <h2 class="display">Good to know.</h2>
-          </div>
-          <div class="faq-list" data-reveal="2">
-            <details>
-              <summary>Is Sayzen free?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
-              <div class="faq-panel"><div class="faq-panel-in"><p>Yes, with no subscription. Dictation needs no account and no key, and on a Mac with Apple Intelligence it’s cleaned up on the Mac for free. Commands and the Assistant use your own API key, and coding agents their own sign-in. You pay that provider only for what you use.</p></div></div>
-            </details>
-            <details>
-              <summary>Does my voice leave my computer?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
-              <div class="faq-panel"><div class="faq-panel-in"><p>No. Parakeet or Whisper turns speech into text on this Mac, meetings and “Hey Sayzen” included. Text goes to the provider you set up only for Commands, the Assistant, and cleanup or meeting notes when they use it. Sayzen has no analytics.</p></div></div>
-            </details>
-            <details>
-              <summary>Which languages does it understand?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
-              <div class="faq-panel"><div class="faq-panel-in"><p>English, with Parakeet. Choose a Multilingual Whisper model in Settings and Sayzen hears most languages, and finds the one you’re speaking. The app itself is in English.</p></div></div>
-            </details>
-            <details>
-              <summary>Does it record my meetings by itself?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
-              <div class="faq-panel"><div class="faq-panel-in"><p>Only when you say so. Sayzen notices a call by which app is using the microphone, without listening, and asks: Record, Not now, Always for that app, or Never. The audio is deleted once it’s transcribed, unless you choose to keep it.</p></div></div>
-            </details>
-            <details>
-              <summary>Do I need an account or a coding agent?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
-              <div class="faq-panel"><div class="faq-panel-in"><p>An account is only needed to share notes, and Claude Code, Codex or T3 Code are only needed if you hand off coding tasks. Everything else works signed out on your Mac.</p></div></div>
-            </details>
-            <details>
-              <summary>How do updates work?<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg></summary>
-              <div class="faq-panel"><div class="faq-panel-in"><p>Sayzen checks its public releases on GitHub for new versions, and installs one only when you agree.</p></div></div>
-            </details>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site wrap">
-    <div class="foot-grid">
-      <div class="foot-brand">
-        <a class="brand" href="/"><span>Sayzen</span></a>
-        <p>A free voice layer for your Mac. Made by Edgetr.</p>
-      </div>
-      <div>
-        <h4>Sayzen</h4>
-        <a href="/download">Download</a>
-        <a href="/docs">Docs</a>
-        <a href="/privacy">Privacy policy</a>
-        <a href="/docs/support">Support</a>
-        <a href="https://github.com/edgetr/Sayzen">GitHub</a>
-      </div>
-      <div>
-        <h4>Edgetr</h4>
-        <a href="https://edgetr.tech">Edgetr</a>
-        <a href="https://volplane.me">Volplane</a>
-        <a href="https://fitlink.page">FitLink</a>
-        <a href="https://petal.codes">Petal</a>
-        <a href="https://farside-six.vercel.app">Farside</a>
-      </div>
-      <div>
-        <h4>Contact</h4>
-        <a href="mailto:founder@edgetr.tech">founder@edgetr.tech</a>
+      <div class="desktop" id="specimen" aria-live="polite">
+        <div class="menubar" aria-hidden="true"><svg><use href="#apple"/></svg><b>Sayzen</b><i></i><svg><use href="#mark"/></svg>9:41 AM</div>
+        <div class="window"></div>
+        <div class="desktop-actions"></div>
       </div>
     </div>
-    <p class="foot-line"><span>© 2026 Edgetr</span><span class="made"><span>Apache-2.0</span><span>Made in Istanbul</span></span></p>
-  </footer>
+  </section>
+  <section id="privacy" class="privacy">
+    <div class="wrap">
+      <div><div class="seal" aria-hidden="true"><svg><use href="#mark"/></svg></div><h2>Your voice stays<br> <em>on your Mac.</em></h2><a class="inline" href="privacy.html">Read the privacy policy <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+      <div class="facts">
+        <h3>Heard on your computer</h3>
+        <p>Speech turns into text on your Mac, in English and dozens of other languages, even offline. No account needed, no subscription, and no tracking.</p>
+        <h3>Bring your own tools</h3>
+        <p>Clean up dictation on your Mac where supported. For questions and conversations, Sayzen sends text and context to the AI provider you choose. Your provider may charge for use.</p>
+        <h3>Private until you share</h3>
+        <p>Notes and transcripts stay encrypted on your Mac. You only need an account if you choose to share a note and write together.</p>
+      </div>
+    </div>
+  </section>
+  <section class="closing">
+    <img src="assets/icon-384.webp" alt="" width="100" height="100" loading="lazy">
+    <h2>Try talking <em>instead.</em></h2>
+    <a class="button" href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
+    <a class="install-link" href="https://sayzen-app.vercel.app/docs">Read the docs <svg aria-hidden="true"><use href="#next"/></svg></a>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="index.html"><svg aria-hidden="true"><use href="#mark"/></svg>Sayzen</a>
+    <nav aria-label="Footer"><a href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg">Download</a><a href="https://sayzen-app.vercel.app/docs">Docs</a><a href="privacy.html">Privacy</a><a href="https://sayzen-app.vercel.app/docs/support">Support</a><a href="https://github.com/edgetr/Sayzen">GitHub</a></nav>
+    <div class="credits">© 2026 <a href="https://edgetr.tech">Edgetr</a></div>
+    <div class="family"><span>More from Edgetr</span><a href="https://volplane.me">Volplane</a><a href="https://fitlink.page">FitLink</a><a href="https://petal.codes">Petal</a><a href="https://farside-six.vercel.app">Farside</a><a href="mailto:founder@edgetr.tech">Contact</a></div>
+  </div>
+</footer>
 </body>
 </html>
