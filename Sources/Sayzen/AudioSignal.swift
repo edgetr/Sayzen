@@ -1,3 +1,4 @@
+import Accelerate
 import Foundation
 
 /// A frame measured from PCM samples. Bars represent consecutive time slices,
@@ -34,6 +35,30 @@ struct SpeechPresence: Sendable {
                 peak = 0; count = 0
             }
         }
+    }
+
+    /// Only for subsecond Whisper input, after the volume check. Look for at least 80 ms of
+    /// voicing. Noise rarely repeats at a pitch period, while a steady tone repeats almost exactly.
+    static func hasVoicing(_ samples: [Float]) -> Bool {
+        let periods = 32...320 // 2–20 ms at 16 kHz (50–500 Hz)
+        var voiced = 0
+        let lastStart = samples.count - blockLength - periods.upperBound
+        for start in stride(from: 0, through: lastStart, by: blockLength) {
+            let frame = samples[start..<(start + blockLength)]
+            guard vDSP.maximumMagnitude(frame) > SpeechPause.quietLevel else { continue }
+            let energy = vDSP.sumOfSquares(frame)
+            var best: Float = 0
+            for lag in periods {
+                let delayed = samples[(start + lag)..<(start + lag + blockLength)]
+                let norm = sqrt(energy * vDSP.sumOfSquares(delayed))
+                if norm > 0 { best = max(best, vDSP.dot(frame, delayed) / norm) }
+            }
+            if (0.6...0.995).contains(best) {
+                voiced += 1
+                if voiced == 4 { return true }
+            }
+        }
+        return false
     }
 }
 

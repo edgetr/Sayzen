@@ -54,6 +54,7 @@ enum TextInputDetection {
         /// The focused element was a text box when the target was captured (see `TextInputDetection`).
         var acceptsText = false
         var secureField = false
+        var focusedWindow: ComputerAX?
     }
     /// Electron and Chromium apps build their accessibility tree only when an assistive app asks for it, and until then
     /// their text boxes look like plain web areas. Asking costs nothing elsewhere: other apps ignore the attribute.
@@ -79,7 +80,9 @@ enum TextInputDetection {
         AXUIElementCopyAttributeValue(AXUIElementCreateApplication(application.processIdentifier), kAXFocusedUIElementAttribute as CFString, &raw)
         return raw.flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
     }
-    static func captureTarget() -> Target? {
+    /// A computer-use request may concern a different window. The foreground selection stays
+    /// local until the person has chosen which window to share.
+    static func captureTarget(readSelection: Bool = true) -> Target? {
         guard let application = NSWorkspace.shared.frontmostApplication, application.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
         guard AXIsProcessTrusted() else { return Target(application: application, focusedElement: nil, selection: "", browserURL: nil) }
         requestAccessibility(application)
@@ -88,16 +91,17 @@ enum TextInputDetection {
         AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &rawFocus)
         let focus: AXUIElement? = rawFocus.flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
         var selection: CFTypeRef?
-        if let focus { AXUIElementCopyAttributeValue(focus, kAXSelectedTextAttribute as CFString, &selection) }
+        let field = focus.map { traits(of: $0) }
+        let secure = field.map(TextInputDetection.isSecure) ?? false
+        if readSelection, !secure, let focus { AXUIElementCopyAttributeValue(focus, kAXSelectedTextAttribute as CFString, &selection) }
         var rawWindow: CFTypeRef?, rawDocument: CFTypeRef?
         AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &rawWindow)
-        if let rawWindow, CFGetTypeID(rawWindow) == AXUIElementGetTypeID() {
+        if !secure, let rawWindow, CFGetTypeID(rawWindow) == AXUIElementGetTypeID() {
             AXUIElementCopyAttributeValue(rawWindow as! AXUIElement, kAXDocumentAttribute as CFString, &rawDocument)
         }
-        let browserURL = webURL(rawDocument) ?? focusedWebURL(focus)
+        let browserURL = secure ? nil : webURL(rawDocument) ?? focusedWebURL(focus)
         return Target(application: application, focusedElement: focus, selection: selection as? String ?? "", browserURL: browserURL,
-                      acceptsText: focus.map { TextInputDetection.acceptsText(traits(of: $0)) } ?? false,
-                      secureField: focus.map { TextInputDetection.isSecure(traits(of: $0)) } ?? false)
+                      acceptsText: field.map(TextInputDetection.acceptsText) ?? false, secureField: secure, focusedWindow: readSelection ? nil : ComputerAX(rawWindow))
     }
     static func traits(of element: AXUIElement) -> TextInputDetection.Traits {
         func copy(_ attribute: String) -> CFTypeRef? {

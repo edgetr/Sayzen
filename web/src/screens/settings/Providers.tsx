@@ -5,16 +5,18 @@ import { providerKeyPages, type Provider } from "@/lib/providers";
 import { useNative } from "@/lib/useNative";
 import { Button, Dialog, IconButton, SearchField, Section, Select, SettingRow, TextField, useToast } from "@/ui";
 import { Choice, Status, useBusy, useRun, useT } from "./parts";
+import { carried, providerEvent, useProviderSettings } from "./useProviderSettings";
 import { DictationCleanup } from "./DictationCleanup";
 
 export type { Provider };
+export { useProviderSettings };
 /** Swift: CleanupEngine. Windows answers "provider" only. */
 export type CleanupEngine = "on_device" | "provider";
 /** Swift: OnDeviceAvailability.reason. */
 export type OnDeviceReason = "unsupported_os" | "device_not_eligible" | "not_enabled" | "not_ready" | "unsupported_platform";
 const providers: Provider[] = ["anthropic", "openai", "openrouter"];
 const names: Record<Provider, string> = { anthropic: "Anthropic", openai: "OpenAI", openrouter: "OpenRouter" };
-const providerEvent = "sayzen-provider-settings-changed";
+export { names as providerNames };
 
 /** Swift: AppBackend.providerSettings(). */
 export type ProviderSettings = {
@@ -70,19 +72,9 @@ type OpenRouterResults = { models: { id: string; name: string; context_length: n
 const FREE_ROUTER = "openrouter/free";
 
 /** The settings an event carries, or null for one without them (a model list was refreshed). */
-const carried = (payload: unknown): ProviderSettings | null =>
-  payload && typeof payload === "object" && "llm_provider" in payload ? payload as ProviderSettings : null;
-
-/** The provider settings, kept current by the engine's change event. The event carries them (a download's progress
- *  arrives as one, many times a second), so they are taken from it; only an event without them asks again. */
-export function useProviderSettings() {
-  const native = useNative<ProviderSettings>("sayzen_get_provider_settings");
-  const { setData, reload } = native;
-  useEffect(() => listen(providerEvent, payload => { const settings = carried(payload); if (settings) setData(settings); else reload(); }), [setData, reload]);
-  return native;
-}
-
-function ApiKey({ provider, saved, onChanged }: { provider: Provider; saved: boolean; onChanged: () => void }) {
+export function ApiKey({ provider, saved, onChanged, missingTitle }: {
+  provider: Provider; saved: boolean; onChanged: () => void; missingTitle?: string;
+}) {
   const { t } = useT();
   const run = useRun();
   const notify = useToast();
@@ -106,13 +98,13 @@ function ApiKey({ provider, saved, onChanged }: { provider: Provider; saved: boo
   };
   return (<>
     <SettingRow
-      title={t("ai.api_key")}
+      title={missingTitle ?? t("ai.api_key")}
       control={saved ? <>
         <Status tone="success">{t("ai.saved")}</Status>
         {!editing && <Button size="sm" onClick={() => setEditing(true)}>{t("ai.replace")}</Button>}
         <Button size="sm" variant="danger" loading={busy === "remove"} onClick={() => setConfirming(true)}>{t("ai.remove")}</Button>
       </> : <>
-        <Status tone="plain">{t("ai.no_key")}</Status>
+        {!missingTitle && <Status tone="plain">{t("ai.no_key")}</Status>}
         <Button size="sm" icon={<RiExternalLinkLine size={15} />} className="flex-row-reverse" onClick={() => invoke("open_external", { url: providerKeyPages[provider] }).catch(() => {})}>
           {t("ai.get_key", { provider: names[provider] })}
         </Button>

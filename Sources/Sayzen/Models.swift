@@ -52,7 +52,7 @@ enum PersonalTools {
     /// Reading, searching and rewriting the person's notes (NotesTools.personal).
     static let notes: Set<String> = ["mcp__sayzen__notes_search", "mcp__sayzen__notes_read", "mcp__sayzen__notes_edit"]
     static func contains(_ name: String) -> Bool {
-        if mac.contains(name) || notes.contains(name) { return true }
+        if name == ComputerTool.name || mac.contains(name) || notes.contains(name) { return true }
         lock.lock(); defer { lock.unlock() }; return connected.contains(name)
     }
     static func add(_ names: some Sequence<String>) { lock.lock(); connected.formUnion(names); lock.unlock() }
@@ -61,7 +61,8 @@ enum PersonalTools {
 extension StoredToolEntry {
     /// What History keeps of a tool's result: everything, except what the person's own data tools read.
     static func kept(_ result: String, name: String) -> String {
-        PersonalTools.contains(name) && !result.isEmpty && !result.hasPrefix("Error") ? "(Read for that answer only; not kept.)" : result
+        if name == ComputerTool.name { return "" }
+        return PersonalTools.contains(name) && !result.isEmpty && !result.hasPrefix("Error") ? "(Read for that answer only; not kept.)" : result
     }
     /// What History keeps of what a tool was given: nothing for those tools either, since what one read can travel
     /// on in another's arguments (a Drive document's text into a page update).

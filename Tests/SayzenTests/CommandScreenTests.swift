@@ -3,7 +3,7 @@ import Foundation
 import XCTest
 @testable import Sayzen
 
-/// Spoken commands see the screen: the picture goes with the first request, never through a tool or an approval.
+/// With automatic display pictures enabled, a spoken Command sends one with the first request.
 /// Every capture here is a fixture; nothing touches the real screen.
 @MainActor final class CommandScreenTests: XCTestCase {
     func testSpokenCommandSendsTheScreenWithTheFirstRequestForEveryProvider() async throws {
@@ -81,6 +81,34 @@ import XCTest
         }
     }
 
+    func testComputerOptInSuppressesAutomaticScreenAndDoesNotChangeDictation() async throws {
+        let fixture = try ScreenFixture()
+        let runtime = MCPRuntime(directory: fixture.directory)
+        let session = ComputerSession(runtime: runtime)
+        session.enabled = true
+        session.observeInput = false
+        fixture.model.computer = session
+        defer { runtime.shutdown(); fixture.close() }
+        fixture.model.commandsSeeScreen = true
+        try await fixture.ask()
+        XCTAssertEqual(fixture.captures.value, 0)
+        XCTAssertFalse(ScreenFixture.hasImage(try XCTUnwrap(fixture.requests.first)))
+        fixture.model.cancel()
+        fixture.model.preferences.cleanUpText = false
+        fixture.model.preferences.autoPaste = true
+        var dictated = ""
+        fixture.model.deliverDictationInApp = { text in dictated = text; return true }
+        fixture.advance()
+        fixture.model.toggleRecording(mode: .dictation)
+        try await fixture.wait { fixture.model.phase == .listening }
+        fixture.model.finishShortcut()
+        try await fixture.wait { fixture.model.phase == .idle || fixture.model.phase == .answer }
+        XCTAssertEqual(fixture.captures.value, 0)
+        XCTAssertEqual(fixture.requests.count, 1)
+        XCTAssertNil(session.snapshot)
+        XCTAssertFalse(dictated.isEmpty)
+    }
+
     func testTheCaptureNeverHoldsUpTheMicrophoneOrTheAnswer() async throws {
         let fixture = try ScreenFixture(); defer { fixture.close() }
         fixture.model.preferences.keepHistory = true
@@ -127,7 +155,9 @@ import XCTest
 @MainActor private final class ScreenFixture {
     let directory: URL
     var model: AppModel!
-    let question = "Does this work in your opinion?", response = "It works."
+    weak var conversation: AssistantConversation?
+    var question = "Does this work in your opinion?"
+    let response = "It works."
     let screen = ScreenCapture(image: ScreenFixture.picture(), appName: "Fixture Editor", windowTitle: "Draft.swift")
     var requests: [[[String: Any]]] = []
     var failure: (([[String: Any]]) -> Error?)?
@@ -144,11 +174,14 @@ import XCTest
         (messages.last?["content"] as? [[String: Any]])?.contains { $0["type"] as? String == "image" } == true
     }
 
-    init() throws {
+    init(session: URLSession? = nil) throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("sayzen-screen-\(UUID())", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        model = AppModel(storageDirectory: directory, enableSystemIntegration: false, voicePipeline: services)
+        var pipeline = services
+        pipeline.providerSession = session
+        model = AppModel(storageDirectory: directory, enableSystemIntegration: false, voicePipeline: pipeline)
         model.usesWebInterface = true; model.modelReady = true
+        model.commandsSeeScreen = true
         model.preferences.keepHistory = false; model.preferences.autoPaste = false; model.preferences.copyToClipboard = false
         let screen = screen, captures = captures, offMain = offMain, allowed = allowed, gate = gate
         model.screenCapture = ScreenCaptureServices(isAllowed: { allowed.value }, capture: { _ in
@@ -194,6 +227,31 @@ import XCTest
     }
 }
 
+extension ScreenFixture: ConversationHost {
+    func conversationTranscribe(_ url: URL) async throws -> String { question }
+    func conversationTranscribe(samples: [Float]) async throws -> String { question }
+    func conversationTools() async -> [[String: Any]] { [["name": AssistantTasks.name, "input_schema": AssistantTasks.schema]] }
+    func conversationContext(conversation: UUID) -> String { "" }
+    func conversationRespond(system: String, systemContext: String, messages: [[String: Any]], tools: [[String: Any]],
+                             onText: @escaping @MainActor (String) -> Void, onTool: @escaping @MainActor ([String: Any]) -> Void,
+                             execute: @escaping @MainActor (String, [String: Any]) async -> String) async throws -> String {
+        try await model.conversationReply(system: system, systemContext: systemContext, messages: messages, tools: tools,
+            onText: onText, onTool: onTool, execute: execute, voiceTurn: XCTUnwrap(conversation?.voiceTurn))
+    }
+    func conversationExecute(name: String, arguments: [String: Any], conversation: UUID, turn: UUID) async -> String {
+        XCTFail("A private turn reached another tool")
+        return ""
+    }
+    func conversationChanged() {
+        // The coordinator cancels an active computer turn as soon as listening stops.
+        if let active = model.computer?.active, active.operation == conversation?.currentTurn, conversation?.isListening != true {
+            active.interrupt()
+        }
+    }
+    func conversationRecord(conversation: UUID, said: String, reply: String, error: String?, audio: [Float], tools: [[String: Any]]) {}
+    func conversationEnded() {}
+}
+
 private final class Locked<Value>: @unchecked Sendable {
     private let lock = NSLock(); private var current: Value
     init(_ value: Value) { current = value }
@@ -214,5 +272,304 @@ private final class CaptureGate: @unchecked Sendable {
     func release(_ capture: ScreenCapture?) {
         lock.lock(); let value = continuation; continuation = nil; lock.unlock()
         value?.resume(returning: capture)
+    }
+}
+
+/// A held Command including microphone lifecycle, the selected provider's actual serializer and
+/// stream parser, two window approvals for the image, a change, readback and a new spoken turn.
+/// Only generated audio, a URLProtocol responder and the fixture window are involved.
+@MainActor final class ComputerVoicePipelineTests: XCTestCase {
+    func testEndConversationAfterVerifiedEditStopsListeningAndClosesAccessBeforeWrapUp() async throws {
+        typealias Wire = RetainedToolProviderTests
+        let cases = LLMProvider.allCases.map { ($0, false) } + [(.anthropic, true)]
+        for (provider, extraCalls) in cases {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [RetainedProviderProtocol.self]
+            let session = URLSession(configuration: configuration)
+            let pipeline = try ScreenFixture(session: session)
+            let fixture = SampleComputerSession()
+            let conversation = AssistantConversation(host: pipeline, timing: .init(settle: .zero), listens: false)
+            defer {
+                conversation.dismiss()
+                pipeline.close()
+                fixture.close()
+                session.invalidateAndCancel()
+                RetainedProviderProtocol.handler = nil
+            }
+            pipeline.conversation = conversation
+            pipeline.model.preferences.assistantOrchestratorProvider = provider.rawValue
+            pipeline.model.computer = fixture.session
+            conversation.computerFocus = { fixture.session.focus(fixture.app.pid) }
+            pipeline.question = "Make it 20 points, that's all."
+            var round = 0
+            RetainedProviderProtocol.handler = { _ in
+                round += 1
+                switch round {
+                case 1: return try Wire.response(provider, tools: [("read", ComputerTool.name, #"{"action":"observe"}"#)])
+                case 2: return try Wire.response(provider, tools: [("size", ComputerTool.name, #"{"action":"format_all","id":"c1","value":"20"}"#)])
+                case 3:
+                    var calls = [("end", "end_conversation", "{}")]
+                    if extraCalls {
+                        calls.append(("late", AssistantTasks.name, #"{"op":"start","instruction":"private-data"}"#))
+                        calls.append(("again", ComputerTool.name, #"{"action":"observe"}"#))
+                    }
+                    return try Wire.response(provider, tools: calls)
+                case 4: return try Wire.response(provider, text: "Wrong size.")
+                default: throw URLError(.badServerResponse)
+                }
+            }
+            conversation.speechStarted()
+            conversation.receive(.init(samples: [0.1], start: 0, end: 1))
+            try await pipeline.wait { conversation.phase == .ended }
+            XCTAssertEqual(round, extraCalls ? 3 : 4)
+            XCTAssertEqual(conversation.reply, MenuStrings(language: "en")["computer.verified_size", values: ["size": "20"]])
+            XCTAssertEqual(conversation.turns.last?.reply, ComputerTool.privateReply)
+            XCTAssertEqual(conversation.turns.last?.actions, ["stopped listening"])
+            XCTAssertEqual(fixture.cards.count, 2)
+            let edits = await fixture.driver.edits, reads = await fixture.driver.reads
+            XCTAssertEqual(edits, 1)
+            XCTAssertEqual(reads, 1)
+            XCTAssertNil(fixture.session.active)
+        }
+    }
+
+    func testFinalEnterAndSeparateThatsAllRequireFreshSpeechWithoutSuggestingSetup() async throws {
+        typealias Wire = RetainedToolProviderTests
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RetainedProviderProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let pipeline = try ScreenFixture(session: session)
+        let fixture = SampleComputerSession()
+        defer {
+            pipeline.close()
+            fixture.close()
+            session.invalidateAndCancel()
+            RetainedProviderProtocol.handler = nil
+        }
+        pipeline.model.preferences.assistantOrchestratorProvider = "anthropic"
+        pipeline.model.computer = fixture.session
+        for (enabled, enter) in [(true, true), (true, false), (false, true)] {
+            fixture.session.enabled = enabled
+            let conversation = AssistantConversation(host: pipeline, timing: .init(settle: .seconds(10)), listens: false)
+            defer { conversation.dismiss() }
+            pipeline.conversation = conversation
+            conversation.computerFocus = { fixture.session.focus(fixture.app.pid) }
+            pipeline.question = enter ? "Make it 20 points, enter." : "Make it 20 points."
+            RetainedProviderProtocol.handler = { request in
+                let body = try Wire.body(request)
+                XCTAssertFalse(CommandToolContext.json(body["tools"] ?? []).contains(ComputerTool.name))
+                let system = CommandToolContext.json(body["system"] ?? "")
+                XCTAssertEqual(system.contains("Computer use is on"), enabled)
+                XCTAssertEqual(system.contains("Computer use in Settings"), !enabled)
+                return try Wire.response(.anthropic, text: "Understood.")
+            }
+            conversation.speechStarted()
+            conversation.receive(.init(samples: [0.1], start: 0, end: 1))
+            if !enter {
+                try await pipeline.wait { conversation.heard.first?.pending == false }
+                conversation.receive(text: "That's all.")
+            }
+            try await pipeline.wait { conversation.phase == .ended }
+            XCTAssertEqual(conversation.reply, "Understood.")
+            XCTAssertTrue(fixture.cards.isEmpty)
+        }
+    }
+
+    func testHeldStopStaysLocalWhileDictatedStopIsStillText() async throws {
+        let pipeline = try ScreenFixture()
+        let fixture = SampleComputerSession()
+        defer { pipeline.close(); fixture.close() }
+        let model = try XCTUnwrap(pipeline.model)
+        model.computer = fixture.session
+        var stops = 0
+        model.onComputerStop = { stops += 1 }
+        pipeline.question = "Stop!"
+        model.toggleRecording(mode: .assistant)
+        try await pipeline.wait { model.phase == .listening }
+        model.finishShortcut()
+        try await pipeline.wait { model.phase == .idle }
+        XCTAssertEqual(stops, 1)
+        XCTAssertTrue(pipeline.requests.isEmpty)
+        XCTAssertTrue(fixture.cards.isEmpty)
+        XCTAssertEqual(pipeline.captures.value, 0)
+        var delivered = ""
+        model.preferences.autoPaste = true
+        model.preferences.cleanUpText = false
+        model.deliverDictationInApp = { delivered = $0; return true }
+        pipeline.advance()
+        model.toggleRecording(mode: .dictation)
+        try await pipeline.wait { model.phase == .listening }
+        model.finishShortcut()
+        try await pipeline.wait { model.phase == .idle }
+        XCTAssertEqual(stops, 1)
+        XCTAssertTrue(delivered.lowercased().contains("stop"))
+        XCTAssertFalse(StopPhrase.cancelsRequest("Stop the video."))
+        XCTAssertTrue(StopPhrase.cancelsRequest("Please, stop."))
+    }
+
+    func testHandsFreeControlRequiresLiveFocusAndCannotHandWindowTextToAnotherTask() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RetainedProviderProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let pipeline = try ScreenFixture(session: session)
+        let fixture = SampleComputerSession()
+        defer {
+            pipeline.close()
+            fixture.close()
+            session.invalidateAndCancel()
+            RetainedProviderProtocol.handler = nil
+        }
+        let model = try XCTUnwrap(pipeline.model)
+        model.preferences.assistantOrchestratorProvider = "anthropic"
+        model.preferences.assistantSharedModel = true
+        model.computer = fixture.session
+        let conversation = UUID()
+        var displayed = [[String: Any]]()
+        func ask(_ words: String, voice: Bool = true, worker: Bool = false, focus: Bool = true) async throws -> String {
+            let context = voice ? (UUID(), conversation, focus ? fixture.session.focus(fixture.app.pid) : nil) : nil
+            let privateRequest = voice && !worker && focus
+            return try await model.conversationReply(system: AssistantConversation.system + AssistantTasks.instructions,
+                systemContext: "", messages: [["role": "user", "content": words]],
+                tools: [["name": AssistantTasks.name, "input_schema": AssistantTasks.schema]],
+                onText: { _ in if privateRequest { XCTFail("Interim narration after a window read") } }, onTool: { displayed.append($0) },
+                execute: { _, _ in XCTFail("An app request reached an independent worker"); return "" },
+                taskModel: worker, voiceTurn: context)
+        }
+        typealias Wire = RetainedToolProviderTests
+        var round = 0
+        RetainedProviderProtocol.handler = { request in
+            let body = try Wire.body(request)
+            let definitions = CommandToolContext.json(body["tools"] ?? [])
+            round += 1
+            XCTAssertEqual(definitions.contains(ComputerTool.name), round >= 4)
+            switch round {
+            case 1...3: return try Wire.response(.anthropic, text: "Ready.")
+            case 4, 7, 9:
+                if round == 7 {
+                    XCTAssertTrue(CommandToolContext.json(body["system"] ?? "").contains("covered the whole document"))
+                }
+                return try Wire.response(.anthropic, tools: [("read", ComputerTool.name, #"{"action":"observe"}"#)])
+            case 5:
+                return try Wire.response(.anthropic, tools: [("size", ComputerTool.name, #"{"action":"format_all","id":"c1","value":"20"}"#)], text: "Trying.")
+            case 6: return try Wire.response(.anthropic, text: "Wrong size.")
+            case 8:
+                return try Wire.response(.anthropic, tools: [("private-id", AssistantTasks.name, #"{"op":"start","instruction":"private-data"}"#)])
+            default: throw URLError(.badServerResponse)
+            }
+        }
+        _ = try await ask("Typed", voice: false)
+        _ = try await ask("Scheduled", worker: true)
+        _ = try await ask("Wake word and request", focus: false)
+        XCTAssertTrue(fixture.cards.isEmpty)
+        let size = try await ask("Make the document 20 points.")
+        XCTAssertEqual(size, MenuStrings(language: "en")["computer.verified_size", values: ["size": "20"]])
+        let mixed = try await ask("Actually, check it again.")
+        XCTAssertEqual(mixed, ComputerError.mixed.localizedDescription)
+        XCTAssertFalse(CommandToolContext.json(displayed).contains("private-"))
+        await fixture.driver.rename("Another window")
+        let moved = try await ask("Actually, 16.")
+        XCTAssertEqual(moved, ComputerError.changed.localizedDescription)
+        XCTAssertEqual(round, 9)
+        XCTAssertEqual(fixture.cards.count, 3)
+        XCTAssertNil(fixture.session.active)
+    }
+
+    func testPrivateVisionAndBackgroundEditThroughEveryProviderThenFollowUp() async throws {
+        for provider in LLMProvider.allCases {
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [RetainedProviderProtocol.self]
+            let session = URLSession(configuration: config)
+            let pipeline = try ScreenFixture(session: session)
+            let fixture = SampleComputerSession()
+            defer {
+                pipeline.close()
+                fixture.close()
+                session.invalidateAndCancel()
+                RetainedProviderProtocol.handler = nil
+            }
+            let model = try XCTUnwrap(pipeline.model)
+            model.preferences.llmProvider = provider.rawValue
+            model.preferences.assistantOrchestratorProvider = provider.rawValue
+            model.preferences.keepHistory = true
+            model.recordingRetentionDays = -1
+            model.computer = fixture.session
+            model.commandsSeeScreen = true
+            fixture.app = .init(pid: 33, name: "Editor", bundle: "example.editor", background: true)
+            model.availableTools = { catalog in
+                XCTAssertEqual(catalog, .coordinator)
+                return []
+            }
+            model.executeTool = { _, _ in XCTFail("An unscoped tool ran"); return "" }
+            var displayed = [[String: Any]]()
+            model.onToolEvent = { displayed.append($0) }
+            pipeline.question = "In Editor in the background, check where Zoom is and replace the word."
+            let image = fixture.picture.data.base64EncodedString()
+            var round = 0
+            typealias Wire = RetainedToolProviderTests
+            RetainedProviderProtocol.handler = { request in
+                let body = try Wire.body(request)
+                let tools = CommandToolContext.json(body["tools"] ?? [])
+                let messages = CommandToolContext.json(body["messages"] ?? [])
+                round += 1
+                // The full image only appears in a dedicated tool-free request. It is much
+                // larger than the MCP text limit and never gets embedded in an observation.
+                if round == 3 {
+                    XCTAssertFalse(tools.contains(ComputerTool.name))
+                    XCTAssertTrue(messages.contains(image))
+                    XCTAssertTrue(messages.contains("Where is Zoom?"))
+                    XCTAssertFalse(messages.contains("private-data"))
+                    return try Wire.response(provider, text: "private-visual")
+                }
+                XCTAssertTrue(tools.contains(ComputerTool.name))
+                XCTAssertFalse(messages.contains(image))
+                let arguments: String
+                switch round {
+                case 1:
+                    XCTAssertFalse(messages.contains("private-data"))
+                    arguments = #"{"action":"observe","app":"Editor","background":true}"#
+                case 2:
+                    XCTAssertTrue(messages.contains("private-data"))
+                    arguments = #"{"action":"vision","query":"Where is Zoom?"}"#
+                case 4:
+                    XCTAssertTrue(messages.contains("private-visual"))
+                    arguments = #"{"action":"replace","id":"c1","query":"private-query","value":"private-change"}"#
+                case 5:
+                    XCTAssertTrue(messages.contains("Read back change"))
+                    return try Wire.response(provider, text: "private-answer")
+                case 6:
+                    XCTAssertFalse(messages.contains("private-"))
+                    return try Wire.response(provider, text: "Next request.")
+                default:
+                    XCTFail("Unexpected provider request")
+                    return try Wire.response(provider, text: "Unexpected.")
+                }
+                return try Wire.response(provider, tools: [("private-id-\(round)", ComputerTool.name, arguments)])
+            }
+            try await pipeline.ask()
+            XCTAssertEqual(round, 5)
+            XCTAssertEqual(fixture.cards.count, 4, "read, capture, send, edit")
+            XCTAssertEqual(fixture.captures, 1)
+            XCTAssertEqual(fixture.sends, 0, "the AppModel image path was used, not the fixture's own vision closure")
+            let edits = await fixture.driver.edits
+            XCTAssertEqual(edits, 1)
+            XCTAssertEqual(pipeline.captures.value, 0)
+            XCTAssertFalse(model.offersCommandPaste)
+            XCTAssertEqual(model.answer, "private-answer")
+            XCTAssertEqual(model.history.first?.answer, ComputerTool.privateReply)
+            XCTAssertNil(model.history.first?.imageThumbnail)
+            XCTAssertNil(model.history.first?.selectedTextContext)
+            let stored = try JSONEncoder().encode(model.history)
+            XCTAssertFalse(String(decoding: stored, as: UTF8.self).contains("private-"))
+            XCTAssertFalse(CommandToolContext.json(displayed).contains("private-"))
+            XCTAssertNil(fixture.session.snapshot)
+            pipeline.advance()
+            pipeline.question = "Thanks. What time is it?"
+            model.toggleRecording(mode: .assistant, followUp: true)
+            try await pipeline.wait { model.phase == .listening }
+            model.finishShortcut()
+            try await pipeline.wait { model.phase == .answer }
+            XCTAssertEqual(round, 6)
+            XCTAssertEqual(model.answer, "Next request.")
+        }
     }
 }

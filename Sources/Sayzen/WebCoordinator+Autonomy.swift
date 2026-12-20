@@ -306,11 +306,14 @@ extension WebCoordinator: AutonomyHost {
     /// The spoken conversation's reply, once the person has stopped speaking and nothing else records: a reply that
     /// started over their follow-up would make the conversation drop it as Sayzen's own voice.
     func speakPendingReply() {
-        guard let text = pendingReplySpeech else { return }
-        guard let current = conversation, !current.dismissed else { pendingReplySpeech = nil; return }
+        guard let pending = pendingReplySpeech else { return }
+        guard let current = conversation, !current.dismissed, pending.turn == current.currentTurn else {
+            pendingReplySpeech = nil
+            return
+        }
         guard !current.hasPendingInput, current.phase != .paused, !model.voiceSession.capturing, !model.phase.isBusy else { return }
         pendingReplySpeech = nil
-        speak(text)
+        speak(pending.text)
     }
 
     /// Reads aloud what Sayzen said on its own once the microphone and conversations are free, checked right before.

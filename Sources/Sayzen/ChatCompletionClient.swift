@@ -190,11 +190,16 @@ final class ChatCompletionClient: @unchecked Sendable {
         let allowedNames = Set(tools.compactMap { $0["name"] as? String })
         var seenIDs = Set<String>(), executed = 0, answer = ""
         var retainedContext = CommandToolContext()
+        var events = ComputerEventFilter()
         // A Commands answer may call tools 12 times; a conversation turn, which can start and check several tasks, more.
         let limit = max(1, maxToolCalls)
         for iteration in 0..<limit {
             try Task.checkCancellation()
             var state = ChatCompletionStreamState(preserveReasoning: provider == .openRouter)
+            // The island shows native progress during computer use. Only the final reply
+            // should be spoken, after the driver has checked the result.
+            let privateRound = events.privateTurn
+            if privateRound { answer = "" }
             var separatorNeeded = !answer.isEmpty
             var effort = provider == .openAI ? ReasoningEffort.openAI(model) : nil
             var refusedEffort: String?
@@ -212,7 +217,8 @@ final class ChatCompletionClient: @unchecked Sendable {
                     try await consumeEvents(request) { event in
                         if let fragment = try state.consume(event) {
                             if separatorNeeded { separatorNeeded = false; answer += "\n\n"; await onText("\n\n"); try Task.checkCancellation() }
-                            answer += fragment; await onText(fragment)
+                            answer += fragment
+                            if !privateRound { await onText(fragment) }
                             guard answer.utf8.count <= 1_000_000 else { throw ChatCompletionError.responseTooLarge }
                         }
                         return state.completed
@@ -235,7 +241,7 @@ final class ChatCompletionClient: @unchecked Sendable {
             if round.tools.isEmpty {
                 guard !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ChatCompletionError.emptyResponse }
                 try Task.checkCancellation()
-                await onRetainedContext?(retainedContext)
+                await onRetainedContext?(events.privateTurn ? CommandToolContext() : retainedContext)
                 try Task.checkCancellation()
                 return answer
             }
@@ -246,19 +252,26 @@ final class ChatCompletionClient: @unchecked Sendable {
             for tool in round.tools {
                 try Task.checkCancellation()
                 var card: [String: Any] = ["id": tool.id, "name": tool.name, "input": tool.input, "status": "running", "result": ""]
-                await onTool(card); try Task.checkCancellation()
+                if let shown = events.display(card) { await onTool(shown) }
+                try Task.checkCancellation()
                 let result: String
                 if allowedNames.contains(tool.name) { result = await executeTool(tool.name, tool.input) }
                 else { result = "Error: This tool was not enabled for the request." }
                 try Task.checkCancellation()
                 guard result.utf8.count <= 512_000 else { throw ChatCompletionError.responseTooLarge }
                 card["result"] = result; card["status"] = Self.isToolError(result) ? "error" : "completed"
-                await onTool(card); try Task.checkCancellation()
+                if let shown = events.display(card) { await onTool(shown) }
+                try Task.checkCancellation()
+                if allowedNames.contains(tool.name), let reason = ComputerTool.refusal(tool.name, result) {
+                    await onRetainedContext?(CommandToolContext())
+                    try Task.checkCancellation()
+                    return reason
+                }
                 conversation.append(["role": "tool", "tool_call_id": tool.id, "content": result]); executed += 1
                 retainedRound.append(CommandToolCall(id: tool.id, name: tool.name, argumentsJSON: tool.arguments,
                     resultJSON: CommandToolCall.resultJSON(result), isError: Self.isToolError(result)))
             }
-            retainedContext.append(round: retainedRound)
+            if !events.privateTurn { retainedContext.append(round: retainedRound) }
         }
         throw ChatCompletionError.toolLimitReached
     }

@@ -3,10 +3,11 @@ import { useTranslation } from "react-i18next";
 import { invoke, platform } from "@/lib/bridge";
 import { useSettings } from "@/lib/settings";
 import { useAnswered, useNative } from "@/lib/useNative";
-import { Button, Dialog, Section, Select, SettingRow, useToast } from "@/ui";
+import { Button, Dialog, LoadError, Section, Select, SettingRow, Toggle, useToast } from "@/ui";
+import type { ComputerStatus } from "./ComputerUse";
 import { Path, PreferenceRow, SectionLoading, Status, useBusy, useRun, useT } from "./parts";
 
-type Permissions = { microphone: boolean; accessibility: boolean; screen_recording?: boolean };
+type Permissions = { microphone: boolean; accessibility: boolean; input_monitoring?: boolean; screen_recording?: boolean };
 type Locations = { data: string; models: string };
 /** Swift: AppBackend "get_storage_usage", in bytes. */
 type Usage = { recordings: number; history: number; models: number; worktrees: number };
@@ -84,7 +85,7 @@ function DeleteHistory() {
   </>);
 }
 
-function PermissionRow({ name, granted, onRequest }: { name: "microphone" | "accessibility" | "screen_recording"; granted?: boolean; onRequest: () => void }) {
+function PermissionRow({ name, granted, onRequest }: { name: keyof Permissions; granted?: boolean; onRequest: () => void }) {
   const { t } = useT();
   return (
     <SettingRow
@@ -92,9 +93,18 @@ function PermissionRow({ name, granted, onRequest }: { name: "microphone" | "acc
       description={platform() === "windows" && name === "microphone" ? t("privacy.microphone_note_windows") : name === "screen_recording" ? t("privacy.optional") : undefined}
       control={granted === undefined ? null : granted
         ? <Status tone="success">{t("privacy.allowed")}</Status>
-        : <><Status tone="warning">{t("privacy.not_allowed")}</Status><Button size="sm" variant="primary" onClick={onRequest}>{t("privacy.allow")}</Button></>}
+        : <><Status tone="warning">{t("privacy.not_allowed")}</Status><Button size="sm" variant="primary" onClick={onRequest} aria-label={`${t("privacy.allow")} ${t(`privacy.${name}`)}`}>{t("privacy.allow")}</Button></>}
     />
   );
+}
+
+function CommandPictures() {
+  const { t } = useT();
+  const { data, error, reload } = useNative<ComputerStatus>("computer_status");
+  if (!data) return error ? <LoadError error={error} onRetry={reload} /> : null;
+  if (data.enabled) return <SettingRow title={t("privacy.see_screen")} description={t("privacy.see_screen_paused")}
+    control={<Toggle checked={false} disabled label={t("privacy.see_screen")} onChange={() => {}} />} />;
+  return <PreferenceRow name="commands_see_screen" title={t("privacy.see_screen")} description={t("privacy.see_screen_note")} />;
 }
 
 function PrivacySection() {
@@ -117,11 +127,13 @@ function PrivacySection() {
         <DeleteHistory />
       </Section>
       <Section title={t("privacy.commands")}>
-        <PreferenceRow name="commands_see_screen" title={t("privacy.see_screen")} description={t("privacy.see_screen_note")} />
+        {platform() === "macos" ? <CommandPictures />
+          : <PreferenceRow name="commands_see_screen" title={t("privacy.see_screen")} description={t("privacy.see_screen_note")} />}
       </Section>
       <Section title={t("privacy.permissions")}>
         <PermissionRow name="microphone" granted={permissions?.microphone} onRequest={() => request("request_microphone_permission")} />
         {platform() !== "windows" && <PermissionRow name="accessibility" granted={permissions?.accessibility} onRequest={() => request("request_accessibility_permission")} />}
+        {platform() !== "windows" && <PermissionRow name="input_monitoring" granted={permissions?.input_monitoring} onRequest={() => request("request_input_monitoring_permission")} />}
         {platform() !== "windows" && <PermissionRow name="screen_recording" granted={permissions?.screen_recording} onRequest={() => request("request_screen_recording_permission")} />}
       </Section>
       <Section title={t("privacy.storage")}>
@@ -142,5 +154,7 @@ function PrivacySection() {
 
 /** Drawn once the answers its layout depends on are in, so it opens whole instead of filling in. */
 export default function Privacy() {
-  return useAnswered(["get_storage_usage", "check_permissions", "get_data_locations"]) ? <PrivacySection /> : <SectionLoading />;
+  const commands = ["get_storage_usage", "check_permissions", "get_data_locations"];
+  if (platform() === "macos") commands.push("computer_status");
+  return useAnswered(commands) ? <PrivacySection /> : <SectionLoading />;
 }

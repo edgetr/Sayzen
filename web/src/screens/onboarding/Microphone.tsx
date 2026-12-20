@@ -7,7 +7,7 @@ import { useNative } from "@/lib/useNative";
 import { Button, Callout, Card, FormField, Select } from "@/ui";
 import { Done, LevelMeter, StepFooter, StepFrame } from "./parts";
 import { Confirm } from "./motion";
-import type { Microphone } from "./engine";
+import type { Microphone, Permissions } from "./engine";
 import type { StepProps } from "./index";
 
 const bars = 64;
@@ -29,7 +29,14 @@ function useMicrophoneLevels(deviceKey: string) {
   const start = useCallback(() => {
     const current = ++generation.current;
     setError(null);
-    invoke("start_mic_monitor").catch(failure => { if (current === generation.current) setError(errorMessage(failure)); });
+    setHeard(false);
+    setHistory(Array(bars).fill(0));
+    // Skipping permission setup must not prompt for the mic as a side effect of opening this step.
+    invoke<Permissions>("check_permissions").then(permissions => {
+      if (current !== generation.current) return;
+      if (!permissions.microphone) { setError("permission"); return; }
+      return invoke("start_mic_monitor");
+    }).catch(failure => { if (current === generation.current) setError(errorMessage(failure)); });
   }, []);
 
   useEffect(() => {
@@ -52,7 +59,7 @@ function useMicrophoneLevels(deviceKey: string) {
 
   useEffect(() => { start(); }, [start, deviceKey]);
 
-  return { history, heard, error, retry: start };
+  return { history, heard: heard && !error, error, retry: start };
 }
 
 export function MicrophoneStep({ next, back, goTo }: StepProps) {
@@ -101,7 +108,7 @@ export function MicrophoneStep({ next, back, goTo }: StepProps) {
           </div>
           <div aria-live="polite" className="pb-2.5">
             <Confirm done={heard} confirmation={animate => <Done animate={animate}>{t("microphone.heard")}</Done>}>
-              <span className="sz-label whitespace-nowrap">{t("microphone.say_something")}</span>
+              {!error && <span className="sz-label whitespace-nowrap">{t("microphone.say_something")}</span>}
             </Confirm>
           </div>
         </div>

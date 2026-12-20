@@ -101,6 +101,32 @@ final class NativeHotkeyTests: XCTestCase {
         XCTAssertFalse(recording.handle(event(.down, 53, 0x180000, 0)).suppress)
     }
 
+    func testComputerStopConsumesBothEscapesEvenAfterSessionCloses() {
+        var reducer = NativeHotkeyReducer()
+        reducer.setSession(active: true, recording: false, enterToPaste: false, computerActive: true)
+        let first = reducer.handle(event(.down, 53, 0, 0))
+        XCTAssertTrue(first.suppress)
+        XCTAssertEqual(first.actions, [.cancel])
+        reducer.setSession(active: false, recording: false, enterToPaste: false)
+        XCTAssertTrue(reducer.handle(event(.up, 53, 0, 0.05)).suppress)
+        let second = reducer.handle(event(.down, 53, 0, 0.16, allowsSessionKeys: false))
+        XCTAssertTrue(second.suppress)
+        XCTAssertTrue(second.actions.isEmpty)
+        XCTAssertTrue(reducer.handle(event(.up, 53, 0, 0.25)).suppress)
+        XCTAssertFalse(reducer.handle(event(.down, 53, 0, 0.31)).suppress)
+    }
+
+    func testComputerStopNeverReservesEscapeIndefinitelyOrTakesReturn() {
+        var reducer = NativeHotkeyReducer()
+        reducer.setSession(active: true, recording: false, enterToPaste: false, computerActive: true)
+        XCTAssertFalse(reducer.handle(event(.down, 36, 0, 1)).suppress)
+        _ = reducer.handle(event(.up, 36, 0, 1.02))
+        _ = reducer.handle(event(.down, 53, 0, 1.2))
+        _ = reducer.handle(event(.up, 53, 0, 1.25))
+        reducer.setSession(active: false, recording: false, enterToPaste: false)
+        XCTAssertFalse(reducer.handle(event(.down, 53, 0, 2)).suppress)
+    }
+
     func testEnterAndEscapeBelongToTheSessionOnly() {
         var reducer = NativeHotkeyReducer()
         XCTAssertFalse(reducer.handle(event(.down, 53, 0, 0)).suppress)

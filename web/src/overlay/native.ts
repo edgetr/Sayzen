@@ -39,6 +39,14 @@ export type Conversation = {
   levels: number[];
 };
 export type AssistantTask = { id: string; number: number; title: string; status: string; reply: string; agentTaskId?: string | null };
+export type Computer = {
+  app: string;
+  background: boolean;
+  phase: "observing" | "waiting" | "guiding" | "acting" | "verifying" | "verified" | "looking";
+  points?: number;
+  requestId?: string;
+};
+export type ComputerPractice = { step: "show" | "change" | "correct"; shortcut: string };
 
 export type Snapshot = {
   assistantTasks: AssistantTask[];
@@ -74,6 +82,9 @@ export type Snapshot = {
   agentsExpanded: boolean;
   /** A hands-free conversation on screen, or null. */
   conversation: Conversation | null;
+  /** A live window operation. No captured content or control details in snapshots. */
+  computer: Computer | null;
+  computerPractice: ComputerPractice | null;
   /** A call offered, being recorded, or its note being written or ready (meeting.tsx), or null. */
   meeting: Meeting | null;
   /** Annotate recording, being written up, its result or send card, or why it failed (annotate.tsx), or null. */
@@ -138,6 +149,8 @@ export function normalize(value: unknown): Snapshot {
     liveWords: source.liveWords !== false,
     persistent: source.persistent === true,
     conversation: conversationFrom(source.conversation),
+    computer: computerFrom(source.computer),
+    computerPractice: practiceFrom(source.computerPractice),
     meeting: meetingFrom(source.meeting),
     annotate: annotateFrom(source.annotate),
     awake: source.awake === true,
@@ -147,6 +160,27 @@ export function normalize(value: unknown): Snapshot {
     islandGlassEpoch: typeof source.islandGlassEpoch === "number" && Number.isFinite(source.islandGlassEpoch) ? source.islandGlassEpoch : 0,
     menuBarHeight: typeof source.menuBarHeight === "number" && Number.isFinite(source.menuBarHeight) ? Math.min(80, Math.max(0, source.menuBarHeight)) : 0,
   };
+}
+
+function computerFrom(value: unknown): Computer | null {
+  if (!value || typeof value !== "object") return null;
+  const { app, phase, background, requestId, points } = value as Record<string, unknown>;
+  if (typeof app !== "string" || typeof background !== "boolean") return null;
+  switch (phase) {
+    case "observing": case "waiting": case "guiding": case "acting": case "verifying": case "verified": case "looking":
+      return { app, phase, background,
+        points: phase === "verified" && typeof points === "number" && Number.isInteger(points) ? points : undefined,
+        requestId: phase === "waiting" && typeof requestId === "string" ? requestId : undefined };
+    default:
+      return null;
+  }
+}
+
+function practiceFrom(value: unknown): ComputerPractice | null {
+  if (!value || typeof value !== "object") return null;
+  const { step, shortcut } = value as Record<string, unknown>;
+  if (step !== "show" && step !== "change" && step !== "correct") return null;
+  return { step, shortcut: text(shortcut) };
 }
 
 const conversationPhases = new Set(["listening", "paused", "finishing", "ended"]);

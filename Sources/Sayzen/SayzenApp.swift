@@ -61,6 +61,7 @@ enum LaunchMode: Equatable {
     private var trayMenu: NSMenu?
     private var annotateItem: NSMenuItem?
     private var dictateItem: NSMenuItem?
+    private var talkItem: NSMenuItem?
     private var recentMenu: NSMenu?
     private var lastAppliedDockVisibility: Bool?
     /// Closing the main window takes Sayzen out of the Dock; it keeps working from the menu bar.
@@ -91,13 +92,7 @@ enum LaunchMode: Equatable {
         updater?.availability.onChange = { [weak coordinator] status in coordinator?.main.emit("update-status-changed", status.payload) }
         applyApplicationPreferences(coordinator.backend.settings)
         coordinator.showMain()
-        requestMissingPermissions()
-    }
-    /// Sayzen cannot hear or type without these, and Fn needs Accessibility before any recording can start.
-    /// Asking at launch also lists Sayzen in System Settings under its current signature.
-    private func requestMissingPermissions() {
-        if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined { AVCaptureDevice.requestAccess(for: .audio) { _ in } }
-        if !AXIsProcessTrusted() { _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) }
+        // First launch explains each permission before the person chooses it in onboarding.
     }
     func applicationDidBecomeActive(_ notification: Notification) { coordinator?.backend.followLoginItem() }
     func applicationDidHide(_ notification: Notification) { coordinator?.applicationHidden() }
@@ -200,7 +195,8 @@ enum LaunchMode: Equatable {
         // here records until the same item (or the dictation key) stops it.
         let dictation = item(tray, "tray.dictate", #selector(dictate), own: true)
         dictation.identifier = NSUserInterfaceItemIdentifier("dictate"); dictateItem = dictation
-        item(tray, "tray.talk", #selector(talk), own: true).identifier = NSUserInterfaceItemIdentifier("talk")
+        let talk = item(tray, "tray.talk", #selector(talk), own: true)
+        talk.identifier = NSUserInterfaceItemIdentifier("talk"); talkItem = talk
         item(tray, "tray.pulse_now", #selector(pulseNow), own: true).identifier = NSUserInterfaceItemIdentifier("pulse_now")
         // Annotate: record the screen while drawing on it and talking; while it records, the same item stops it.
         let annotate = item(tray, "tray.annotate", #selector(annotate), own: true)
@@ -233,6 +229,11 @@ enum LaunchMode: Equatable {
         if menu === microphoneMenu { rebuildMicrophoneMenu(menu) }
         if menu === trayMenu {
             annotateItem?.title = menuStrings[coordinator.annotateRecording ? "tray.annotate_stop" : "tray.annotate"]
+            // Don't let a Stop item turn into Start if a reply finishes while the menu is open.
+            let controlling = coordinator.computer.active != nil
+            let listening = coordinator.conversation?.isActive == true
+            talkItem?.title = menuStrings[controlling ? "tray.computer_stop" : listening ? "tray.talk_stop" : "tray.talk"]
+            talkItem?.action = controlling ? #selector(stopComputer) : listening ? #selector(stopListening) : #selector(talk)
             let dictating = coordinator.model.voiceSession.capturing && coordinator.model.mode == .dictation
             dictateItem?.title = menuStrings[dictating ? "tray.dictate_stop" : "tray.dictate"]
         }
@@ -297,6 +298,10 @@ enum LaunchMode: Equatable {
     }
     @objc private func open() { coordinator.showMain() }
     @objc private func talk() { coordinator.toggleConversation() }
+    @objc private func stopComputer() { coordinator.stopComputer() }
+    @objc private func stopListening() {
+        if coordinator.conversation?.isActive == true { coordinator.toggleConversation() }
+    }
     @objc private func pulseNow() { coordinator.pulseNowFromMenu() }
     @objc private func annotate() { coordinator.toggleAnnotate() }
     @objc private func closeAllWindows() { NSApplication.shared.windows.filter(\.canBecomeMain).forEach { $0.performClose(nil) } }

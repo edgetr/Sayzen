@@ -116,7 +116,6 @@ struct ToastNotice {
                : microphone("microphone_failed", actions: ["open_settings"], data: ["screen": "settings/dictation"])
     }
     static let microphonePrivacyURL = "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
-    static let accessibilityPrivacyURL = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
     private static func microphone(_ kind: String, actions: [String], data: [String: Any]) -> ToastNotice {
         ToastNotice(kind: kind, variant: "error", data: data, actions: actions + ["dismiss"], durationMs: 10_000, id: "microphone")
     }
@@ -129,7 +128,7 @@ struct ToastNotice {
     }
     /// The shortcut listener cannot run without Accessibility, so a shortcut press never reaches Sayzen.
     static var shortcutsOff: ToastNotice {
-        ToastNotice(kind: "shortcuts_off", variant: "error", data: ["url": accessibilityPrivacyURL], actions: ["open_system_settings", "dismiss"], durationMs: 12_000, id: "shortcuts-off")
+        ToastNotice(kind: "shortcuts_off", variant: "error", actions: ["open_system_settings", "dismiss"], durationMs: 12_000, id: "shortcuts-off")
     }
     /// A word the person corrected in dictated text went into the Dictionary; Undo takes it out again.
     /// `spelling` is "yes" when only its capitals changed, so the wording doesn't repeat the word.

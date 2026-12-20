@@ -650,6 +650,11 @@ private actor MCPConnection {
             approvalPayloads[id] = nil
             guard let approval = approvals.removeValue(forKey:id) else { throw MCPRuntimeError.unavailable }
             approval.deadline.cancel()
+            // Retire the card before the next step can emit another request. Two consecutive
+            // approvals can arrive within the same coalesced island snapshot.
+            if approval.server == "sayzen", approval.tool == "computer" {
+                eventSink?("command-tool-approval-closed", ["requestId": id])
+            }
             if decision == "always_allow" { do { try setPolicy(approval.server,approval.tool,"auto") } catch { approval.continuation.resume(throwing:error); throw error } }
             approval.continuation.resume(returning:decision != "deny"); return NSNull()
         case "probe_server_runtime": return probe(try string(args,"runtime"))
@@ -657,20 +662,33 @@ private actor MCPConnection {
         default: return nil
         }
     }
-    func toolDefinitions() async throws -> [[String:Any]] {
+    enum Catalog { case coordinator, all }
+
+    func toolDefinitions(_ catalog: Catalog = .all) async throws -> [[String:Any]] {
         if let configurationError { throw configurationError }
-        try await refreshServers(servers.filter { $0.enabled && tools[$0.id] == nil }.map(\.id))
+        // The coordinator can only offer built-ins. Discover external tools when a task
+        // actually needs the full catalog, keeping a slow connector off the voice path.
+        // Held Commands without the task router still use their original full catalog.
+        let includeServers = catalog == .all || !offersBuiltin(server: BuiltinServer.sayzen, name: "assistant_task")
+        if includeServers {
+            try await refreshServers(servers.filter { $0.enabled && tools[$0.id] == nil }.map(\.id))
+        }
         var values: [[String:Any]] = []
-        for server in servers where server.enabled {
+        for server in servers where includeServers && server.enabled {
             for tool in tools[server.id] ?? [] {
                 guard let name = tool["name"] as? String, server.toolEnabled[name] != false, server.toolApproval[name] != "deny", let schema = tool["inputSchema"] as? [String:Any] else { continue }
                 values.append(["name":exportedName(server.id,name),"description":tool["description"] as? String ?? tool["title"] as? String ?? name,"input_schema":schema])
             }
         }
         for (key,builtin) in builtins where builtinEnabled[key] != false && builtinApproval[key] != "deny" { values.append(["name":exportedName(builtin.server,builtin.name),"description":builtin.description,"input_schema":builtin.schema]) }
+        values.removeAll { $0["name"] as? String == ComputerTool.name }
         return values.sorted { ($0["name"] as? String ?? "") < ($1["name"] as? String ?? "") }
     }
     func toolMetadata(name: String) -> [String:Any] {
+        if name == ComputerTool.name {
+            return ["serverId": "sayzen", "serverName": "Sayzen", "toolName": "computer",
+                    "toolTitle": MenuStrings(language: "en")["computer.title"], "name": name]
+        }
         if let builtin = builtins.values.first(where:{exportedName($0.server,$0.name) == name}) {
             return ["serverId":builtin.server,"serverName":builtin.server == "sayzen" ? "Sayzen":builtin.server.capitalized,"toolName":builtin.name,"toolTitle":builtin.title,"name":name]
         }
@@ -681,7 +699,35 @@ private actor MCPConnection {
         }
         return ["serverId":"unknown","serverName":"Unknown tool","toolName":name,"toolTitle":name,"name":name]
     }
+    /// Computer actions exist only inside an attended voice turn. Even a forged call from a
+    /// worker or a server exporting the same name must never dispatch one.
+    func authorizeComputer(_ operation: UUID, arguments: [String: Any], detail: String, preview: CommandImageContext?) async throws {
+        guard !unattendedOperations.contains(operation) else { throw MCPRuntimeError.unattended }
+        guard builtinApproval["sayzen:computer"] != "deny", builtinEnabled["sayzen:computer"] != false else { throw MCPRuntimeError.denied }
+        // The island can zoom to inspect the exact JPEG. Only this command-only event carries it.
+        let picture = preview.map {
+            ["identity": $0.identity, "thumbnailDataUri": "data:\($0.mediaType);base64," + $0.data.base64EncodedString()]
+        }
+        try await authorize(server: "sayzen", tool: "computer", title: MenuStrings(language: "en")["computer.title"],
+                            arguments: arguments, policy: "ask", operationID: operation, preview: picture,
+                            subject: ["kind": "computer", "detail": detail], allowsAlwaysAllow: false)
+        try Task.checkCancellation()
+        guard !unattendedOperations.contains(operation), builtinApproval["sayzen:computer"] != "deny",
+              builtinEnabled["sayzen:computer"] != false else { throw MCPRuntimeError.changed }
+    }
+
+    func computerApprovalID(for operation: UUID) -> String? {
+        approvals.first { id, pending in
+            pending.operationID == operation && isComputerApproval(id)
+        }?.key
+    }
+
+    func isComputerApproval(_ request: String) -> Bool {
+        approvals[request]?.server == "sayzen" && approvals[request]?.tool == "computer"
+    }
+
     func callTool(name: String, arguments: [String:Any], operationID: UUID? = nil) async throws -> String {
+        guard name != ComputerTool.name else { throw MCPRuntimeError.unavailable }
         try Task.checkCancellation()
         guard (try mcpJSON(arguments)).count <= 1024*1024 else { throw MCPRuntimeError.outputLimit }
         if let (key,builtin) = builtins.first(where:{exportedName($0.value.server,$0.value.name) == name}) {
@@ -813,7 +859,13 @@ private actor MCPConnection {
     private func cancelApprovals(server: String) {
         for (id, approval) in approvals where approval.server == server { resolveApproval(id,error:MCPRuntimeError.changed) }
     }
-    private func resolveApproval(_ id: String,error: Error) { approvalPayloads[id] = nil; guard let value = approvals.removeValue(forKey:id) else { return }; value.deadline.cancel(); value.continuation.resume(throwing:error) }
+    private func resolveApproval(_ id: String, error: Error) {
+        approvalPayloads[id] = nil
+        guard let value = approvals.removeValue(forKey: id) else { return }
+        value.deadline.cancel()
+        if value.server == "sayzen", value.tool == "computer" { eventSink?("command-tool-approval-closed", ["requestId": id]) }
+        value.continuation.resume(throwing: error)
+    }
     private func setPolicy(_ id: String,_ name: String,_ policy: String) throws {
         if let index = servers.firstIndex(where:{$0.id == id}) { servers[index].toolApproval[name] = policy } else if builtins["\(id):\(name)"] != nil { builtinApproval["\(id):\(name)"] = policy } else { throw MCPRuntimeError.unavailable }
         try persist()

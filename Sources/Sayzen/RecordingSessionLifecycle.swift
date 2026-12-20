@@ -26,6 +26,8 @@ struct RecordingShortPressSoundTiming {
     /// In-memory audio (a meeting's pieces); fixtures without it can't transcribe meetings.
     var transcribeSamples: (([Float], String?, [VocabularyEntry]) async throws -> String)? = nil
     var apiKey: (LLMProvider) throws -> String = { _ in "" }
+    /// A URLProtocol fixture can exercise the real provider's full multi-round tool path.
+    var providerSession: URLSession?
     var complete: (LLMProvider, String, String, String, String) async throws -> String = { _, _, _, _, _ in throw CancellationError() }
     var completeMessages: ((LLMProvider, String, String, String, [[String: Any]]) async throws -> String)? = nil
     var completeMessagesWithContext: ((LLMProvider, String, String, String, [[String: Any]], @escaping @Sendable (CommandToolContext) async -> Void) async throws -> String)? = nil

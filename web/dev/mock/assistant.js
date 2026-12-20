@@ -39,6 +39,11 @@
   };
   const payload = () => ({ ...state, schedules: [...state.schedules], feed: [...state.feed] });
   const changed = () => mock.emit("assistant-home-changed", payload());
+  mock.state.setAssistantKeyPresence = hasKey => {
+    if (state.hasKey === hasKey) return;
+    state.hasKey = hasKey;
+    changed();
+  };
 
   /** A reply that streams in, as the engine sends it: steps first, then the words. */
   function answer(text) {

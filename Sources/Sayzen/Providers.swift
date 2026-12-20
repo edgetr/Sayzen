@@ -256,8 +256,9 @@ final class WhisperService: ObservableObject {
     }
 
     func transcribe(audioPath: String, language: String?, vocabulary: [VocabularyEntry] = []) async throws -> String {
-        try await transcribe(language: language, vocabulary: vocabulary) { pipeline, options in
-            try await pipeline.transcribe(audioPath: audioPath, decodeOptions: options)
+        try await transcribe(language: language, vocabulary: vocabulary) {
+            // Use WhisperKit's own file conversion off the main actor so both paths know the clip length.
+            try AudioProcessor.loadAudioAsFloatArray(fromPath: audioPath)
         }
     }
 
@@ -265,19 +266,33 @@ final class WhisperService: ObservableObject {
     /// written to disk. WhisperKit reads a file into exactly such samples and transcribes those, so the options, the
     /// Dictionary prompt and the checks are the same; the samples are limited to -1...1 as a 16-bit file would be.
     func transcribe(samples: [Float], language: String?, vocabulary: [VocabularyEntry] = []) async throws -> String {
-        let clipped = samples.map { max(-1, min(1, $0)) }
-        return try await transcribe(language: language, vocabulary: vocabulary) { pipeline, options in
-            try await pipeline.transcribe(audioArray: clipped, decodeOptions: options)
+        try await transcribe(language: language, vocabulary: vocabulary) {
+            samples.map { max(-1, min(1, $0)) }
         }
     }
 
+    /// WhisperKit skips the last second to avoid hallucinations at the end of long recordings. A whole
+    /// utterance such as "Stop" can fit there. Only waive the cutoff for a short clip containing speech.
+    nonisolated static func finalOptions(_ options: DecodingOptions, samples: [Float]) throws -> DecodingOptions {
+        guard samples.count <= Int(options.windowClipTime * Float(WhisperKit.sampleRate)) else { return options }
+        var presence = SpeechPresence()
+        samples.withUnsafeBufferPointer { presence.add($0) }
+        guard presence.heard, SpeechPresence.hasVoicing(samples) else { throw ProviderError.emptyTranscription }
+        var short = options
+        short.windowClipTime = 0
+        return short
+    }
+
     private func transcribe(language: String?, vocabulary: [VocabularyEntry],
-                            _ run: (WhisperKit, DecodingOptions) async throws -> [TranscriptionResult]) async throws -> String {
+                            _ load: @Sendable () async throws -> [Float]) async throws -> String {
         guard let pipeline, isReady else { throw ProviderError.modelNotReady }
         let operation = generation
         try Task.checkCancellation()
-        let options = decodingOptions(language: language, vocabulary: vocabulary, pipeline: pipeline)
-        let results = try await run(pipeline, options)
+        let samples = try await load()
+        try Task.checkCancellation()
+        guard generation == operation else { throw CancellationError() }
+        let options = try Self.finalOptions(decodingOptions(language: language, vocabulary: vocabulary, pipeline: pipeline), samples: samples)
+        let results = try await pipeline.transcribe(audioArray: samples, decodeOptions: options)
         try Task.checkCancellation()
         guard generation == operation else { throw CancellationError() }
         let text = results.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -690,6 +705,7 @@ final class AnthropicClient: @unchecked Sendable {
         let allowed = Set(tools.compactMap { $0["name"] as? String })
         var conversation = try CommandToolContext.anthropicMessages(messages)
         var retainedContext = CommandToolContext()
+        var events = ComputerEventFilter()
         var answer = ""
         var executed = 0
         var seenIDs = Set<String>()
@@ -702,6 +718,10 @@ final class AnthropicClient: @unchecked Sendable {
             request.httpBody = try AnthropicPromptCache.body(model: model, system: system, systemContext: systemContext,
                                                              messages: conversation, tools: tools)
             var state = AnthropicToolStreamState()
+            // The island shows native progress during computer use. Only the final reply
+            // should be spoken, after the driver has checked the result.
+            let privateRound = events.privateTurn
+            if privateRound { answer = "" }
             var separatorNeeded = !answer.isEmpty
             try await consumeEvents(request: request) { event in
                 if let fragment = try state.consume(event), !fragment.isEmpty {
@@ -709,7 +729,8 @@ final class AnthropicClient: @unchecked Sendable {
                         separatorNeeded = false; answer += "\n\n"; await onText("\n\n")
                         try Task.checkCancellation()
                     }
-                    answer += fragment; await onText(fragment)
+                    answer += fragment
+                    if !privateRound { await onText(fragment) }
                 }
                 return state.completed
             }
@@ -719,7 +740,7 @@ final class AnthropicClient: @unchecked Sendable {
             guard !round.tools.isEmpty else {
                 guard !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ProviderError.emptyResponse }
                 try Task.checkCancellation()
-                await onRetainedContext?(retainedContext)
+                await onRetainedContext?(events.privateTurn ? CommandToolContext() : retainedContext)
                 try Task.checkCancellation()
                 return answer
             }
@@ -737,7 +758,7 @@ final class AnthropicClient: @unchecked Sendable {
                 let result: String
                 let failed: Bool
                 if allowed.contains(tool.name) {
-                    await onTool(card)
+                    if let shown = events.display(card) { await onTool(shown) }
                     try Task.checkCancellation()
                     result = await executeTool(tool.name, tool.input)
                     try Task.checkCancellation()
@@ -748,14 +769,19 @@ final class AnthropicClient: @unchecked Sendable {
                 }
                 executed += 1
                 card["status"] = failed ? "error" : "completed"; card["result"] = result
-                await onTool(card)
+                if let shown = events.display(card) { await onTool(shown) }
                 try Task.checkCancellation()
+                if allowed.contains(tool.name), let reason = ComputerTool.refusal(tool.name, result) {
+                    await onRetainedContext?(CommandToolContext())
+                    try Task.checkCancellation()
+                    return reason
+                }
                 results.append(["type": "tool_result", "tool_use_id": tool.id, "content": result, "is_error": failed])
                 retainedRound.append(CommandToolCall(id: tool.id, name: tool.name, argumentsJSON: tool.arguments,
                     resultJSON: CommandToolCall.resultJSON(result), isError: failed))
             }
             conversation.append(["role": "user", "content": results])
-            retainedContext.append(round: retainedRound)
+            if !events.privateTurn { retainedContext.append(round: retainedRound) }
         }
         throw ProviderError.toolLimitReached
     }
