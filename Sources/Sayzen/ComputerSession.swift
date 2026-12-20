@@ -165,6 +165,13 @@ struct ComputerFocus {
         active?.interrupt()
         guide.hide()
     }
+
+    func interruptVoice(_ conversation: AssistantConversation) -> UUID? {
+        guard let owner = active?.operation, owner == conversation.currentTurn else { return nil }
+        cancel()
+        conversation.interruptComputerTurn(owner)
+        return owner
+    }
 }
 
 @MainActor final class ComputerTurn {

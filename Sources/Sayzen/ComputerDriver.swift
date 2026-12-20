@@ -308,8 +308,17 @@ actor ComputerDriver {
         func sizes() throws -> [Double] {
             try document.reference.fontSizes(in: range, expected: expected)
         }
+        var appliedStep = false
         func checkSelection() throws {
-            try recheck(document)
+            if appliedStep {
+                _ = try identify()
+                guard let current = try read(document.reference),
+                      document.control.matchesAfterFontStep(current.control, in: bound.window.frame) else {
+                    throw ComputerDriverError.stale
+                }
+            } else {
+                try recheck(document)
+            }
             guard ComputerAX(try root.attributes(["AXFocusedUIElement"])["AXFocusedUIElement"]) == document.reference,
                   try document.reference.confirmsSelection(document.control, in: bound.reference),
                   let box = try read(field.reference),
@@ -334,6 +343,7 @@ actor ComputerDriver {
             try checkSelection()
             try checkApp()
             try item.perform("AXPress")
+            appliedStep = true
             let _: Bool = try await ComputerReadback.wait(failure: .font_unverified) {
                 try checkSelection()
                 let current = try sizes()

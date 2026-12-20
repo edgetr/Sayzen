@@ -696,11 +696,7 @@ private final class VoiceWebPanel: NSPanel {
         }
         stopMicrophoneMonitor(); persistentRecording = persistent
         // Dictating or asking one question during a conversation: it stops hearing until that's done.
-        if let conversation, conversation.isListening {
-            // An approval the conversation is waiting on would be hidden behind this question: it is declined instead.
-            if conversation.thinking, let turn = conversation.currentTurn { _ = mcp.cancelPendingApprovals(operationID: turn) }
-            conversation.pause()
-        }
+        conversation?.pauseForRecording { turn in _ = mcp.cancelPendingApprovals(operationID: turn) }
         var continues = followUp || (mode == .assistant && model.mode == .assistant && model.phase == .answer)
         if mode == .assistant, let id = islandNotices.currentID, let notice = islandNotices.continueCurrent(id: id) {
             model.prepareAgentContinuation(notice); continues = true; presentedNoticeID = nil
@@ -1379,10 +1375,8 @@ extension WebCoordinator: ConversationHost {
             if self.pendingReplySpeech?.turn == started.currentTurn { self.pendingReplySpeech = nil }
         }
         started.onVoiceInterruption = { [weak self, weak started] in
-            guard let self, let owner = self.computer.active?.operation, started?.currentTurn == owner else { return }
-            self.pendingReplySpeech = nil
-            self.computer.cancel()
-            started?.interruptComputerTurn(owner)
+            guard let self, let started, let owner = self.computer.interruptVoice(started) else { return }
+            if self.pendingReplySpeech?.turn == owner { self.pendingReplySpeech = nil }
         }
         // Talk can start a moment before speech. Closing the hint or the document
         // during that gap must never redirect the practice request into a different window.

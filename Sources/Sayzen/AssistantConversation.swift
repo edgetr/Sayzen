@@ -501,6 +501,16 @@ extension ConversationHost {
         }
     }
 
+    /// A held question can interrupt a computer turn just like a spoken correction.
+    /// Retire that turn before pausing so its cancellation cannot become a spoken answer.
+    func pauseForRecording(cancelApprovals: (UUID) -> Void) {
+        guard isListening else { return }
+        onVoiceInterruption?()
+        // Any other approval would be hidden behind the new question.
+        if thinking, let currentTurn { cancelApprovals(currentTurn) }
+        pause()
+    }
+
     /// While the person dictates or holds the key for a single question, the conversation stops hearing them.
     func pause() {
         guard phase == .listening else { return }

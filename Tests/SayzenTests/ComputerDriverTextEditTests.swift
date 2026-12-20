@@ -403,7 +403,8 @@ import XCTest
         guard exerciseInput else { return }
         // Move a full selection out of the way using a verified append, then exercise insertion
         // at the caret. Add enough content to get a real vertical scrollbar in the sample.
-        for (action, input) in [("append", "\nChecklist"), ("type", String(repeating: "\nCheck the tide", count: 100))] {
+        let rows = String(repeating: "\nCheck the tide", count: 100)
+        for (action, input) in [("append", "\nChecklist"), ("type", rows)] {
             let scene = try await driver.observe(query: "AXTextArea")
             let expected = original + (action == "type" ? "\nChecklist" : "")
             guard await practice.visible(), scene.text.contains("value=" + expected.debugDescription) else { throw ComputerDriverError.window }
@@ -424,5 +425,30 @@ import XCTest
         XCTAssertEqual(moved.window.identity, window.identity)
         XCTAssertEqual(NSEvent.mouseLocation, pointer)
         print("TextEdit scroll and readback took \(start.duration(to: .now))")
+
+        // An overflowing document can change its AX frame on every point of a size change.
+        // Use the original text-area reference to check every character independently.
+        let expected = original + "\nChecklist" + rows
+        let range = NSRange(location: 0, length: expected.utf16.count)
+        let document = try await driver.observe(query: "AXTextArea")
+        let node = try id(document, containing: "AXTextArea", allowing: "point")
+        let locate = try await driver.prepare(action: "point", id: node)
+        let result = try await driver.perform(locate)
+        let reference = try XCTUnwrap(result.highlightReference)
+        let initial = try reference.fontSizes(in: range, expected: expected)
+        guard initial.allSatisfy({ $0 == 16 }), initial.count == range.length else { throw ComputerDriverError.font_unverified }
+        for size in [20, 16] {
+            guard await practice.visible(), try await driver.identify() == window else { throw ComputerDriverError.window }
+            let current = try await driver.observe(query: "AXTextArea")
+            let area = try id(current, containing: "AXTextArea", allowing: "format_all")
+            let resize = try await driver.prepare(action: "format_all", id: area, value: String(size))
+            let start = ContinuousClock.now
+            let changed = try await driver.perform(resize)
+            XCTAssertEqual(changed.fontSize, size)
+            let verified = try reference.fontSizes(in: range, expected: expected)
+            XCTAssertEqual(verified.count, range.length)
+            XCTAssertTrue(verified.allSatisfy { $0 == Double(size) })
+            print("TextEdit overflowing document at \(size) pt and independent readback took \(start.duration(to: .now))")
+        }
     }
 }

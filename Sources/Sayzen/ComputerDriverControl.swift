@@ -82,7 +82,7 @@ enum ComputerReadback {
 struct ComputerControl: Equatable {
     let role: String
     let label: String
-    let frame: CGRect
+    var frame: CGRect
     var value: String?
     var selection: NSRange?
     var enabled = true
@@ -188,6 +188,18 @@ struct ComputerControl: Equatable {
         guard self == other, label.utf8.elementsEqual(other.label.utf8), nativeIdentifier.utf8.elementsEqual(other.nativeIdentifier.utf8) else { return false }
         if let value, let actual = other.value { return value.utf8.elementsEqual(actual.utf8) }
         return true
+    }
+
+    /// TextEdit reports the entire document's height and scroll offset. After a Font
+    /// menu step only those two dimensions may change. The window stays fixed.
+    func matchesAfterFontStep(_ current: Self, in window: CGRect) -> Bool {
+        guard isTextEditDocument, role == "AXTextArea", focused, enabled, !webContent,
+              let selection, selection.length > 0, selectedText != nil,
+              frame.minX == current.frame.minX, frame.width == current.frame.width,
+              frame.intersects(window), current.frame.intersects(window) else { return false }
+        var expected = self
+        expected.frame = current.frame
+        return expected.matches(current)
     }
 
     /// TextEdit can show a blank size when a selection covers several styles. Only the displayed value may

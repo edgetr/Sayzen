@@ -506,6 +506,28 @@ final class ComputerDriverTests: XCTestCase {
         }
     }
 
+    func testOnlyVerticalDocumentReflowIsAllowedAfterAFontStep() {
+        let window = CGRect(x: 0, y: 0, width: 600, height: 400)
+        var original = document("A café")
+        original.selection = NSRange(location: 0, length: 1)
+        original.frame = CGRect(x: 10, y: -100, width: 500, height: 900)
+        var reflowed = original
+        reflowed.frame = CGRect(x: 10, y: -120, width: 500, height: 1020)
+        XCTAssertFalse(original.matches(reflowed), "ordinary approval comparisons must still reject a moved control")
+        XCTAssertTrue(original.matchesAfterFontStep(reflowed, in: window))
+        XCTAssertTrue(reflowed.matchesAfterFontStep(original, in: window))
+        let changes: [(inout ComputerControl) -> Void] = [
+            { $0.frame.origin.x += 1 }, { $0.frame.size.width += 1 }, { $0.frame.origin.y = window.maxY + 1 },
+            { $0.selection?.location = 1 }, { $0.nativeIdentifier = "other" }, { $0.value = "A cafe\u{301}" },
+            { $0.focused = false }, { $0.enabled = false }, { $0.isTextEditDocument = false }, { $0.webContent = true }
+        ]
+        for change in changes {
+            var changed = reflowed
+            change(&changed)
+            XCTAssertFalse(original.matchesAfterFontStep(changed, in: window))
+        }
+    }
+
     func testFormatAllCardNamesAllTextAndOnlySizeDisplayMayChangeOnSelection() throws {
         let text = "First 🌳 " + String(repeating: "a", count: 600) + " last word"
         let area = document(text)

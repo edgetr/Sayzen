@@ -14,6 +14,7 @@ import XCTest
         /// Each turn: the tool calls the model makes, then its reply.
         var script: [(calls: [(String, [String: Any])], reply: String)] = []
         var turnDelay: Duration = .zero
+        var respond: (() async throws -> String)?
         var transcriptionText = ""
         var transcriptions = [String]()
         var transcriptionCount = 0
@@ -25,6 +26,7 @@ import XCTest
                                  onText: @escaping @MainActor (String) -> Void, onTool: @escaping @MainActor ([String: Any]) -> Void,
                                  execute: @escaping @MainActor (String, [String: Any]) async -> String) async throws -> String {
             turns.append((system + systemContext, messages)); stableSystems.append(system)
+            if let respond { return try await respond() }
             if turnDelay > .zero { try await Task.sleep(for: turnDelay) }
             let step = script.isEmpty ? (calls: [], reply: "OK.") : script.removeFirst()
             for (index, call) in step.calls.enumerated() {
@@ -220,6 +222,60 @@ import XCTest
         XCTAssertEqual(second.messages.first?["content"] as? String, "Make it 20 points.")
         XCTAssertEqual(second.messages.last?["content"] as? String, "Actually, 16.")
         XCTAssertEqual(host.recorded.map(\.said), ["Actually, 16."])
+    }
+
+    func testHeldCommandRetiresOnlyItsActiveVoiceTurnBeforePausing() async throws {
+        let host = Host(), fixture = SampleComputerSession()
+        let voice = AssistantConversation(host: host, timing: quick, listens: false)
+        defer { voice.dismiss(); fixture.close() }
+        var interrupted: UUID?
+        voice.onVoiceInterruption = { [weak voice] in
+            if let voice { interrupted = fixture.session.interruptVoice(voice) }
+        }
+        var completed = false
+        host.respond = {
+            defer { completed = true }
+            let work = fixture.turn(voice.id, operation: try XCTUnwrap(voice.currentTurn))
+            return try await work.run {
+                _ = await work.route(ComputerTool.name, ["action": "observe"])
+                fixture.automatic = nil
+                _ = await work.route(ComputerTool.name, ["action": "format_all", "id": "c1", "value": "20"])
+                return "Late reply"
+            }
+        }
+        voice.receive(text: "Make it 20 points.")
+        await waitUntil(fixture.cards.count == 2)
+        let turn = try XCTUnwrap(voice.currentTurn)
+        let source = try XCTUnwrap(fixture.session.commandSource(listening: voice.id, thinking: voice.thinking, followUp: false))
+        voice.pauseForRecording { _ in XCTFail("The computer approval must close with its owning turn") }
+        XCTAssertEqual(interrupted, turn)
+        XCTAssertNil(fixture.mcp.computerApprovalID(for: turn))
+        XCTAssertNil(voice.currentTurn)
+        XCTAssertFalse(voice.thinking)
+        let held = UUID()
+        fixture.session.continueFrom(source, in: held)
+        await fixture.driver.rename("Another document")
+        let blocked = await fixture.turn(held).route(ComputerTool.name, ["action": "observe"])
+        XCTAssertTrue(blocked?.hasPrefix("Error:") == true)
+        voice.resume(selection: .system)
+        await waitUntil(completed)
+        XCTAssertTrue(host.recorded.isEmpty, "No interrupted answer reaches the speech queue on resume")
+        XCTAssertEqual(voice.turns.last?.said, "Make it 20 points.")
+
+        // Pausing an ordinary reply must not retire it or another operation.
+        host.respond = nil
+        host.turnDelay = .milliseconds(100)
+        voice.receive(text: "What is a point?")
+        await waitUntil(host.turns.count == 2)
+        let ordinary = try XCTUnwrap(voice.currentTurn)
+        let unrelated = fixture.turn()
+        fixture.automatic = "allow_once"
+        _ = await unrelated.route(ComputerTool.name, ["action": "observe"])
+        voice.pauseForRecording { XCTAssertEqual($0, ordinary) }
+        XCTAssertNil(interrupted)
+        XCTAssertTrue(fixture.session.active === unrelated)
+        await waitUntil(host.recorded.count == 1)
+        XCTAssertEqual(host.recorded.map(\.reply), ["OK."])
     }
 
     func testNoiseTranscribingInAnotherWindowDoesNotOwnNextRealUtterance() async {

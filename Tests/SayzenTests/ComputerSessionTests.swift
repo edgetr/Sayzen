@@ -80,8 +80,8 @@ actor SampleComputerDriver: ComputerOperating {
         _ = try await mcp.invoke("respond_mcp_tool_approval", args: ["requestId": id, "decision": decision])
     }
 
-    func turn(_ conversation: UUID = UUID()) -> ComputerTurn {
-        ComputerTurn(session: session, operation: UUID(), conversation: conversation,
+    func turn(_ conversation: UUID = UUID(), operation: UUID = UUID()) -> ComputerTurn {
+        ComputerTurn(session: session, operation: operation, conversation: conversation,
                      focus: session.focus(app.pid), provider: "Fixture") { [weak self] picture, query in
             guard let self else { throw CancellationError() }
             XCTAssertEqual(picture.data, self.picture.data)
