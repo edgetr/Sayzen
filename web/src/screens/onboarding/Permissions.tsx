@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { RiComputerLine, RiCursorLine, RiKeyboardLine, RiMicLine } from "@remixicon/react";
+import { RiCursorLine, RiKeyboardLine, RiMicLine } from "@remixicon/react";
 import { invoke, platform } from "@/lib/bridge";
 import { Button, Callout, SettingRow } from "@/ui";
 import { FnKeyNotice } from "@/screens/settings/FnKeyNotice";
@@ -9,20 +9,18 @@ import { Confirm } from "./motion";
 import { useRecheck, type Permissions } from "./engine";
 import type { StepProps } from "./index";
 
-type Kind = "microphone" | "accessibility" | "input_monitoring" | "screen_recording";
+type Kind = "microphone" | "accessibility" | "input_monitoring";
 const requests: Record<Kind, string> = {
   microphone: "request_microphone_permission",
   accessibility: "request_accessibility_permission",
   input_monitoring: "request_input_monitoring_permission",
-  screen_recording: "request_screen_recording_permission",
 };
 const icons: Record<Kind, ReactNode> = {
   microphone: <RiMicLine size={20} />, accessibility: <RiCursorLine size={20} />, input_monitoring: <RiKeyboardLine size={20} />,
-  screen_recording: <RiComputerLine size={20} />,
 };
-/** Needed to continue. Screen Recording is optional: without it, Commands just don't see the screen. */
+/** Only what dictation needs. Optional pictures are explained and requested separately in Settings. */
 const required: Kind[] = platform() === "windows" ? ["microphone"] : ["microphone", "accessibility", "input_monitoring"];
-const shown: Kind[] = platform() === "windows" ? required : [...required, "screen_recording"];
+export const allowsDictation = (permissions: Permissions) => required.every(kind => permissions[kind]);
 
 /** Live permission status, checked again every moment and whenever the window comes back to the front. */
 export function usePermissions() {
@@ -38,11 +36,11 @@ export function usePermissions() {
 export function PermissionsStep({ next, back }: StepProps) {
   const { t } = useTranslation("onboarding");
   const { permissions, failed, check } = usePermissions();
-  const { error, run } = useAction();
+  const { busy, error, run, clearError } = useAction();
   const [asked, setAsked] = useState<Set<Kind>>(new Set());
 
   const granted = (kind: Kind) => !!permissions?.[kind];
-  const allGranted = !!permissions && required.every(granted);
+  const allGranted = !!permissions && allowsDictation(permissions);
 
   const request = (kind: Kind) => run(async () => {
     setAsked(previous => new Set(previous).add(kind));
@@ -52,7 +50,7 @@ export function PermissionsStep({ next, back }: StepProps) {
 
   // The first press shows macOS's own prompt; once it has been answered, only System Settings can change it.
   const label = (kind: Kind) => platform() === "windows" ? t("permissions.open_settings") : kind === "microphone" && !permissions?.microphone_denied && !asked.has(kind) ? t("permissions.allow")
-    : (kind === "input_monitoring" || kind === "screen_recording") && !asked.has(kind) ? t("permissions.allow") : t("permissions.open_settings");
+    : kind === "input_monitoring" && !asked.has(kind) ? t("permissions.allow") : t("permissions.open_settings");
 
   return (
     <StepFrame
@@ -65,7 +63,7 @@ export function PermissionsStep({ next, back }: StepProps) {
       }
     >
       <div className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-raised" aria-live="polite">
-        {shown.map(kind => (
+        {required.map(kind => (
           <SettingRow
             key={kind}
             icon={icons[kind]}
@@ -73,7 +71,7 @@ export function PermissionsStep({ next, back }: StepProps) {
             description={t(`permissions.${kind}.body`)}
             control={permissions === undefined ? null : (
               <Confirm done={granted(kind)} className="min-h-8" confirmation={animate => <Done animate={animate}>{t("permissions.allowed")}</Done>}>
-                <Button size="sm" onClick={() => request(kind)} aria-label={`${label(kind)}: ${t(`permissions.${kind}.title`)}`}>{label(kind)}</Button>
+                <Button size="sm" disabled={busy} onClick={() => request(kind)} aria-label={`${label(kind)}: ${t(`permissions.${kind}.title`)}`}>{label(kind)}</Button>
               </Confirm>
             )}
           />
@@ -81,7 +79,7 @@ export function PermissionsStep({ next, back }: StepProps) {
       </div>
       {/* fn is the default dictation key; macOS may take it first (emoji, input source). */}
       <FnKeyNotice />
-      {error && <Callout tone="danger" action={<Button size="sm" onClick={check}>{t("retry")}</Button>}>{error}</Callout>}
+      {error && !allGranted && <Callout tone="danger" action={<Button size="sm" onClick={() => { clearError(); check(); }}>{t("retry")}</Button>}>{error}</Callout>}
       {failed && !error && <Callout tone="danger" action={<Button size="sm" onClick={check}>{t("retry")}</Button>}>{t("permissions.check_failed")}</Callout>}
     </StepFrame>
   );

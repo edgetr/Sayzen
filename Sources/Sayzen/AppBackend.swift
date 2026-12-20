@@ -128,7 +128,7 @@ enum SayzenVersion {
         "selected_languages": ["en"], "copy_to_clipboard": false, "mute_background": true, "live_words": true,
         "interaction_sounds": true, "floating_controls_vertical_offset": 0,
         "launch_at_login": false, "show_in_topbar": true, "show_in_dock": true,
-        "beta_features_enabled": true, "dictionary_from_projects": true, "commands_see_screen": true, "learn_corrections": true,
+        "beta_features_enabled": true, "dictionary_from_projects": true, "commands_see_screen": false, "computer_enabled": false, "learn_corrections": true,
         // The hands-free assistant and its agents.
         "approve_everything": false, "agent_worktrees": true, "keep_awake": true, "default_agent": NSNull(),
         // Coding agents may read notes through `Sayzen mcp` only once the person turns this on.
@@ -189,15 +189,26 @@ enum SayzenVersion {
         let priorSaved = saved, priorSettings = settings, priorDictionary = dictionary, priorRules = formattingRules, priorSnippets = model.snippets
         let priorPreferences = model.preferences, priorVocabulary = model.vocabulary, priorCommands = model.commands
         let priorRetention = model.recordingRetentionDays
+        let priorScreen = model.commandsSeeScreen
         do { let result = try change(); try save(); return result }
-        catch { saved = priorSaved; settings = priorSettings; dictionary = priorDictionary; formattingRules = priorRules; model.snippets = priorSnippets; model.preferences = priorPreferences; model.vocabulary = priorVocabulary; model.commands = priorCommands; model.recordingRetentionDays = priorRetention; throw error }
+        catch { saved = priorSaved; settings = priorSettings; dictionary = priorDictionary; formattingRules = priorRules; model.snippets = priorSnippets; model.preferences = priorPreferences; model.vocabulary = priorVocabulary; model.commands = priorCommands; model.recordingRetentionDays = priorRetention; model.commandsSeeScreen = priorScreen; throw error }
     }
+    /// Opt-in has its own main-window command, outside generic preference updates.
+    func setComputerEnabled(_ enabled: Bool, screenAllowed: Bool) throws {
+        try transaction {
+            settings["computer_enabled"] = enabled
+            // A future Screen Recording grant for a window must not silently enable whole-display sharing.
+            if enabled && !screenAllowed { settings["commands_see_screen"] = false }
+        }
+        onEvent?("settings-changed", settings)
+    }
+
     private func syncPreferences() {
         model.preferences.copyToClipboard = settings["copy_to_clipboard"] as? Bool ?? false
         model.preferences.interactionSounds = settings["interaction_sounds"] as? Bool ?? true
         model.preferences.launchAtLogin = settings["launch_at_login"] as? Bool ?? false
         model.preferences.keepHistory = settings["save_history"] as? Bool ?? true
-        model.commandsSeeScreen = settings["commands_see_screen"] as? Bool ?? true
+        model.commandsSeeScreen = settings["commands_see_screen"] as? Bool == true && settings["computer_enabled"] as? Bool != true
         model.recordingRetentionDays = Int(settings["recording_retention_days"] as? Double ?? (settings["recording_retention_days"] as? Int).map(Double.init) ?? 30)
         model.preferences.language = SpokenLanguages.whisperLanguage(settings["selected_languages"] as? [String] ?? [])
         model.vocabulary = Self.vocabulary(dictionary)
@@ -419,6 +430,7 @@ enum SayzenVersion {
         case "sayzen_save_provider_settings":
             let value = args["settings"] as? [String: Any] ?? args
             let prior = model.preferences, previousProvider = model.selectedProvider
+            let previousAssistant = model.assistantModel()
             let selected: LLMProvider
             if let raw = value["llm_provider"] {
                 guard let name = raw as? String, let parsed = LLMProvider(rawValue: name) else { throw LocalCommandError(message: "Choose Anthropic, OpenAI, or OpenRouter.", code: "invalid_provider") }
@@ -477,6 +489,10 @@ enum SayzenVersion {
                     if let name = models[.openRouter] { model.preferences.openRouterModel = name }
                 }
             } catch { model.preferences = prior; throw error }
+            let assistantModel = model.assistantModel()
+            if previousAssistant.provider != assistantModel.provider || previousAssistant.model != assistantModel.model {
+                model.computer?.invalidate()
+            }
             if previousProvider != selected { model.refreshProviderSelection() }
             onEvent?("settings-changed", settings); return providerSettings()
         case "sayzen_save_key":
@@ -620,7 +636,11 @@ enum SayzenVersion {
         case "set_boolean_preference":
             let key = try requiredString("key")
             guard ["copy_to_clipboard", "mute_background", "live_words", "interaction_sounds", "launch_at_login", "show_in_topbar", "show_in_dock", "beta_features_enabled", "save_history", "dictionary_from_projects", "commands_see_screen", "learn_corrections", "approve_everything", "agent_worktrees", "keep_awake", "speak_replies", "notes_agent_access", "meetings_enabled", "meetings_keep_audio", "annotate_enabled"].contains(key) else { throw LocalCommandError(message: "Unknown preference") }
-            settings[key] = try enabled()
+            let flag = try enabled()
+            guard !(key == "commands_see_screen" && flag && settings["computer_enabled"] as? Bool == true) else {
+                throw LocalCommandError(message: MenuStrings(language: "en")["computer.paused"])
+            }
+            settings[key] = flag
             if key == "learn_corrections", settings[key] as? Bool == false { correctionLearning.cancelObservation() }
             // Turning project names off takes them out of the Dictionary; turning it on brings them back with a scan.
             if key == "dictionary_from_projects", settings[key] as? Bool == false { dictionary.removeAll(where: Self.isProjectTerm) }

@@ -30,6 +30,35 @@ import XCTest
         let failure = try await runtime.callTool(name:"mcp__fixture__fail",arguments:[:])
         XCTAssertEqual((try JSONSerialization.jsonObject(with:Data(failure.utf8)) as? [String:Any])?["isError"] as? Bool,true)
     }
+    func testCoordinatorDoesNotStartOrOfferWorkerServers() async throws {
+        let (directory, script) = try fixture()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let setup = MCPRuntime(directory: directory, requestTimeout: 2)
+        try await save(setup, script: script)
+        setup.shutdown()
+
+        // Reopen with an empty tool cache and a configured server. The first voice
+        // request must leave that server undiscovered, even if the worker will use it.
+        let runtime = MCPRuntime(directory: directory, requestTimeout: 2)
+        defer { runtime.shutdown() }
+        runtime.registerBuiltin(server: "sayzen", name: "assistant_task", title: "Task", description: "Fixture",
+                                inputSchema: AssistantTasks.schema) { _ in "fixture" }
+        let local = try await runtime.toolDefinitions(.coordinator)
+        XCTAssertEqual(local.compactMap { $0["name"] as? String }, [AssistantTasks.name])
+        let tools = try XCTUnwrap(runtime.listing()["tools"] as? [[String: Any]])
+        XCTAssertFalse(tools.contains { $0["server_id"] as? String == "fixture" })
+        let full = try await runtime.toolDefinitions()
+        XCTAssertTrue(full.contains { $0["name"] as? String == "mcp__fixture__echo" })
+        let again = try await runtime.toolDefinitions(.coordinator)
+        XCTAssertEqual(again.compactMap { $0["name"] as? String }, [AssistantTasks.name])
+
+        _ = try await runtime.invoke("update_mcp_tool_approval_policy",
+            args: ["serverId": "sayzen", "toolName": "assistant_task", "policy": "deny"])
+        let fallback = try await runtime.toolDefinitions(.coordinator)
+        XCTAssertTrue(fallback.contains { $0["name"] as? String == "mcp__fixture__echo" })
+        XCTAssertFalse(fallback.contains { $0["name"] as? String == AssistantTasks.name })
+    }
+
     func testCancellingAServerStopsWhatItStarted() async throws {
         let (directory,script) = try fixture(); defer { try? FileManager.default.removeItem(at:directory) }
         let runtime = MCPRuntime(directory:directory,requestTimeout:1); defer { runtime.shutdown() }

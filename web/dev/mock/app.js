@@ -27,7 +27,7 @@
     beta_features_enabled: true,
     save_history: true,
     dictionary_from_projects: true,
-    commands_see_screen: true,
+    commands_see_screen: windows || params.get("pictures") === "1",
     learn_corrections: true,
     approve_everything: false,
     agent_worktrees: true,
@@ -58,6 +58,14 @@
       enter_to_paste: true,
     },
   };
+  if (params.get("shortcuts") === "none") {
+    settings.hotkeys.push_to_talk = null;
+    settings.hotkeys.persistent = null;
+    settings.hotkeys.persistent_command = null;
+  }
+  if (!windows && params.get("shortcuts") === "custom") {
+    settings.hotkeys.persistent = binding(49, false, "press", 0xC0000);
+  }
   const state = window.__mock.state;
   state.settings = settings;
   const onboarding = params.get("onboarding") === "1";
@@ -131,6 +139,9 @@
         case "set_floating_controls_vertical_offset": settings.floating_controls_vertical_offset = Math.min(80, Math.max(0, Math.round(intent.offset))); break;
         case "set_boolean_preference":
           if (!booleanKeys.includes(intent.key)) throw { message: "Unknown preference" };
+          if (intent.key === "commands_see_screen" && intent.enabled && settings.computer_enabled) {
+            throw { message: "Turn off Computer use before enabling automatic screenshots.", code: "invalid" };
+          }
           settings[intent.key] = !!intent.enabled;
           // AppBackend: turning project names off takes them out of the Dictionary (library.js).
           if (intent.key === "dictionary_from_projects") { if (!settings[intent.key]) state.removeProjectTerms?.(); mock.emit("dictionary-updated", null); }
@@ -309,8 +320,14 @@
       if (windows) return { usage: "do_nothing", fn_shortcut: false, conflict: false, listener_ready: params.get("listener") !== "0" };
       const usage = { nothing: "do_nothing", input: "change_input_source", emoji: "emoji_and_symbols", dictation: "start_dictation" }[params.get("fn")] ?? "system_default";
       const fn_shortcut = ["push_to_talk", "persistent", "command", "persistent_command"].some(slot => settings.hotkeys[slot]?.primary_keycode === 63);
-      return { usage, fn_shortcut, conflict: fn_shortcut && usage !== "do_nothing",
-        listener_ready: params.get("listener") !== "0" && state.permissions.accessibility !== false };
+      const listener_ready = params.get("listener") !== "0" && state.permissions.accessibility && state.permissions.input_monitoring;
+      // NativeHotkeys.reinstallCarbon: simulate successful registration of eligible combinations.
+      const ready = binding => !!binding && (listener_ready || (!binding.primary_is_modifier
+        && binding.primary_keycode < 128 && binding.required_flags !== 0
+        && !(binding.required_flags & 0x800000) && !(binding.required_device_flags & 0x207F)));
+      return { usage, fn_shortcut, conflict: fn_shortcut && usage !== "do_nothing", listener_ready,
+        push_to_talk_ready: ready(settings.hotkeys.push_to_talk), persistent_ready: ready(settings.hotkeys.persistent),
+        command_ready: ready(settings.hotkeys.command), persistent_command_ready: ready(settings.hotkeys.persistent_command) };
     },
   });
 })();

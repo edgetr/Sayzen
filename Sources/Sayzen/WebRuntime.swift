@@ -156,6 +156,21 @@ private final class InteractiveWebView: WKWebView {
             }
         }
     }
+    // A disappearing island also removes the Stop button and the approval card.
+    // Invalidate a pending operation before attempting to show the page again.
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        if isReady, label == "command-modal" {
+            isReady = false
+            coordinator?.computer.cancel()
+        }
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard label == "command-modal", isReady else { return }
+        isReady = false
+        isLoaded = false
+        coordinator?.computer.cancel()
+        view.load(request)
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         isLoaded = true
         coordinator?.surfaceLoaded(self)

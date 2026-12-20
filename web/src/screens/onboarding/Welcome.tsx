@@ -13,6 +13,7 @@ export function Welcome({ next }: StepProps) {
         <div className="sz-label">{t("welcome.label")}</div>
         <div>
           <h1 className="max-w-[18ch] text-[36px] leading-[1.12] font-semibold tracking-[-0.025em] text-ink">{t("welcome.title")}</h1>
+          <p className="mt-3 max-w-[46ch] text-[15px] text-muted">{t("welcome.description")}</p>
         </div>
       </Feature>
       <StepFooter>

@@ -19,9 +19,9 @@ import { AssistantWorkView, sessionTasks, taskWorking } from "./tasks";
 import { AgentMarker, Usage } from "./marker";
 import { MeetingCard, MeetingDone, MeetingMarker, MeetingOffer, MeetingStrip } from "./meeting";
 import { AnnotateBar, AnnotateFailed, AnnotateResultCard, AnnotateSendCard, AnnotateWorking, useAnnotationResult, type AnnotationResult } from "./annotate";
-import { capturing, currentSnapshot, setHooks, useSnapshot, type AgentPermission, type Billing, type Snapshot } from "./native";
+import { capturing, currentSnapshot, setHooks, useSnapshot, type AgentPermission, type Billing, type Computer, type ComputerPractice, type Snapshot } from "./native";
 import { reducedMotion } from "./stream";
-import { lineParts, returnAnswers, shownLines } from "./approvals";
+import { lineParts, namedHidden, returnAnswers, shownLines } from "./approvals";
 
 const EXIT_MS = 380;
 const NOTICE_MS = 20_000;
@@ -30,6 +30,7 @@ const ROW_MS = 1_200;
 /** The answer follows its content on the app's one curve (--spring), settling without overshoot; the marker too. */
 const SPRING: Ease = { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 const MARKER_EASE: Ease = { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+const COMPUTER_EASE: Ease = { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 
 type Approval = {
   assistantTaskId?: string;
@@ -49,6 +50,7 @@ type Approval = {
     the schedule a change leaves (with how it was, for a change). Such a call asks every time. */
 type ScheduleShown = { title: string; prompt: string; repeat: Repeat; enabled: boolean };
 type Subject =
+  | { kind: "computer"; detail: string }
   | { kind: "shared_note"; op: "append" | "edit"; title: string; yours: boolean; ownerName?: string; ownerEmail?: string; adds: string; removes?: string; newTitle?: string }
   | ({ kind: "schedule"; op: "create" | "update" | "pause" | "resume" | "delete" | "run"; before?: ScheduleShown } & ScheduleShown);
 type Notice = {
@@ -71,7 +73,7 @@ type Calls = { turn: string; list: ToolCall[]; requests: Record<string, Approval
 type Decided = { permission: AgentPermission; pressed: Pressed };
 
 /** A plain tool approval (not a task for an agent, not a picture) is asked in the answer, where its line is. */
-const asksInLog = (approval: Approval) => !approval.agentPreview && !approval.preview;
+const asksInLog = (approval: Approval) => !approval.agentPreview && !approval.preview && approval.subject?.kind !== "computer";
 /** Starting or replying to an agent task has its own cards (the task, the handoff), so it gets no line; looking at,
     stopping or discarding one is a line like any tool, and a discard is asked there. */
 const hasLine = (call: ToolCall) => !(call.serverId === "sayzen" && call.toolName === "agent_task" && !["status", "list", "stop", "discard"].includes(String(call.args?.op)));
@@ -133,7 +135,29 @@ function IslandPage() {
   const snapshot = useSnapshot();
   useInterfaceLanguage();
 
-  const [approval, setApproval] = useState<Approval | null>(null);
+  const [toolApproval, setApproval] = useState<Approval | null>(null);
+  // The protected detail and the island snapshot arrive independently. A turn change must neither
+  // discard an early card nor let an old card answer a later request.
+  const [computerCard, setComputerCard] = useState<Approval | null>(null);
+  const closedRequest = useRef<string | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const [answered, setAnswered] = useState<{ id: string; failed: boolean } | null>(null);
+  const pending = snapshot.computer?.requestId;
+  const replying = !!pending && pending === answered?.id;
+  const approval = snapshot.computer
+    ? (!stopping && !replying && pending && pending === computerCard?.requestId ? computerCard : null)
+    : toolApproval;
+  const approvalRef = useRef(approval);
+  approvalRef.current = approval;
+  // Drop the prior window's details as soon as the native request changes. Keep a new event
+  // that arrived just before its matching snapshot.
+  const previousRequest = useRef(pending);
+  useEffect(() => {
+    const previous = previousRequest.current;
+    previousRequest.current = pending;
+    if (previous && previous !== pending) setComputerCard(current => current?.requestId === previous ? null : current);
+  }, [pending]);
+  useEffect(() => { if (!snapshot.computer) setStopping(false); }, [snapshot.computer]);
   const [notice, setNotice] = useState<{ notice: Notice; replyKey: ReplyKey } | null>(null);
   const [tasks, setTasks] = useState<Record<string, TaskRow>>({});
   const [calls, setCalls] = useState<Calls>({ turn: "", list: [], requests: {} });
@@ -143,7 +167,7 @@ function IslandPage() {
   // While agents work the island stays at the notch as their marker, so instead of folding away it moves
   // straight into that state.
   const agentsWorking = useRef(false);
-  agentsWorking.current = snapshot.agentsWorking.length > 0 || snapshot.assistantTasks.some(taskWorking);
+  agentsWorking.current = !!snapshot.computer || snapshot.agentsWorking.length > 0 || snapshot.assistantTasks.some(taskWorking);
   const noticeReported = useRef<number | null>(null);
 
   // What this turn's answer has done so far: when it started thinking, when its first words came, when each word
@@ -199,8 +223,16 @@ function IslandPage() {
   // Approvals expire natively; mirror the timeout so a stale card never lingers. A plain tool approval is shown
   // in place of its tool's line (a line is added if its call was not reported first).
   useEvent<Approval>("command-tool-approval-requested", payload => {
+    if (!payload?.requestId) return;
+    if (payload.subject?.kind === "computer") {
+      if (stopping || payload.requestId === answered?.id || payload.requestId === closedRequest.current) return;
+      const active = currentSnapshot().computer?.requestId;
+      // Ignore a delayed replay rather than replacing the matching card on screen.
+      setComputerCard(current => current && current.requestId === active && payload.requestId !== active ? current : payload);
+      return;
+    }
     setApproval(payload);
-    if (!payload?.requestId || !asksInLog(payload)) return;
+    if (!asksInLog(payload)) return;
     const id = callId(payload);
     updateCalls(current => {
       const requests = { ...current.requests, [id]: payload };
@@ -209,13 +241,27 @@ function IslandPage() {
         title: payload.toolTitle ?? payload.toolName ?? "", args: payload.arguments ?? {}, status: "running", startedAt: performance.now() }] };
     });
   });
+  useEvent<{ requestId: string }>("command-tool-approval-closed", payload => {
+    closedRequest.current = payload.requestId;
+    if (approvalRef.current?.requestId === payload.requestId) approvalRef.current = null;
+    setComputerCard(current => current?.requestId === payload.requestId ? null : current);
+  });
   useEffect(() => {
-    if (!approval) return;
-    const timer = setTimeout(() => setApproval(current => (current === approval ? null : current)), approval.timeoutMs ?? 60_000);
+    if (!toolApproval) return;
+    const timer = setTimeout(() => setApproval(current => (current === toolApproval ? null : current)), toolApproval.timeoutMs ?? 60_000);
     return () => clearTimeout(timer);
-  }, [approval]);
-  const approvalRef = useRef(approval);
-  approvalRef.current = approval;
+  }, [toolApproval]);
+  useEffect(() => {
+    if (!computerCard) return;
+    const timer = setTimeout(() => setComputerCard(current => current === computerCard ? null : current), computerCard.timeoutMs ?? 60_000);
+    return () => clearTimeout(timer);
+  }, [computerCard]);
+  const stopComputer = () => {
+    approvalRef.current = null;
+    setStopping(true);
+    setComputerCard(null);
+    return invoke<boolean>("computer_stop");
+  };
   const changingAttachment = useRef(false);
   // The cards whose detail has been seen to its end (it all fits, or it was scrolled there): only those can be
   // allowed, so nothing an approval allows stays below its fold.
@@ -228,6 +274,16 @@ function IslandPage() {
     const current = approvalRef.current;
     if (!current || current.requestId !== requestId) return;
     if (decision !== "deny" && !seen.current.has(`approval:${requestId}`)) return;
+    if (current.subject?.kind === "computer") {
+      if (decision === "always_allow" || currentSnapshot().computer?.requestId !== requestId) return;
+      approvalRef.current = null;
+      setComputerCard(null);
+      setAnswered({ id: requestId, failed: false });
+      invoke("respond_mcp_tool_approval", { requestId, decision }).catch(() => {
+        setAnswered(last => last?.id === requestId ? { ...last, failed: true } : last);
+      });
+      return;
+    }
     invoke("respond_mcp_tool_approval", { requestId: current.requestId, decision }).catch(() => {});
     // The decision is sent at once; the card then folds into its line, so note how it looked when the key went.
     if (asksInLog(current)) {
@@ -270,7 +326,7 @@ function IslandPage() {
   // checks again): the person has just asked and is looking at its answer. Every other approval, an agent's request
   // and Annotate's send card are clicked, so a key typed into another app answers nothing. The island names the card
   // it shows; a key answers only that card, Enter once the card has been on screen long enough to read.
-  const keyed = approvalShown && approval?.answersByKey === true ? approval.requestId : null;
+  const keyed = approvalShown && approval?.answersByKey === true && approval.subject?.kind !== "computer" ? approval.requestId : null;
   const keyedShown = useRef<{ requestId: string; since: number } | null>(null);
   useLayoutEffect(() => { keyedShown.current = keyed ? { requestId: keyed, since: performance.now() } : null; }, [keyed]);
   useEffect(() => { invoke("set_island_confirmation", keyed ? { active: true, requestId: keyed } : { active: false }).catch(() => {}); }, [keyed]);
@@ -353,14 +409,14 @@ function IslandPage() {
   const meetingCard = snapshot.meeting?.state === "offer" || snapshot.meeting?.state === "done";
   // Tasks with no conversation on screen: the marker at the notch, and their rail while the pointer rests on it.
   // A conversation shows its own words, tools and reply, with its tasks under its top line.
-  const taskView = !approval && !permission && !notice && !meetingCard && !snapshot.annotate && !capturing(snapshot) && !snapshot.modelPreparing &&
+  const taskView = !snapshot.computer && !snapshot.computerPractice && !approval && !permission && !notice && !meetingCard && !snapshot.annotate && !capturing(snapshot) && !snapshot.modelPreparing &&
     !snapshot.conversation && snapshot.assistantTasks.length > 0;
   const chosen: View | null = taskView ? { key: "assistant", compact: !snapshot.agentsExpanded, ease: MARKER_EASE, node: <AssistantWorkView snapshot={snapshot} t={t} /> }
     : chooseView({ snapshot, approval, permission, decided, notice, tasks, calls, memory: turnMemory, respond, respondPermission, onSeen, dismissNotice, removeAttachment,
                    annotation, sendAnnotation, backAnnotation, t });
   // A recording never goes out of sight: whatever else takes the island keeps Recording, the time and Stop under it.
   const recording = snapshot.meeting?.state === "recording" ? snapshot.meeting : null;
-  const view: View | null = chosen && recording && !chosen.key.startsWith("meeting")
+  const content: View | null = chosen && recording && !chosen.key.startsWith("meeting")
     ? { ...chosen, ease: chosen.ease ?? MARKER_EASE, node: (
       <div className="sz-with-meeting">
         {chosen.node}
@@ -369,10 +425,30 @@ function IslandPage() {
       </div>
     ) }
     : chosen;
+  // Stop has a fixed position above the answer, including when the card changes, or the answer goes away.
+  // Keep only the content keyed by request so a new approval always starts at the top.
+  const practice = snapshot.computerPractice;
+  const listening = snapshot.conversation?.phase === "listening" && !snapshot.conversation.thinking && !snapshot.conversation.speaking;
+  const inConversation = content?.key.startsWith("conversation:");
+  const canPractice = practice && !snapshot.computer && !approval && !recording && !capturing(snapshot) && !snapshot.modelPreparing
+    && (!content || inConversation || (content.key.startsWith("answer:") && snapshot.phase === "answer"));
+  const view: View | null = snapshot.computer ? { key: "computer", ease: COMPUTER_EASE, node: (
+    <div className="sz-computer">
+      <ComputerStrip computer={snapshot.computer} t={t} stop={stopComputer} stopping={stopping}
+        status={replying ? (answered?.failed ? "reply_failed" : "replying") : snapshot.computer.phase === "waiting" && !approval ? "loading" : snapshot.computer.phase} />
+      {content && <div className="sz-computer-content" key={content.key}>{content.node}</div>}
+    </div>
+  ) } : canPractice ? { key: content?.key ?? "practice", ease: MARKER_EASE, node: (
+    <div className="sz-with-practice">
+      {content?.node}
+      {(!inConversation || listening) && <PracticeHint practice={practice} listening={listening} t={t} />}
+    </div>
+  ) } : content;
 
   // Keep showing the last content while folding away.
   const lastView = useRef<View | null>(null);
-  if (view) lastView.current = view;
+  // Don't keep a picture, a window title or the approval arguments in a hidden island.
+  if (view) lastView.current = snapshot.computer || approval?.subject?.kind === "computer" ? null : view;
   const shown = view ?? lastView.current;
 
   // Report the island's height so native sizes the window around it.
@@ -439,7 +515,7 @@ function IslandPage() {
   useIslandGlass(snapshot.islandGlass, snapshot.islandGlassEpoch, `${shown?.key}|${visible}|${leaving}|${shown?.compact}|${notch}|${snapshot.notchWidth}|${snapshot.menuBarHeight}`);
   return (
     <div className="sz-surface" ref={surface} onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
-      <Island on={!!view && !leaving} compact={shown?.compact} notch={notch} notchWidth={snapshot.notchWidth} glass={snapshot.islandGlass} viewKey={shown?.key} ease={shown?.ease}>{shown?.node}</Island>
+      <Island on={!!view && (!leaving || !!snapshot.computer)} compact={shown?.compact} notch={notch} notchWidth={snapshot.notchWidth} glass={snapshot.islandGlass} viewKey={shown?.key} ease={shown?.ease} immediate={!!snapshot.computer}>{shown?.node}</Island>
     </div>
   );
 }
@@ -448,6 +524,59 @@ function IslandPage() {
     `ease` eases the island to each new size within the state. */
 type View = { key: string; node: ReactNode; compact?: boolean; ease?: Ease };
 type T = (key: string, values?: Record<string, unknown>) => string;
+
+/** The practice file is the user's explicit request for a hint. No reminders in other windows. */
+function PracticeHint({ practice, listening, t }: { practice: ComputerPractice; listening: boolean; t: T }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const start = async () => {
+    setBusy(true);
+    try { setFailed(!await invoke<boolean>("computer_practice_start")); }
+    catch { setFailed(true); }
+    finally { setBusy(false); }
+  };
+  const close = () => invoke("computer_practice_close").catch(() => {});
+  const phrase = i18n.getFixedT(null, "settings")(`computer.${practice.step}`);
+  return (
+    <div className="sz-practice">
+      <div role="status">
+        <span>{t("computer.sample")}</span>
+        {!listening && practice.shortcut && <span>{practice.shortcut}</span>}
+        <p>{failed ? t("computer.failed") : phrase}</p>
+      </div>
+      {!listening && <KeyButton primary disabled={busy} onClick={start}>{t("computer.talk")}</KeyButton>}
+      <KeyButton onClick={close}>{t("dismiss")}</KeyButton>
+    </div>
+  );
+}
+
+function ComputerStrip({ computer, t, stop, stopping, status }: {
+  computer: Computer; t: T; stop: () => Promise<boolean>; stopping: boolean; status: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  // Keep Stop usable if the bridge stalls, with the independent Escape shortcut still in sight.
+  useEffect(() => {
+    if (!stopping) return;
+    const timer = window.setTimeout(() => setFailed(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [stopping]);
+  const cancel = () => { stop().then(ok => { if (!ok) setFailed(true); }, () => setFailed(true)); };
+  return (
+    <div className="sz-computer-strip" data-stationary>
+      <div role="status">
+        <bdi title={namedHidden(computer.app)}>{namedHidden(computer.app)}</bdi>
+        {computer.background && <span>{t("computer.background")}</span>}
+        <span>{!stopping && status === "verified" && computer.points
+          ? t("computer.size_verified", { size: computer.points })
+          : t(`computer.${stopping ? (failed ? "stop_failed" : "stopping") : status}`)}</span>
+      </div>
+      <span className="sz-label">{t(failed ? "computer.retry" : "computer.escape")}</span>
+      <button type="button" className="sz-button" aria-label={t("computer.stop")}
+        onPointerDown={event => { if (event.isPrimary && event.button === 0) cancel(); }}
+        onClick={event => { if (!event.detail) cancel(); }}>{t("stop")}</button>
+    </div>
+  );
+}
 
 /** Key names are English ("Right ⌘"); lang="en" keeps them uppercased the English way. */
 function replyHint(replyKey: ReplyKey, t: T): ReactNode {
@@ -488,15 +617,16 @@ function Exact({ text, t }: { text: string; t: T }) {
  * end has been in view (at once when it all fits): what allows waits for that, so nothing an approval allows stays
  * below the fold. `key` names the card; `onSeen` tells the island, whose keys wait for it too.
  */
-function useSeenToEnd<E extends HTMLElement>(key: string, onSeen: (key: string, seen: boolean) => void) {
+function useSeenToEnd<E extends HTMLElement>(key: string, onSeen: (key: string, seen: boolean) => void, ready = true) {
   const ref = useRef<E>(null);
   const [state, setState] = useState({ key, seen: false });
   useLayoutEffect(() => {
+    if (!ready) return;
     const element = ref.current;
     if (!element) { setState({ key, seen: true }); return; }
     let reached = false, reachedHeight = 0;
     const update = () => {
-      const more = element.scrollTop + element.clientHeight < element.scrollHeight - 2;
+      const more = !element.clientHeight || element.scrollTop + element.clientHeight < element.scrollHeight - 2;
       element.classList.toggle("more", more);
       // Grown since its end was seen (a panel opened, more arrived): it has to be seen to its new end. What shrank
       // (an attachment removed) lowers the mark, so growing back past it counts too.
@@ -511,8 +641,8 @@ function useSeenToEnd<E extends HTMLElement>(key: string, onSeen: (key: string, 
     for (const child of element.children) observer.observe(child);
     element.addEventListener("scroll", update, { passive: true });
     return () => { observer.disconnect(); element.removeEventListener("scroll", update); };
-  }, [key]);
-  const seen = state.key === key && state.seen;
+  }, [key, ready]);
+  const seen = ready && state.key === key && state.seen;
   useEffect(() => { onSeen(key, seen); }, [key, seen, onSeen]);
   useEffect(() => () => onSeen(key, false), [key, onSeen]);
   return [ref, seen] as const;
@@ -553,7 +683,7 @@ function chooseView({ snapshot, approval, permission, decided, notice, tasks, ca
     if (approval.agentPreview) {
       return { key: `agent:${approval.requestId}`, node: <AgentCard approval={approval} respond={respond} onSeen={onSeen} removeAttachment={removeAttachment} t={t} /> };
     }
-    if (approval.preview) {
+    if (approval.preview && approval.subject?.kind !== "computer") {
       return { key: `picture:${approval.requestId}`, node: <PictureCard approval={approval} respond={respond} onSeen={onSeen} t={t} /> };
     }
     // Outside a live answer (rare), a tool approval stands on its own.
@@ -693,7 +823,8 @@ function chooseView({ snapshot, approval, permission, decided, notice, tasks, ca
     return { key: "meeting", compact: true, ease: MARKER_EASE, node: <MeetingMarker meeting={meeting} notchWidth={snapshot.notchWidth} t={t} /> };
   }
 
-  return agentsView(snapshot, tasks, t);
+  // Native disables marker hover during a window action or the sample. Keep the sample's Talk button in reach.
+  return snapshot.computer || snapshot.computerPractice ? null : agentsView(snapshot, tasks, t);
 }
 
 /** The agents at work: the minimised marker, or, while the pointer rests on it, each task's card. */
@@ -768,9 +899,40 @@ function ScheduleLines({ schedule, t }: { schedule: ScheduleShown; t: T }) {
   );
 }
 
-/** What a call that always asks acts on, before its exact arguments: who a shared note reaches and exactly what goes
-    to it, or the schedule a change leaves. */
-function SubjectLines({ subject, args, box, t }: { subject: Subject; args?: Record<string, unknown>; box?: Ref<HTMLDivElement>; t: T }) {
+/** Keep a long excerpt from pushing the purpose of a change out of view. Only
+    render validated numbers here. Exact, untrusted input stays in the scrollable details. */
+function computerQuestion({ arguments: args, preview }: Approval, t: T) {
+  if (preview) return t("computer.send");
+  switch (args?.action) {
+    case "observe": return t("computer.read");
+    case "vision": return t("computer.capture");
+    case "format_all": {
+      const size = typeof args.value === "string" ? Number(args.value) : NaN;
+      return Number.isInteger(size) && size >= 6 && size <= 144 && String(size) === args.value
+        ? t("computer.format", { size }) : t("computer.allow");
+    }
+    case "replace": case "append": case "select_all": case "type": case "press": case "set":
+    case "increment": case "decrement": case "shortcut":
+      return t(`computer.${args.action}`);
+    case "scroll": return t("computer.scroll_window");
+    default: return t("computer.allow");
+  }
+}
+
+/** The target of an approval (window, shared note or schedule) before its exact arguments. */
+function SubjectLines({ subject, args, box, t, preview }: { subject: Subject; args?: Record<string, unknown>; box?: Ref<HTMLDivElement>; t: T; preview?: ReactNode }) {
+  if (subject.kind === "computer") return (
+    <div className="sz-approval-content" data-subject="computer" role="region" aria-label={t("computer.details")} tabIndex={0} ref={box}>
+      <pre className="sz-command"><Exact text={subject.detail} t={t} /></pre>
+      {preview}
+      {/* Keep the exact input beside the human-readable action without making every short change scroll. */}
+      {args && <pre className="sz-command sz-computer-args">
+        {Object.entries(args).map(([name, value]) => (
+          <span key={name}><Exact text={name} t={t} /> <Exact text={JSON.stringify(value)} t={t} /></span>
+        ))}
+      </pre>}
+    </div>
+  );
   let lines: ReactNode;
   if (subject.kind === "shared_note") {
     const title = subject.title || t("shared_note.untitled");
@@ -795,26 +957,96 @@ function SubjectLines({ subject, args, box, t }: { subject: Subject; args?: Reco
   );
 }
 
+/** The image in a computer approval is the exact picture to be shared. Keep its viewport in the
+    scrollable detail even at actual size so neither the decision buttons nor Stop can move out of reach. */
+function WindowPicture({ src, loaded, onReady, t }: { src: string; loaded: boolean; onReady: (ok: boolean) => void; t: T }) {
+  const [zoomed, setZoomed] = useState(false);
+  const frame = useRef<HTMLSpanElement>(null);
+  const image = useRef<HTMLImageElement>(null);
+  const point = useRef({ x: 0.5, y: 0.5 });
+  useLayoutEffect(() => {
+    const box = frame.current, picture = image.current;
+    if (!box || !picture) return;
+    box.scrollLeft = zoomed ? point.current.x * picture.naturalWidth - box.clientWidth / 2 : 0;
+    box.scrollTop = zoomed ? point.current.y * picture.naturalHeight - box.clientHeight / 2 : 0;
+  }, [zoomed]);
+  return (
+    <button type="button" className="sz-window-picture" data-zoomed={zoomed} disabled={!loaded}
+      aria-label={t(zoomed ? "computer.fit" : "computer.zoom")} aria-description={zoomed ? t("computer.pan") : undefined}
+      onClick={event => {
+        const rect = image.current?.getBoundingClientRect();
+        // Centre the clicked area. Keyboard activation starts in the middle.
+        point.current = rect && event.target === image.current && event.detail
+          ? { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height }
+          : { x: 0.5, y: 0.5 };
+        setZoomed(!zoomed);
+      }}
+      onKeyDown={event => {
+        const box = frame.current;
+        if (!zoomed || !box || event.metaKey || event.altKey || event.ctrlKey) return;
+        const x = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        const y = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+        if (!x && !y) return;
+        const { scrollTop, scrollLeft } = box;
+        box.scrollBy(x * 64, y * 64);
+        if (scrollLeft !== box.scrollLeft || scrollTop !== box.scrollTop) event.preventDefault();
+      }}>
+      <span>{t(zoomed ? "computer.fit" : "computer.zoom")}</span>
+      {zoomed && <span className="sz-pan-hint">{t("computer.pan")}</span>}
+      <span ref={frame} className="sz-window-frame">
+        <img ref={image} src={src} alt={t("computer.preview")} draggable={false} onLoad={() => onReady(true)} onError={() => onReady(false)} />
+      </span>
+    </button>
+  );
+}
+
 /** A tool asking to run, with every argument it would run with. `pressed` flashes the answer just given. Allow waits
     until the arguments (or what a call that always asks acts on) have been seen to their end. */
 function ToolCard({ approval, respond, onSeen, t, pressed, inline }: { approval: Approval; respond: Respond; onSeen: OnSeen; t: T; pressed?: string; inline?: boolean }) {
-  const [detail, seen] = useSeenToEnd<HTMLElement>(`approval:${approval.requestId}`, onSeen);
-  const keys = keyLabels(approval), answer = (decision: Parameters<Respond>[1]) => () => respond(approval.requestId, decision);
   const subject = approval.subject;
+  const computer = subject?.kind === "computer";
+  // Sending an image is a separate approval. An absent or unreadable preview must never be sent.
+  const [image, setImage] = useState<{ id: string; loaded: boolean }>();
+  const sending = computer && !!approval.preview;
+  const loaded = image?.id === approval.requestId ? image.loaded : undefined;
+  const src = approval.preview?.thumbnailDataUri;
+  const failed = sending && (!src || loaded === false);
+  const ready = !sending || failed || loaded === true;
+  const [detail, seen] = useSeenToEnd<HTMLElement>(`approval:${approval.requestId}`, onSeen, ready);
+  const preview = sending && (failed
+    ? <p className="sz-context" role="alert">{t("computer.unreadable")}</p>
+    : src && <WindowPicture key={approval.requestId} src={src} loaded={!!loaded} t={t} onReady={ok => {
+        // Someone might have scrolled past the placeholder while the picture decoded.
+        if (detail.current) detail.current.scrollTop = 0;
+        setImage({ id: approval.requestId, loaded: ok });
+      }} />);
+  const keys = computer ? { allow: undefined, deny: undefined } : keyLabels(approval);
+  const review = () => {
+    const node = detail.current;
+    if (!node) return;
+    // A mouse with no wheel can still read each page. Leave an overlapping line and return focus
+    // to the details when the button goes away, never to Allow.
+    node.scrollTop += Math.max(1, node.clientHeight - 32);
+    if (node.scrollTop + node.clientHeight >= node.scrollHeight - 2) node.focus({ preventScroll: true });
+  };
+  const answer = (decision: Parameters<Respond>[1]) => () => respond(approval.requestId, decision);
   // Allowing this one throws a task's work away, or a schedule: its main action isn't the accent.
   const removes = (approval.serverId === "sayzen" && approval.toolName === "agent_task" && String(approval.arguments?.op) === "discard")
     || (subject?.kind === "schedule" && subject.op === "delete");
   return (
     <Card inline={inline}
-      meta={<Meta items={[approval.serverName, approval.toolName]} />}
-      body={subject ? t(subject.kind === "schedule" ? `schedule_card.${subject.op}` : `shared_note.${subject.op}`)
+      meta={computer ? undefined : <Meta items={[approval.serverName, approval.toolName]} />}
+      body={computer ? computerQuestion(approval, t)
+        : subject ? t(subject.kind === "schedule" ? `schedule_card.${subject.op}` : `shared_note.${subject.op}`)
         : t("tool_title", { tool: toolName(approval.serverId ?? "", approval.toolName ?? "", approval.toolTitle || approval.toolName || "", t, approval.arguments ?? {}) })}
-      extra={subject ? <SubjectLines subject={subject} args={approval.arguments} box={detail as RefObject<HTMLDivElement | null>} t={t} />
+      extra={subject ? <SubjectLines subject={subject} args={approval.arguments} box={detail as RefObject<HTMLDivElement | null>} t={t} preview={preview} />
         : <ArgumentLines args={approval.arguments} box={detail as RefObject<HTMLPreElement | null>} t={t} />}
       actions={<>
-        <KeyButton primary danger={removes} keyLabel={keys.allow} choice="allow_once" pressed={pressed === "allow_once"} disabled={!seen} onClick={answer("allow_once")}>{t("allow")}</KeyButton>
-        {approval.allowsAlwaysAllow !== false && <KeyButton choice="always_allow" pressed={pressed === "always_allow"} disabled={!seen} onClick={answer("always_allow")}>{t("always")}</KeyButton>}
-        <KeyButton keyLabel={keys.deny} choice="deny" pressed={pressed === "deny"} onClick={answer("deny")}>{t("deny")}</KeyButton>
+        <KeyButton primary danger={removes} keyLabel={keys.allow} choice="allow_once" pressed={pressed === "allow_once"}
+          clickOnly={computer} disabled={!seen || failed} onClick={answer("allow_once")}>{t(computer ? "allow_once" : "allow")}</KeyButton>
+        {!computer && approval.allowsAlwaysAllow !== false && <KeyButton choice="always_allow" pressed={pressed === "always_allow"} disabled={!seen} onClick={answer("always_allow")}>{t("always")}</KeyButton>}
+        <KeyButton keyLabel={keys.deny} choice="deny" pressed={pressed === "deny"} clickOnly={computer} onClick={answer("deny")}>{t("deny")}</KeyButton>
+        {computer && ready && !seen && <KeyButton onClick={review}>{t("computer.scroll")}</KeyButton>}
       </>} />
   );
 }

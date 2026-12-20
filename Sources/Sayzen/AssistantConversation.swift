@@ -86,7 +86,7 @@ extension ConversationHost {
     private var transcription: Task<Void, Never>?
     private var transcriptions: [Task<Void, Never>] = []
     private var pendingTranscriptions = 0
-    private var ready: [(id: UUID, text: String, audio: [Float])] = []
+    private var ready: [(id: UUID, text: String, audio: [Float], focus: ComputerFocus?)] = []
     private var settleTimer: Task<Void, Never>?
     private var silenceTimer: Task<Void, Never>?
     private var lingerTimer: Task<Void, Never>?
@@ -99,12 +99,17 @@ extension ConversationHost {
     /// The operation of the turn running now (its tool approvals belong to it).
     private(set) var currentTurn: UUID?
     /// What was said with "Hey Sayzen": answered once the microphone is open, even if its first opening is replaced.
+    /// A combined wake phrase was recognized *after* the person spoke. We have no
+    /// trustworthy window for it. Never sample the desktop while waiting for a wake word.
     var pendingRequest: String?
     /// True while Sayzen itself speaks: the microphone hears its voice then, not the person's.
     var ignoresSpeech: () -> Bool = { false }
     var onSpokenStop: (() -> Void)?
+    var onVoiceInterruption: (() -> Void)?
+    var computerFocus: (() -> ComputerFocus?)?
+    private var nextFocus: ComputerFocus?
+    private(set) var turnFocus: ComputerFocus?
     var allowsSpeechInterruption: () -> Bool = { false }
-    private var speechDuringOutput = Set<UUID>()
     /// The utterance being heard began while Sayzen spoke.
     private var ownVoiceUtterance = false
 
@@ -154,9 +159,14 @@ extension ConversationHost {
     func speechStarted() {
         guard phase == .listening else { return }
         // Begun while Sayzen spoke: the utterance it starts is Sayzen's own voice, however long after it ends.
-        ownVoiceUtterance = ignoresSpeech() && !allowsSpeechInterruption()
-        if ignoresSpeech() && allowsSpeechInterruption() { onSpokenStop?() }
+        let duringOutput = ignoresSpeech()
+        ownVoiceUtterance = duringOutput && !allowsSpeechInterruption()
+        if duringOutput && !ownVoiceUtterance { onSpokenStop?() }
         guard !ownVoiceUtterance else { return }
+        onVoiceInterruption?()
+        // An earlier sound may still be transcribing and turn out to be noise.
+        // Bind each utterance separately, then use the earliest one we actually send.
+        nextFocus = computerFocus?()
         speaking = true
         settleTimer?.cancel()
         armSilence()
@@ -167,6 +177,7 @@ extension ConversationHost {
     func speechDiscarded() {
         guard speaking else { return }
         speaking = false
+        nextFocus = nil
         armSilence(); scheduleDispatch()
         host?.conversationChanged()
     }
@@ -175,11 +186,13 @@ extension ConversationHost {
     func receive(_ utterance: UtteranceSegmenter.Utterance) {
         guard phase == .listening || (phase == .finishing || phase == .paused) && draining else { return }
         // Heard while Sayzen spoke, or begun then: its own voice, dropped rather than answered.
-        let duringOutput = (ignoresSpeech() || ownVoiceUtterance) && !allowsSpeechInterruption()
+        let duringOutput = ownVoiceUtterance || (ignoresSpeech() && !allowsSpeechInterruption())
         ownVoiceUtterance = false
         speaking = false
+        let focus = nextFocus
+        nextFocus = nil
+        if duringOutput { scheduleDispatch(); host?.conversationChanged(); return }
         let entry = Heard(id: UUID(), text: "", pending: true)
-        if duringOutput { speechDuringOutput.insert(entry.id) }
         heard.append(entry)
         if heard.count > 24 { heard.removeFirst(heard.count - 24) }
         pendingTranscriptions += 1
@@ -196,7 +209,7 @@ extension ConversationHost {
                 self.failure = "That couldn't be heard: \(error.localizedDescription)"; self.failureCode = "not_heard"
             }
             guard !Task.isCancelled else { return }
-            self.transcribed(entry.id, text: text, audio: samples)
+            self.transcribed(entry.id, text: text, audio: samples, focus: focus)
         }
         transcription = work
         transcriptions.removeAll { $0.isCancelled }
@@ -211,23 +224,23 @@ extension ConversationHost {
         speaking = false
         let entry = Heard(id: UUID(), text: "", pending: true)
         heard.append(entry); pendingTranscriptions += 1
-        transcribed(entry.id, text: text, audio: [])
+        transcribed(entry.id, text: text, audio: [], focus: nil)
     }
 
-    private func transcribed(_ id: UUID, text raw: String, audio: [Float]) {
+    private func transcribed(_ id: UUID, text raw: String, audio: [Float], focus: ComputerFocus?) {
         pendingTranscriptions -= 1
         defer { finishIfDone() }
         guard !dismissed, phase != .ended else { return }
-        let stop = raw.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-        if speechDuringOutput.remove(id) != nil {
-            heard.removeAll { $0.id == id }
-            speaking = false; scheduleDispatch(); return
-        }
-        if kind == .voice, ["stop", "stop listening"].contains(stop) {
-            speechDuringOutput.remove(id)
+        if kind == .voice, StopPhrase.cancelsRequest(raw) {
             heard.removeAll { $0.id == id }
             onSpokenStop?()
             stopPhraseHeard = true
+            // Bare Stop retracts work waiting for the pause, including an approval. "That's all"
+            // and a final "enter" below still send what was said before them.
+            ready.removeAll()
+            settleTimer?.cancel()
+            turn?.cancel()
+            thinking = false
             stopListening(); host?.conversationChanged(); return
         }
         // Only speech is read as speech: what was typed, or a schedule's prompt, is sent as it is ("okay" included).
@@ -253,14 +266,14 @@ extension ConversationHost {
             host?.conversationChanged()
             return
         }
-        ready.append((id, text, audio))
+        ready.append((id, text, audio, focus))
         host?.conversationChanged()
         scheduleDispatch()
     }
 
     private func scheduleDispatch() {
         settleTimer?.cancel()
-        guard !ready.isEmpty, !thinking else { return }
+        guard !ready.isEmpty, !thinking, phase != .paused else { return }
         // Still speaking or still transcribing: the batch isn't complete yet.
         guard !speaking, !draining, pendingTranscriptions == 0 else { return }
         let wait = phase == .listening ? timing.settle : .zero
@@ -274,7 +287,7 @@ extension ConversationHost {
     // MARK: Turns
 
     private func dispatch() {
-        guard !ready.isEmpty, !thinking, !dismissed, phase != .ended, let host else { return }
+        guard !ready.isEmpty, !thinking, !dismissed, phase != .ended, phase != .paused, let host else { return }
         let batch = ready; ready.removeAll()
         let said = batch.map(\.text).joined(separator: " ")
         // Each utterance's audio, with a short gap between them, kept with the turn in History.
@@ -282,15 +295,18 @@ extension ConversationHost {
         thinking = true; reply = ""; steps.removeAll(); failure = nil; failureCode = nil; currentSaid = said
         let turnID = UUID()
         currentTurn = turnID
+        turnFocus = batch.first?.focus
         host.conversationChanged()
         turn = Task { [weak self] in
             guard let self else { return }
+            defer { if self.currentTurn == turnID { self.turnFocus = nil } }
             var actions: [String] = []
             var turnError: String?
             var sentContext = ""
             do {
                 // Only a spoken conversation has listening to stop.
                 let tools = await host.conversationTools() + (self.kind == .voice ? [Self.endTool] : [])
+                try Task.checkCancellation()
                 // The instructions stay the same; the time and the tasks, which change every turn, come after them.
                 let system = Self.system(for: self.kind)
                 let context = "\n\n" + host.conversationContext(conversation: self.id)
@@ -298,10 +314,16 @@ extension ConversationHost {
                 sentContext = context
                 let messages = self.messages(adding: said)
                 let text = try await host.conversationRespond(system: system, systemContext: context, messages: messages, tools: tools,
-                    onText: { [weak self] fragment in self?.reply += fragment; self?.host?.conversationChanged() },
-                    onTool: { [weak self] event in self?.track(event) },
+                    onText: { [weak self] fragment in
+                        guard let self, self.currentTurn == turnID, !Task.isCancelled else { return }
+                        self.reply += fragment; self.host?.conversationChanged()
+                    },
+                    onTool: { [weak self] event in
+                        guard let self, self.currentTurn == turnID, !Task.isCancelled else { return }
+                        self.track(event)
+                    },
                     execute: { [weak self] name, arguments in
-                        guard let self else { return "Error: The conversation ended." }
+                        guard let self, self.currentTurn == turnID, !Task.isCancelled else { return "Error: The conversation ended." }
                         if name == "end_conversation" {
                             self.endRequested = true; self.stopListening()
                             actions.append("stopped listening")
@@ -313,16 +335,18 @@ extension ConversationHost {
                         // tool returned (a task's id, so the task stays this conversation's).
                         if let index = self.steps.lastIndex(where: { $0.name == name && $0.status == "running" }) {
                             self.steps[index].status = result.hasPrefix("Error:") ? "error" : "completed"
-                            self.steps[index].result = String(result.prefix(128_000))
+                            self.steps[index].result = name == ComputerTool.name ? "" : String(result.prefix(128_000))
                         }
                         return result
                     })
+                try Task.checkCancellation()
                 self.reply = text
             } catch is CancellationError {
                 // Closed mid-turn: what it already started (a task) is still saved, so it stays this conversation's.
-                if !actions.isEmpty { self.record(said: said, audio: audio, error: nil) }
+                if self.currentTurn == turnID, !actions.isEmpty { self.record(said: said, audio: audio, error: nil) }
                 return
             } catch {
+                guard !Task.isCancelled else { return }
                 self.failure = error.localizedDescription; turnError = error.localizedDescription
                 self.failureCode = (error as? LocalCommandError)?.code == "missing_key" ? "missing_key" : nil
                 if self.reply.isEmpty { self.reply = "" }
@@ -331,7 +355,8 @@ extension ConversationHost {
                 if !actions.isEmpty { self.record(said: said, audio: audio, error: turnError) }
                 return
             }
-            self.turns.append(Turn(said: said, reply: self.reply, actions: actions, context: sentContext))
+            let retained = self.steps.contains { $0.name == ComputerTool.name } ? ComputerTool.privateReply : self.reply
+            self.turns.append(Turn(said: said, reply: retained, actions: actions, context: sentContext))
             self.record(said: said, audio: audio, error: turnError)
             self.onTurnFinished?(Turn(said: said, reply: self.reply, actions: actions), turnError)
             self.thinking = false
@@ -362,7 +387,8 @@ extension ConversationHost {
         return messages
     }
 
-    private func track(_ event: [String: Any]) {
+    private func track(_ raw: [String: Any]) {
+        let event = ComputerTool.redacted(raw)
         let id = event["id"] as? String ?? UUID().uuidString
         let status = event["status"] as? String ?? "running"
         let step = Step(id: id, name: event["name"] as? String ?? "", arguments: event["input"] as? [String: Any] ?? [:], status: status, result: String((event["result"] as? String ?? "").prefix(128_000)))
@@ -371,6 +397,21 @@ extension ConversationHost {
     }
 
     // MARK: Ending
+
+    /// Interrupt only the computer turn the person is talking over. Retain their request for
+    /// corrections, with no window data or assumption that a pending edit finished.
+    func interruptComputerTurn(_ owner: UUID) {
+        guard kind == .voice, owner == currentTurn, thinking, !dismissed else { return }
+        turn?.cancel()
+        turn = nil
+        turns.append(Turn(said: currentSaid, reply: ComputerError.interrupted.localizedDescription, actions: []))
+        currentTurn = nil
+        turnFocus = nil
+        thinking = false
+        reply = ComputerError.interrupted.localizedDescription
+        steps.removeAll()
+        host?.conversationChanged()
+    }
 
     /// Stops listening. A turn already running, and what was already said, are still answered.
     func stopListening() {
@@ -432,6 +473,7 @@ extension ConversationHost {
     func dismiss() {
         guard !dismissed else { return }
         dismissed = true; pendingRequest = nil
+        nextFocus = nil; turnFocus = nil; computerFocus = nil
         if phase != .ended {
             capture?.close(); turn?.cancel(); draining = false
             for work in transcriptions { work.cancel() }
@@ -463,7 +505,7 @@ extension ConversationHost {
     func pause() {
         guard phase == .listening else { return }
         phase = .paused; speaking = false; levels = []
-        silenceTimer?.cancel()
+        silenceTimer?.cancel(); settleTimer?.cancel()
         // What was said just before the key went down is still heard: the microphone hands it over first (once: a
         // pause during a hand-over already under way leaves it to finish).
         if let capture, !draining {
@@ -496,8 +538,10 @@ extension ConversationHost {
             while self.draining { try? await Task.sleep(for: .milliseconds(20)) }
             self.resuming = nil
             guard self.phase == .listening, let selection = self.resumeSelection else { return }
-            do { try await self.start(selection: selection) }
-            catch is CancellationError {}
+            do {
+                try await self.start(selection: selection)
+                self.scheduleDispatch()
+            } catch is CancellationError {}
             catch { self.fail(error.localizedDescription) }
         }
         host?.conversationChanged()
@@ -553,7 +597,7 @@ extension ConversationHost {
     static let howToAct = """
     How to act:
     - Do what the user clearly asks, with your tools, without asking for confirmation. Several requests in one message: do each of them, in parallel where they are independent.
-    - Coding and changes inside a project (fix, build, refactor, review, write tests, update a site) go to a background task: call mcp__sayzen__agent_task with op start, a complete brief and the project. Everything else you do yourself: questions, the web, files, Mac apps (run_script), shell work (run_command), the user's Shortcuts, email drafts, calendar, reminders, music.
+    - Coding and changes inside a project (fix, build, refactor, review, write tests, update a site) go to a background task: call mcp__sayzen__agent_task with op start, a complete brief and the project. Use the available task and app tools for other work. Never automate window controls through a script, shell command, task or agent.
     - Don't act on hedges or thinking aloud ("I think X needs some changes", "I'm not sure about Y"). Note them; if still unclear when the user finishes, ask once.
     - If the user takes something back ("don't do it", "never mind", "actually no"), don't do it. If you already started a task for it, stop it (op stop) or, if they want its changes gone, discard it (op discard).
     - A request too vague to brief well ("do some work in Sayzen"): ask one short question instead of guessing.
@@ -563,6 +607,7 @@ extension ConversationHost {
     """
 
     private static func action(name: String, arguments: [String: Any], result: String) -> String {
+        if name == ComputerTool.name { return result.hasPrefix("Error") ? "computer (failed)" : "computer" }
         let op = arguments["op"] as? String, project = arguments["project"] as? String, title = arguments["title"] as? String
         var parts = [name.replacingOccurrences(of: "mcp__sayzen__", with: "").replacingOccurrences(of: "mcp__system__", with: "").replacingOccurrences(of: "mcp__web__", with: "")]
         if let op { parts.append(op) }
@@ -588,6 +633,13 @@ extension ConversationHost {
 /// Saying you're done: matched on its own, with politeness around it ("okay, that's all, thanks!"), so "that's all
 /// I need for the email" is still a request. Anything less clear-cut is the model's call (end_conversation).
 enum StopPhrase {
+    /// Stop is local. Do not turn a cancellation into a new provider request.
+    static func cancelsRequest(_ raw: String) -> Bool {
+        let words = raw.lowercased().split { $0.isWhitespace || $0.isPunctuation }
+        let stop = words.drop(while: { ["okay", "ok", "sayzen", "please"].contains($0) })
+        return stop == ["stop"] || stop == ["stop", "listening"] || stop == ["stop", "please"]
+    }
+
     static let phrases: Set<String> = [
         "stop listening", "you can stop listening", "stop listening to me", "you can stop listening to me", "that's all", "that is all", "that's it", "that's all for now", "that's it for now",
         "that's enough", "that'll be all", "we're done", "i'm done", "we're good", "all done",

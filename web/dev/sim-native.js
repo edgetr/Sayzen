@@ -3,7 +3,8 @@
 (() => {
   "use strict";
   const calls = [];
-  const answers = { get_settings: { ui_language: "en" }, island_notice_ready: true,
+  const answers = { get_settings: { ui_language: "en" }, island_notice_ready: true, computer_stop: true,
+    computer_practice_start: true, computer_practice_close: true,
     remove_agent_task_context: null, remove_agent_task_picture: null };
   window.__SAYZEN_ALLOW_NETWORK__ = true;
   window.webkit = { messageHandlers: { sayzen: {

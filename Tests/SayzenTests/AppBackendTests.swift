@@ -267,6 +267,46 @@ private enum LoginUpdateFixtureError: Error { case denied }
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("frontend-state.json").path))
     }
 
+    func testWindowAccessRequiresItsOwnOptInAndCannotEnableDisplaySharing() async throws {
+        for screenAllowed in [false, true] {
+            let (model, backend, directory) = fixture()
+            defer { model.shutdown() }
+            XCTAssertEqual(backend.settings["computer_enabled"] as? Bool, false)
+            XCTAssertFalse(model.commandsSeeScreen)
+            let screenshot = ["intent": ["type": "set_boolean_preference", "key": "commands_see_screen", "enabled": true]] as [String: Any]
+            await reject(backend, "update_settings_intent", ["intent": ["type": "set_boolean_preference", "key": "computer_enabled", "enabled": true]], code: "invalid")
+            _ = try await backend.invoke("update_settings_intent", screenshot)
+            XCTAssertTrue(model.commandsSeeScreen)
+            try backend.setComputerEnabled(true, screenAllowed: screenAllowed)
+            XCTAssertFalse(model.commandsSeeScreen)
+            XCTAssertEqual(backend.settings["commands_see_screen"] as? Bool, screenAllowed)
+            await reject(backend, "update_settings_intent", screenshot, code: "invalid")
+            let restored = AppModel(storageDirectory: directory, enableSystemIntegration: false)
+            defer { restored.shutdown() }
+            let reopened = AppBackend(model: restored)
+            XCTAssertTrue(reopened.settings["computer_enabled"] as? Bool == true)
+            XCTAssertFalse(restored.commandsSeeScreen)
+            try reopened.setComputerEnabled(false, screenAllowed: true)
+            XCTAssertEqual(restored.commandsSeeScreen, screenAllowed)
+        }
+    }
+
+    func testFailedComputerOptInPreservesTheOldSettingsAndScreenPolicy() async throws {
+        let (model, backend, directory) = fixture()
+        defer { model.shutdown() }
+        _ = try await backend.invoke("update_settings_intent", ["intent": ["type": "set_boolean_preference", "key": "commands_see_screen", "enabled": true]])
+        let state = directory.appendingPathComponent("settings.json")
+        try FileManager.default.removeItem(at: state)
+        try FileManager.default.createDirectory(at: state, withIntermediateDirectories: false)
+        var committed = false
+        backend.onSettingsChanged = { _ in committed = true }
+        XCTAssertThrowsError(try backend.setComputerEnabled(true, screenAllowed: false))
+        XCTAssertFalse(committed)
+        XCTAssertEqual(backend.settings["computer_enabled"] as? Bool, false)
+        XCTAssertEqual(backend.settings["commands_see_screen"] as? Bool, true)
+        XCTAssertTrue(model.commandsSeeScreen)
+    }
+
     // MARK: Failed saves
 
     func testOwnSettingsWriteFailureRestoresFrontendProviderDictionaryAndLoginState() async throws {

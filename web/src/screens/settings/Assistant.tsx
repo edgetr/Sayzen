@@ -1,9 +1,10 @@
-import { invoke } from "@/lib/bridge";
+import { invoke, platform } from "@/lib/bridge";
 import { useSettings } from "@/lib/settings";
 import { useAnswered, useNative } from "@/lib/useNative";
 import { Button, Section, Select, SettingRow } from "@/ui";
 import { PreferenceRow, SectionLoading, useRun, useT } from "./parts";
 import { AssistantModels } from "./AssistantModels";
+import { ComputerUse } from "./ComputerUse";
 
 export const PULSE_CHOICES = [0, 15, 30, 60, 120, 240] as const;
 type Runner = "sayzen" | "claude" | "codex";
@@ -33,6 +34,7 @@ function AssistantSection() {
   const runnerChoices: Runner[] = ["sayzen", ...(["claude", "codex"] as const).filter(id => runners.includes(id) || id === runner)];
   return (
     <>
+      {platform() === "macos" && <ComputerUse />}
       <AssistantModels />
       <Section title={t("assistant.conversation")}>
         <SettingRow
@@ -80,5 +82,7 @@ function AssistantSection() {
 
 /** Drawn once the answers its layout depends on are in, so it opens whole instead of filling in. */
 export default function Assistant() {
-  return useAnswered(["get_agents", "sayzen_get_provider_settings"]) ? <AssistantSection /> : <SectionLoading />;
+  const commands = ["get_agents", "sayzen_get_provider_settings"];
+  if (platform() === "macos") commands.push("computer_status", "check_permissions");
+  return useAnswered(commands) ? <AssistantSection /> : <SectionLoading />;
 }

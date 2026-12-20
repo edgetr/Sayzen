@@ -53,6 +53,7 @@ function wordsKey(call: Pick<ToolCall, "serverId" | "toolName" | "args">): strin
     case "sayzen/search_docs": return "search_docs";
     case "sayzen/search_history": return "search_history";
     case "sayzen/analyze_image": return "analyze_image";
+    case "sayzen/computer": return "computer";
     case "sayzen/notes_search": return "notes_search";
     case "sayzen/notes_read": return "notes_read";
     case "sayzen/notes_create": return "notes_create";
@@ -93,7 +94,7 @@ export function toolWords(call: ToolCall, t: T) {
   const denied = call.pressed && !call.pressed.allow;
   const state = denied || call.status === "failed" ? "failed" : call.status === "done" ? "done" : "running";
   const then = denied ? t("decided.denied") : word(call.status === "failed" ? "failed" : "done");
-  return { now: word("now"), then, state, label: state === "running" ? word("now") : then, detail: namedHidden(detailOf(call.args)) };
+  return { now: word("now"), then, state, label: state === "running" ? word("now") : then, detail: key === "computer" ? "" : namedHidden(detailOf(call.args)) };
 }
 
 const turn = (

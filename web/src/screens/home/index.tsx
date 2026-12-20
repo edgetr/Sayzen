@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke, listen } from "@/lib/bridge";
-import { useSettings } from "@/lib/settings";
-import { useBindingKeys } from "@/lib/useBindingKeys";
 import { useNative } from "@/lib/useNative";
 import { workingNow } from "@/app/state";
 import { PageHeader, reducedMotion } from "@/ui";
@@ -53,15 +51,12 @@ function duration(ms: number, t: (key: string, values?: Record<string, unknown>)
  *  repeats it in a word while it works. */
 export default function Home() {
   const { t, i18n } = useTranslation("home");
-  const { settings } = useSettings();
   const { data: analytics } = useNative<Analytics>("get_analytics", {}, ["history-updated"]);
   const { data: tasks, error: tasksError, setData: setTasks } = useNative<AgentTask[]>("get_agent_tasks", {}, ["agent-task-deleted"]);
   const { data: home, error: homeError } = useAssistantHome();
   // What sits under the console (the conversation, Activity, schedules) is drawn once both lists have answered, so
   // nothing there is pushed down when the later one lands.
   const answered = (home !== undefined || !!homeError) && (tasks !== undefined || !!tasksError);
-  const dictateKeys = useBindingKeys(settings?.hotkeys?.push_to_talk);
-  const talkKeys = useBindingKeys(settings?.hotkeys?.persistent_command);
   // Nothing on Home counts seconds: its times are minutes ("in 4 min", 16:05).
   const now = useNow(30_000);
 
@@ -88,7 +83,7 @@ export default function Home() {
     <div>
       <PageHeader label={today} title={t("title")} />
       <div className="flex flex-col gap-8">
-      <Console home={home} working={working} dictateKeys={dictateKeys} talkKeys={talkKeys} />
+      <Console home={home} working={working} />
 
       {answered && <>
       {home?.chat && home.chat.turns.length > 0 && <Chat chat={home.chat} approvalWaiting={home.approvalWaiting} />}

@@ -113,6 +113,8 @@ struct NativeHotkeyReducer {
     private var doubleTriggered = Set<NativeHotkeySlot>()
     private var captureCandidate: NativeHotkeyBinding?
     private var sessionActive = false
+    private var computerActive = false
+    private var secondEscapeUntil: TimeInterval?
     private var canStartHold = true
     private var recording = false
     private var enterToPaste = true
@@ -137,7 +139,8 @@ struct NativeHotkeyReducer {
             else { bindings[slot] = binding }
         }
     }
-    mutating func setSession(active: Bool, recording: Bool, enterToPaste: Bool, canStartHold: Bool? = nil) {
+    mutating func setSession(active: Bool, recording: Bool, enterToPaste: Bool, canStartHold: Bool? = nil, computerActive: Bool = false) {
+        self.computerActive = computerActive
         sessionActive = active; self.recording = recording; self.enterToPaste = enterToPaste
         self.canStartHold = canStartHold ?? !active
     }
@@ -185,7 +188,18 @@ struct NativeHotkeyReducer {
                 holdReleasedAt = event.time
             } else { holdOwner = nil; result.actions.append(.stop) }
         }
+        // Stop on the first Escape. Keep the second half of the gesture out of the
+        // application underneath, even if the island has already closed.
+        if down, let until = secondEscapeUntil {
+            secondEscapeUntil = nil
+            if event.keycode == 53, event.flags & NativeHotkeyBinding.genericMask == 0, event.time <= until {
+                suppressed.insert(53)
+                result.suppress = true
+                return result
+            }
+        }
         if down && event.allowsSessionKeys && event.keycode == 53 && sessionActive && event.flags & NativeHotkeyBinding.genericMask == 0 {
+            if computerActive { secondEscapeUntil = event.time + 0.55 }
             suppressed.insert(event.keycode); result.suppress = true; result.actions.append(.cancel)
             firstReleases.removeAll(); holdReleasedAt = nil; holdOwner = nil; return result
         }
@@ -325,6 +339,12 @@ struct NativeHotkeyReducer {
     var onCaptured: (([String: Any]) -> Void)?
     var onCaptureCancelled: (() -> Void)?
     private(set) var failure: String?
+    func isAvailable(_ slot: NativeHotkeySlot) -> Bool {
+        guard let binding = reducer.bindings[slot] else { return false }
+        return isListening || (carbonHandler != nil && carbonEvents.values.contains {
+            $0.code == binding.keycode && $0.flags == binding.flags
+        })
+    }
     var isGlobalAvailable: Bool {
         tap != nil || reducer.bindings.values.allSatisfy { binding in
             carbonEvents.values.contains { $0.code == binding.keycode && $0.flags == binding.flags }
@@ -366,8 +386,8 @@ struct NativeHotkeyReducer {
         reinstallCarbon(); updateLocalCapture(); deliver(interrupted)
     }
     func stopCapture() { actionGeneration = UUID(); reducer.setCapturing(false); reinstallCarbon(); updateLocalCapture() }
-    func setSession(active: Bool, recording: Bool, enterToPaste: Bool, canStartHold: Bool? = nil) {
-        reducer.setSession(active: active, recording: recording, enterToPaste: enterToPaste, canStartHold: canStartHold)
+    func setSession(active: Bool, recording: Bool, enterToPaste: Bool, canStartHold: Bool? = nil, computerActive: Bool = false) {
+        reducer.setSession(active: active, recording: recording, enterToPaste: enterToPaste, canStartHold: canStartHold, computerActive: computerActive)
         let changed = session.active != active || session.recording != recording || session.enter != enterToPaste
         session = (active, recording, enterToPaste)
         if changed && tap == nil { reinstallCarbon() }

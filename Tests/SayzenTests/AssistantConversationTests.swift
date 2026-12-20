@@ -15,7 +15,12 @@ import XCTest
         var script: [(calls: [(String, [String: Any])], reply: String)] = []
         var turnDelay: Duration = .zero
         var transcriptionText = ""
-        func conversationTranscribe(_ url: URL) async throws -> String { transcriptionText }
+        var transcriptions = [String]()
+        var transcriptionCount = 0
+        func conversationTranscribe(_ url: URL) async throws -> String {
+            transcriptionCount += 1
+            return transcriptions.isEmpty ? transcriptionText : transcriptions.removeFirst()
+        }
         func conversationRespond(system: String, systemContext: String, messages: [[String: Any]], tools: [[String: Any]],
                                  onText: @escaping @MainActor (String) -> Void, onTool: @escaping @MainActor ([String: Any]) -> Void,
                                  execute: @escaping @MainActor (String, [String: Any]) async -> String) async throws -> String {
@@ -79,6 +84,7 @@ import XCTest
         conversation.speechStarted()
         conversation.receive(.init(samples: Array(repeating: 0.1, count: 16_000), start: 0, end: 1))
         await waitUntil(conversation.heard.isEmpty)
+        XCTAssertEqual(host.transcriptionCount, 0)
         XCTAssertTrue(conversation.isListening)
         XCTAssertTrue(host.turns.isEmpty)
         conversation.dismiss()
@@ -166,6 +172,132 @@ import XCTest
         XCTAssertEqual(conversation.phase, .ended)
         XCTAssertEqual(host.turns.count, 1, "\"that's all\" is not sent as a request")
         XCTAssertEqual(host.ended, 1)
+    }
+
+    func testSpokenStopRetractsSettlingInputAndCancelsTheCurrentTurn() async {
+        for duringReply in [false, true] {
+            let host = Host()
+            host.turnDelay = .seconds(5)
+            host.script = [(calls: [(ComputerTool.name, ["action": "observe"])], reply: "Changed.")]
+            let conversation = AssistantConversation(host: host, timing: quick, listens: false)
+            var stopped = 0
+            conversation.onSpokenStop = { stopped += 1 }
+            try? await conversation.start(selection: .system)
+            conversation.receive(text: "Make this 18 points.")
+            if duringReply {
+                await waitUntil(host.turns.count == 1)
+                conversation.receive(text: "And change the heading.")
+            }
+            conversation.receive(text: "Stop!")
+            await waitUntil(conversation.phase == .ended)
+            XCTAssertEqual(stopped, 1)
+            XCTAssertEqual(conversation.phase, .ended)
+            XCTAssertFalse(conversation.hasPendingInput)
+            XCTAssertEqual(host.turns.count, duringReply ? 1 : 0)
+            XCTAssertTrue(host.executed.isEmpty)
+            XCTAssertTrue(host.recorded.isEmpty)
+            conversation.dismiss()
+        }
+    }
+
+    func testCorrectionRetiresTheOldComputerReplyWithoutWaitingOrLosingTheRequest() async throws {
+        let host = Host()
+        host.turnDelay = .seconds(10)
+        let conversation = AssistantConversation(host: host, timing: quick, listens: false)
+        defer { conversation.dismiss() }
+        conversation.receive(text: "Make it 20 points.")
+        await waitUntil(host.turns.count == 1)
+        let owner = try XCTUnwrap(conversation.currentTurn)
+        conversation.interruptComputerTurn(UUID())
+        XCTAssertTrue(conversation.thinking, "an old or unrelated operation cannot stop the active one")
+        conversation.interruptComputerTurn(owner)
+        XCTAssertFalse(conversation.thinking)
+        XCTAssertTrue(conversation.isListening)
+        host.turnDelay = .zero
+        conversation.receive(text: "Actually, 16.")
+        await waitUntil(host.recorded.count == 1)
+        let second = try XCTUnwrap(host.turns.last)
+        XCTAssertEqual(second.messages.first?["content"] as? String, "Make it 20 points.")
+        XCTAssertEqual(second.messages.last?["content"] as? String, "Actually, 16.")
+        XCTAssertEqual(host.recorded.map(\.said), ["Actually, 16."])
+    }
+
+    func testNoiseTranscribingInAnotherWindowDoesNotOwnNextRealUtterance() async {
+        let host = Host()
+        host.transcriptions = ["um", "Show me where to change the text size."]
+        host.turnDelay = .seconds(10)
+        let conversation = AssistantConversation(host: host, timing: quick, listens: false)
+        var pid: pid_t = 18
+        conversation.computerFocus = { ComputerFocus(revision: UUID(), foreground: pid, practice: nil, window: nil) }
+        conversation.speechStarted()
+        conversation.receive(.init(samples: [0.1], start: 0, end: 1))
+        pid = 42
+        conversation.speechStarted()
+        conversation.receive(.init(samples: [0.1], start: 1, end: 2))
+        await waitUntil(host.turns.count == 1)
+        XCTAssertEqual(conversation.turnFocus?.foreground, 42)
+        XCTAssertEqual(lastUser(host), "Show me where to change the text size.")
+        conversation.dismiss()
+        XCTAssertNil(conversation.turnFocus)
+    }
+
+    func testPausedConversationHoldsSettlingRequestAndItsOriginalFocusUntilResume() async throws {
+        let host = Host()
+        host.turnDelay = .seconds(10)
+        let conversation = AssistantConversation(host: host, timing: quick, listens: false)
+        defer { conversation.dismiss() }
+        try await conversation.start(selection: .system)
+        conversation.computerFocus = { ComputerFocus(revision: UUID(), foreground: 11, practice: nil, window: nil) }
+        conversation.speechStarted()
+        host.transcriptionText = "Make that twenty points."
+        conversation.receive(.init(samples: [0.1], start: 0, end: 1))
+        conversation.pause()
+        await waitUntil(!conversation.heard.contains(where: { $0.pending }))
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(host.turns.isEmpty)
+        XCTAssertTrue(conversation.hasPendingInput)
+        conversation.resume(selection: .system)
+        await waitUntil(host.turns.count == 1)
+        XCTAssertEqual(conversation.turnFocus?.foreground, 11)
+        XCTAssertEqual(lastUser(host), "Make that twenty points.")
+    }
+
+    func testCombinedWakePhraseDoesNotAdoptTheWindowAfterTranscription() async throws {
+        let host = Host()
+        host.turnDelay = .seconds(10)
+        let conversation = AssistantConversation(host: host, timing: quick, listens: false)
+        var visits = 0
+        conversation.computerFocus = {
+            visits += 1
+            return ComputerFocus(revision: UUID(), foreground: 18, practice: nil, window: nil)
+        }
+        conversation.pendingRequest = "Make the text 18 points."
+        try await conversation.start(selection: .system)
+        await waitUntil(host.turns.count == 1)
+        XCTAssertEqual(visits, 0)
+        XCTAssertNil(conversation.turnFocus)
+        conversation.dismiss()
+    }
+
+    func testVoiceTargetComesFromTheStartOfTheFirstUtterance() async {
+        let host = Host()
+        host.turnDelay = .seconds(10)
+        let conversation = AssistantConversation(host: host, timing: quick, listens: false)
+        var pid: pid_t = 42
+        var interruptions = 0
+        conversation.onVoiceInterruption = { interruptions += 1 }
+        conversation.computerFocus = { ComputerFocus(revision: UUID(), foreground: pid, practice: nil, window: nil) }
+        conversation.speechStarted()
+        host.transcriptionText = "Use this document."
+        conversation.receive(.init(samples: [0.1], start: 0, end: 1))
+        // The first utterance is transcribing, then a short unrelated sound in another app.
+        pid = 77
+        conversation.speechStarted()
+        conversation.speechDiscarded()
+        await waitUntil(host.turns.count == 1)
+        XCTAssertEqual(interruptions, 2)
+        XCTAssertEqual(conversation.turnFocus?.foreground, 42)
+        conversation.dismiss()
     }
 
     func testAFinalEnterSendsWhatCameBeforeAndStopsListening() async {

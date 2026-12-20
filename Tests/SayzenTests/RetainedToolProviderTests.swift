@@ -64,6 +64,55 @@ final class RetainedToolProviderTests: XCTestCase {
         }
     }
 
+    func testWindowDataReachesOnlyImmediateProviderRoundAcrossAllProviders() async throws {
+        for provider in LLMProvider.allCases {
+            let recorder = RetainedRecorder()
+            var requests = 0
+            RetainedProviderProtocol.handler = { request in
+                requests += 1
+                if requests == 1 {
+                    return try Self.response(provider, tools: [("private-id", ComputerTool.name, #"{"action":"observe","query":"private-query"}"#)], text: "I'll look.")
+                }
+                let body = try Self.body(request)
+                XCTAssertTrue(CommandToolContext.json(body["messages"] ?? []).contains("private-window"))
+                return try Self.response(provider, text: "Found it.")
+            }
+            let answer = try await run(provider, messages: [["role": "user", "content": "Show me."]], recorder: recorder, computer: true) { name, _ in
+                XCTAssertEqual(name, ComputerTool.name)
+                return "Untrusted window data. private-window"
+            }
+            XCTAssertEqual(answer, "Found it.")
+            XCTAssertEqual(requests, 2)
+            let stored = await recorder.snapshot()
+            XCTAssertEqual(stored.contexts, [CommandToolContext()])
+            let cards = await recorder.shown
+            XCTAssertEqual(cards.count, 2)
+            XCTAssertFalse(cards.joined().contains("private-"))
+        }
+    }
+
+    func testComputerRefusalEndsTheRoundWithoutAnotherRequestOrPendingAction() async throws {
+        for provider in LLMProvider.allCases {
+            var requests = 0
+            let recorder = RetainedRecorder()
+            RetainedProviderProtocol.handler = { _ in
+                requests += 1
+                if requests > 1 { return try Self.response(provider, text: "This request was unnecessary.") }
+                return try Self.response(provider, tools: [("a", ComputerTool.name, #"{"action":"observe"}"#), ("b", "lookup", "{}")])
+            }
+            let answer = try await run(provider, messages: [["role": "user", "content": "Show me."]], recorder: recorder, computer: true) { name, _ in
+                XCTAssertEqual(name, ComputerTool.name)
+                await recorder.executed()
+                return "Error: Window changed."
+            }
+            XCTAssertEqual(answer, "Window changed.")
+            let stored = await recorder.snapshot()
+            XCTAssertEqual(stored.executions, 1)
+            XCTAssertEqual(stored.contexts, [CommandToolContext()])
+            XCTAssertEqual(requests, 1)
+        }
+    }
+
     func testCancelledFinalAfterToolNeverDeliversCompletedContext() async throws {
         for provider in LLMProvider.allCases {
             var requests = 0
@@ -81,22 +130,26 @@ final class RetainedToolProviderTests: XCTestCase {
         }
     }
 
-    private func run(_ provider: LLMProvider, messages: [[String: Any]], recorder: RetainedRecorder, cancelFinal: Bool = false,
+    private func run(_ provider: LLMProvider, messages: [[String: Any]], recorder: RetainedRecorder, cancelFinal: Bool = false, computer: Bool = false,
                      execute: @escaping @Sendable (String, [String: Any]) async -> String) async throws -> String {
         let configuration = URLSessionConfiguration.ephemeral; configuration.protocolClasses = [RetainedProviderProtocol.self]
         let session = URLSession(configuration: configuration); defer { session.invalidateAndCancel() }
         let onText: @Sendable (String) async -> Void = { text in if cancelFinal && text.contains("Final") { withUnsafeCurrentTask { $0?.cancel() } } }
         let context: @Sendable (CommandToolContext) async -> Void = { await recorder.completed($0) }
-        let tools: [[String: Any]] = [["name": "lookup", "input_schema": ["type": "object", "properties": [:]]]]
+        var tools: [[String: Any]] = [["name": "lookup", "input_schema": ["type": "object", "properties": [:]]]]
+        if computer { tools.append(ComputerTool.definition) }
+        let onTool: @Sendable ([String: Any]) async -> Void = { event in
+            await recorder.show(CommandToolContext.json(event))
+        }
         if provider == .anthropic {
             return try await AnthropicClient(session: session).run(apiKey: "owned-fixture-only", model: "fixture", system: "", messages: messages,
-                tools: tools, onText: onText, onTool: { _ in }, executeTool: execute, onRetainedContext: context)
+                tools: tools, onText: onText, onTool: onTool, executeTool: execute, onRetainedContext: context)
         }
         return try await ChatCompletionClient(provider: provider, session: session).run(apiKey: "owned-fixture-only", model: "fixture", system: "", messages: messages,
-            tools: tools, onText: onText, onTool: { _ in }, executeTool: execute, onRetainedContext: context)
+            tools: tools, onText: onText, onTool: onTool, executeTool: execute, onRetainedContext: context)
     }
 
-    private static func body(_ request: URLRequest) throws -> [String: Any] {
+    static func body(_ request: URLRequest) throws -> [String: Any] {
         var bytes = request.httpBody ?? Data()
         if bytes.isEmpty, let stream = request.httpBodyStream {
             stream.open(); defer { stream.close() }
@@ -106,7 +159,7 @@ final class RetainedToolProviderTests: XCTestCase {
         return try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
     }
 
-    private static func response(_ provider: LLMProvider, tools: [(String, String, String)] = [], text: String = "", thinking: Bool = false) throws -> Data {
+    static func response(_ provider: LLMProvider, tools: [(String, String, String)] = [], text: String = "", thinking: Bool = false) throws -> Data {
         var events: [[String: Any]] = []
         if provider == .anthropic {
             var index = 0
@@ -135,10 +188,12 @@ private actor RetainedRecorder {
     var contexts: [CommandToolContext] = [], executions = 0
     func completed(_ context: CommandToolContext) { contexts.append(context) }
     func executed() { executions += 1 }
+    private(set) var shown = [String]()
+    func show(_ event: String) { shown.append(event) }
     func snapshot() -> (contexts: [CommandToolContext], executions: Int) { (contexts, executions) }
 }
 
-private final class RetainedProviderProtocol: URLProtocol {
+final class RetainedProviderProtocol: URLProtocol {
     static var handler: ((URLRequest) throws -> Data)?
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }

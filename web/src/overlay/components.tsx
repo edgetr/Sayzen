@@ -142,11 +142,12 @@ export function Card({ meta, corner, body, text, extra, actions, time, follow, i
     flat accent; `danger` is a main action that removes something, in the error ink instead. `choice` names the
     answer it gives, and `pressed` flashes it once that answer is sent. `disabled` dims it until it can be used (an
     approval's Allow, until what it allows has been seen to its end). */
-export function KeyButton({ primary, danger, keyLabel, onClick, choice, pressed, disabled, children }: {
-  primary?: boolean; danger?: boolean; keyLabel?: string; onClick: () => void; choice?: string; pressed?: boolean; disabled?: boolean; children: ReactNode;
+export function KeyButton({ primary, danger, keyLabel, onClick, choice, pressed, disabled, clickOnly, children }: {
+  primary?: boolean; danger?: boolean; keyLabel?: string; onClick: () => void; choice?: string; pressed?: boolean; disabled?: boolean; clickOnly?: boolean; children: ReactNode;
 }) {
   return (
-    <button className={`sz-button${danger ? " danger" : primary ? " primary" : ""}${pressed ? " pressed" : ""}`} data-choice={choice} disabled={disabled} onClick={onClick}>
+    <button className={`sz-button${danger ? " danger" : primary ? " primary" : ""}${pressed ? " pressed" : ""}`} data-choice={choice} disabled={disabled} onClick={onClick}
+      onKeyDown={clickOnly ? event => { if (event.key === "Enter" || event.key === " ") event.preventDefault(); } : undefined}>
       {keyLabel && <kbd>{keyLabel}</kbd>}{children}
     </button>
   );
@@ -214,8 +215,10 @@ const drawn = (element: HTMLElement): Shape => {
  * of closing and reopening. Within one view, `ease` eases it to each new size of its content (an answer arriving,
  * a card folding into a line) from wherever it is. `notch` and `notchWidth` are the notch's size in points.
  */
-export function Island({ on, compact, notch, notchWidth, glass, viewKey, ease, children }: {
+export function Island({ on, compact, notch, notchWidth, glass, viewKey, ease, children, immediate }: {
   on: boolean; compact?: boolean; notch?: number; notchWidth?: number; viewKey?: string; ease?: Ease; children: ReactNode;
+  /** Place the safety controls at their final width and height before easing the content below. */
+  immediate?: boolean;
   /** No notch on this screen: the island is glass, and opens from a small capsule under the menu bar. */
   glass?: boolean;
 }) {
@@ -223,7 +226,9 @@ export function Island({ on, compact, notch, notchWidth, glass, viewKey, ease, c
   const last = useRef<{ on: boolean; key?: string; shape?: Shape }>({ on: false });
   const [closing, setClosing] = useState(false);
   const easing = useRef(ease);
-  easing.current = ease;
+  // Keep the opening motion, then show each approval at its full height immediately.
+  // Animating the observed parent's height from the resize callback can clip new actions.
+  easing.current = immediate ? undefined : ease;
   useLayoutEffect(() => {
     const element = body.current;
     if (!element) return;
@@ -248,8 +253,12 @@ export function Island({ on, compact, notch, notchWidth, glass, viewKey, ease, c
     element.getAnimations().forEach(animation => animation.cancel());
     setClosing(false);
     const shape: Shape = { width: element.offsetWidth, height: element.offsetHeight, radius: getComputedStyle(element).borderRadius };
-    if (from && !reducedMotion() && (from.width !== shape.width || from.height !== shape.height)) {
-      element.animate([frame(from), frame(shape)], { duration: 460, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    if (from && !reducedMotion()) {
+      const fixed = immediate ? element.querySelector<HTMLElement>("[data-stationary]") : null;
+      const start = fixed ? { ...shape, height: Math.max(fixed.offsetHeight, from.height) } : from;
+      if (start.width !== shape.width || start.height !== shape.height) {
+        element.animate([frame(start), frame(shape)], fixed && ease ? ease : { duration: 460, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      }
     }
     last.current = { on: true, key: viewKey, shape };
   });

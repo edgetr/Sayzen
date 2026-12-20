@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { invoke, listen } from "@/lib/bridge";
+import { invoke, listen, platform } from "@/lib/bridge";
 import { useSettings, type HotkeyBinding, type HotkeySlot } from "@/lib/settings";
 import { useBindingKeys } from "@/lib/useBindingKeys";
 import { Button, Callout, Dialog, Kbd, Section, SettingRow, Toggle, useConfirm } from "@/ui";
@@ -36,7 +36,7 @@ export function CaptureDialog({ slot, onClose }: { slot: HotkeySlot; onClose: ()
   const run = useRun();
   const current = settings?.hotkeys?.[slot] ?? null;
   const [captured, setCaptured] = useState<Captured | null>(null);
-  const [double, setDouble] = useState(isDoubleTap(current));
+  const [chosenDouble, setDouble] = useState<boolean>();
   const [advisory, setAdvisory] = useState<Advisory>(null);
   const [saving, setSaving] = useState(false);
   const [listening, setListening] = useState(true);
@@ -51,6 +51,10 @@ export function CaptureDialog({ slot, onClose }: { slot: HotkeySlot; onClose: ()
     return () => { stopCaptured(); stopCancelled(); invoke("stop_hotkey_capture").catch(() => {}); };
   }, [listening]);
 
+  // Restoring a double tap on the Mac's held Command key must leave the regular Command intact.
+  const paired = platform() === "macos" && !current && slot === "persistent_command" && captured?.binding.required_flags === 0
+    && sameKeys(captured?.binding, settings?.hotkeys?.command) && !isDoubleTap(settings?.hotkeys?.command);
+  const double = chosenDouble ?? (isDoubleTap(current) || paired);
   const binding = captured ? { ...captured.binding, activation: activation(slot, double && !actionSlots.has(slot) && singleKey(captured.binding)) } : null;
   useEffect(() => {
     setAdvisory(null);
@@ -60,7 +64,16 @@ export function CaptureDialog({ slot, onClose }: { slot: HotkeySlot; onClose: ()
     return () => { alive = false; };
   }, [JSON.stringify(binding)]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const conflict = binding ? slots.find(other => other !== slot && sameKeys(settings?.hotkeys?.[other], binding)) : undefined;
+  const conflict = binding ? slots.find(other => {
+    const existing = settings?.hotkeys?.[other];
+    if (other === slot || !sameKeys(existing, binding)) return false;
+    // NativeHotkeys.canShare permits a hold paired with a hands-free double tap.
+    if (platform() === "macos" && !actionSlots.has(slot) && !actionSlots.has(other)) {
+      if (holdSlots.has(slot) && !isDoubleTap(binding) && existing?.activation === "double_tap_toggle") return false;
+      if (holdSlots.has(other) && !isDoubleTap(existing) && binding.activation === "double_tap_toggle") return false;
+    }
+    return true;
+  }) : undefined;
   const keys = captured ? [...captured.display_modifiers, captured.display_primary].filter(Boolean) : currentKeys;
   const doubleBlocked = Boolean(double && captured && !singleKey(captured.binding));
 

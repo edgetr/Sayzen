@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { RiExternalLinkLine } from "@remixicon/react";
 import { invoke } from "@/lib/bridge";
+import { useFnKeyUsage } from "@/lib/dictationShortcut";
 import { useSettings } from "@/lib/settings";
 import { Button, Callout, Card, FormField, Tabs, TextField } from "@/ui";
 import { Done, Keys, StepFooter, StepFrame, useAction } from "./parts";
@@ -16,7 +17,11 @@ const providerNames: Record<Provider, string> = { anthropic: "Anthropic", openai
 export function AssistantStep({ next, back }: StepProps) {
   const { t } = useTranslation("onboarding");
   const { settings } = useSettings();
-  const keys = useBindingKeys(settings?.hotkeys?.command);
+  const { usage } = useFnKeyUsage();
+  const command = usage?.command_ready === false ? undefined : settings?.hotkeys?.command;
+  const conversation = usage?.persistent_command_ready === false ? undefined : settings?.hotkeys?.persistent_command;
+  const keys = useBindingKeys(command);
+  const talkKeys = useBindingKeys(conversation);
   const { settings: provider, setSettings } = useProviderSettings();
   const [choice, setChoice] = useState<Provider>();
   const [key, setKey] = useState("");
@@ -36,13 +41,15 @@ export function AssistantStep({ next, back }: StepProps) {
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (!key.trim()) return;
+    const apiKey = key.trim();
+    if (!apiKey || busy) return;
+    setKey("");
     run(async () => {
       await select(selected);
-      const result = await invoke<ProviderSettings>("sayzen_save_key", { provider: selected, apiKey: key.trim() });
+      const result = await invoke<ProviderSettings>("sayzen_save_key", { provider: selected, apiKey });
       setSettings(result);
       setJustSaved(true);
-    }).finally(() => setKey("")); // The key never stays on the page, saved or not.
+    });
   };
 
   const proceed = () => run(async () => { if (saved) await select(selected); next(); });
@@ -53,25 +60,32 @@ export function AssistantStep({ next, back }: StepProps) {
       footer={
         <StepFooter onBack={back}>
           {saved
-            ? <Button variant="primary" onClick={proceed}>{t("continue")}</Button>
-            : <Button onClick={next}>{t("assistant.later")}</Button>}
+            ? <Button variant="primary" disabled={busy} onClick={proceed}>{t("continue")}</Button>
+            : <Button disabled={busy} onClick={next}>{t("assistant.later")}</Button>}
         </StepFooter>
       }
     >
       <div className="grid grid-cols-[1fr_1.25fr] gap-5">
-        <Card className="flex flex-col justify-between gap-8 !p-7">
+        <Card className="flex flex-col justify-between gap-6 !p-7">
           <div className="sz-label">{t("assistant.how")}</div>
+          {command && <div>
+            <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium text-ink">
+              <Keys keys={keys} />{t(command.activation === "double_tap_hold" ? "assistant.double_hold" : "assistant.hold")}
+            </p>
+            <p className="mt-2 text-[13px] text-muted">{t("assistant.example")}</p>
+          </div>}
           <div>
-            <Keys keys={keys} large />
-            <p className="mt-4 text-[24px] leading-[1.25] font-semibold tracking-[-0.02em] text-ink">{t("assistant.hold")}</p>
-            <p className="mt-3 text-[13px] text-muted">{t("assistant.example")}</p>
+            <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium text-ink">
+              {conversation ? <><Keys keys={talkKeys} />{t(conversation.activation === "double_tap_toggle" ? "assistant.double" : "assistant.press")}</> : t("assistant.home")}
+            </p>
+            <p className="mt-2 text-[13px] text-muted">{t("assistant.follow_up")}</p>
           </div>
         </Card>
         <Card className="!p-7">
           <form onSubmit={save} className="flex flex-col gap-5">
             <Tabs<Provider>
               value={selected}
-              onChange={value => { setChoice(value); setJustSaved(false); clearError(); }}
+              onChange={value => { if (!busy) { setChoice(value); setKey(""); setJustSaved(false); clearError(); } }}
               options={providers.map(value => ({ value, label: providerNames[value] }))}
               className="self-start"
             />
@@ -81,6 +95,7 @@ export function AssistantStep({ next, back }: StepProps) {
             >
               <TextField
                 type="password"
+                disabled={busy}
                 value={key}
                 onChange={event => { setKey(event.target.value); setJustSaved(false); }}
                 placeholder={saved ? t("assistant.replace_placeholder") : t("assistant.placeholder")}

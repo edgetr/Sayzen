@@ -60,7 +60,7 @@ extension WebCoordinator {
     }
 
     func workerTools() async -> [[String: Any]] {
-        ((try? await model.availableTools?()) ?? []).filter { $0["name"] as? String != AssistantTasks.name && !Self.pictureTools.contains($0["name"] as? String ?? "") }
+        ((try? await model.availableTools?(.all)) ?? []).filter { $0["name"] as? String != AssistantTasks.name && !Self.pictureTools.contains($0["name"] as? String ?? "") }
     }
 
     func assistantTaskTool(_ args: [String: Any]) async throws -> String {

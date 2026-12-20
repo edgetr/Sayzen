@@ -421,6 +421,13 @@ Kept differences: no additional behavioral difference from the audit is intentio
 
 On 2026-11-10 the owner put the Mac first: Mac changes land without their Windows half, and the port catches up later from this list. Each line says what changed on the Mac and where the Swift code is. The shared pages keep working against the Windows engine as it is.
 
+### Voice control of other apps
+
+- Mac adds an optional voice-only computer tool, separate from one-shot screenshots. The shared pages hide its controls on Windows. Port the dedicated opt-in, main/island command restrictions, interruptible voice turn, explicit read/action/preview cards, live Stop and per-window corrections from `WebCoordinator+Computer.swift`, `ComputerSession.swift`, `ComputerTool.swift`, `MCPRuntime.swift`, `AppModel.swift` and `AssistantConversation.swift`. Bare Stop cancels queued input as well as the current reply. The Esc pair stops control without sending Esc through to another app.
+- Use UI Automation for scoped operations and verify actual state. Background must preserve foreground work and pointer position. Match `ComputerDriver*.swift` and `ComputerPicture.swift` for target pinning, protected fields, stale targets, bounded reads, window-only capture, tool-free image input and private results. Keep the tool out of typed and unattended work. Use a Windows sample editor and its real controls for practice. TextEdit and the Mac guide panel are platform-specific.
+- Check subsecond Stop in both held-key and hands-free input. Mac preserves short speech when WhisperKit would otherwise skip the entire clip (`WhisperService.finalOptions` in `Providers.swift`).
+- First launch on Mac waits for an explicit permission choice and separates optional window pictures from dictation. Automatic command screenshots default off for new installs and pause during computer use. Preserve Windows' existing permission flow while its engine catches up.
+
 ### The dictation path
 
 - **A paste doesn't wait for the clipboard to come back.** `DesktopInsertion.paste` returns once the keys are sent; `ClipboardLease.scheduleRestore` puts the clipboard back 0.4 s later by itself (`SystemIntegration.swift`). Windows still sleeps 300 ms inside the insert (`win/insert.rs`), so each dictation stays busy that long after its words landed.

@@ -354,6 +354,58 @@ html, body { margin: 0; background: transparent; overflow: hidden; -webkit-font-
 .sz-approval-details .sz-button { margin-top: 8px; }
 .sz-thumb { display: block; max-width: 100%; max-height: 140px; margin-top: 10px; border-radius: 10px; }
 
+/* The Stop button never scrolls with a conversation or an approval, or moves between steps. */
+.sz-island-content:has(> .sz-computer) { animation: none; }
+/* The native panel starts at 32 points and grows to 480. Sizing against 100vh here would pin
+   it at its initial height. Leave the surface's shadow and the glass menu bar outside the stack. */
+.sz-computer, .sz-with-practice {
+  display: flex; flex-direction: column; width: min(480px, 100vw - 32px); max-height: 452px;
+}
+[data-island="glass"] :is(.sz-computer, .sz-with-practice) { max-height: calc(446px - var(--menubar, 0px)); }
+/* The app, mode, escape key and pan hint need to stay legible on either system glass appearance. */
+[data-island="glass"] :is(.sz-computer, .sz-with-practice) { --island-ink-2: var(--island-ink); }
+[data-theme="dark"] .sz-computer { color-scheme: dark; }
+.sz-computer-strip .sz-button { font-weight: 600; }
+.sz-computer-strip, .sz-practice {
+  display: flex; flex: none; align-items: center; gap: 8px; padding: calc(var(--notch, 32px) + 12px) 22px 14px;
+  font: 500 13px/1.4 var(--text);
+}
+.sz-computer-strip > div, .sz-practice > div { flex: 1; min-width: 0; }
+.sz-computer-strip > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+.sz-computer-strip bdi { max-width: 116px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.sz-computer-strip span, .sz-practice span { flex: none; color: var(--island-ink-2); font-size: 12px; }
+.sz-computer-content { --notch: 0px; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; border-top: 1px solid var(--island-raised); }
+.sz-computer-content :is(.sz-card, .sz-answer), .sz-with-practice .sz-answer { width: 100%; }
+/* Keep both Stop controls and the decisions outside the scrolling region when a meeting is recording. */
+.sz-computer-content .sz-with-meeting { min-height: 0; }
+.sz-computer-content .sz-card:has([data-subject="computer"]) { display: flex; flex-direction: column; min-height: 0; }
+.sz-computer-content .sz-card:has([data-subject="computer"]) > :is(.sz-body, .sz-actions), .sz-computer-content .sz-meeting-strip { flex: none; }
+.sz-computer-content .sz-actions { flex-wrap: wrap; }
+.sz-computer-content .sz-approval-content { min-height: 0; max-height: 244px; }
+.sz-computer-content .sz-answer { max-height: 352px; }
+[data-subject="computer"] .sz-command:first-child { font: 450 14px/1.35 var(--text); }
+[data-subject="computer"] .sz-computer-args { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; padding: 0; font-size: 12.5px; background: transparent; }
+[data-subject="computer"] .sz-computer-args > span { min-width: 0; }
+/* A fixed viewport for the exact window image. Zoom and pan inside it without shifting the actions. */
+.sz-window-picture {
+  display: block; width: 100%; margin: 8px 0 0; padding: 0; border: none; background: none;
+  color: var(--island-ink); font: 500 13px/1.5 var(--text); cursor: zoom-in;
+}
+.sz-window-picture[data-zoomed="true"] { cursor: zoom-out; }
+.sz-pan-hint { margin-left: 12px; color: var(--island-ink-2); font: 400 12px/1.5 var(--text); }
+.sz-window-frame {
+  display: flex; width: 100%; height: 168px; margin-top: 4px; overflow: auto; scrollbar-width: thin;
+  background: var(--island-raised); border-radius: 8px;
+}
+.sz-window-frame img { display: block; flex: none; margin: auto; max-width: 100%; max-height: 100%; }
+.sz-window-picture[data-zoomed="true"] img { max-width: none; max-height: none; }
+.sz-window-picture:focus-visible { outline-offset: -2px; }
+.sz-practice:not(:first-child) { padding-top: 12px; border-top: 1px solid var(--island-raised); }
+.sz-practice span + span { margin-left: 12px; }
+.sz-practice p { margin: 4px 0 0; font-size: 14px; }
+.sz-with-practice .sz-answer { max-height: 320px; min-height: 0; }
+.sz-practice button:focus-visible, .sz-computer :focus-visible { outline: 2px solid var(--island-ink); outline-offset: 2px; }
+
 .sz-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 .sz-actions .spacer { flex: 1; }
 /* The island fits its text first; when the buttons arrive it grows to make room for them (the window follows

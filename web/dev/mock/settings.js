@@ -186,7 +186,37 @@
     if (!["anthropic", "openai", "openrouter"].includes(value)) throw { message: "Choose Anthropic, OpenAI, or OpenRouter.", code: "invalid_provider" };
     return value;
   };
-  const providerChanged = () => mock.emit("sayzen-provider-settings-changed", { ...provider });
+  const providerChanged = () => {
+    mock.emit("sayzen-provider-settings-changed", { ...provider });
+    mock.state.setAssistantKeyPresence?.(provider[`has_${provider.assistant_orchestrator_provider}_key`]);
+  };
+
+  // AppBackend.setComputerEnabled clears an old display preference when Screen Recording is unavailable.
+  if (!windows) {
+    let enabled = params.get("computer") === "on";
+    settings.computer_enabled = enabled;
+    if (params.get("computer") === "denied") state.permissions.accessibility = false;
+    const status = () => ({
+      enabled, accessibility: state.permissions.accessibility, screen: state.permissions.screen_recording,
+      ready: provider[`has_${provider.assistant_orchestrator_provider}_key`],
+    });
+    mock.register({
+      computer_status: status,
+      computer_set_enabled: args => {
+        if (typeof args.enabled !== "boolean") throw { message: "Choose whether to allow computer use." };
+        enabled = args.enabled;
+        settings.computer_enabled = enabled;
+        if (enabled && !status().screen) settings.commands_see_screen = false;
+        mock.emit("settings-changed", settings);
+        return status();
+      },
+      // Simulate the response without opening anything outside this page.
+      computer_try: () => {
+        if (!enabled || !status().accessibility || !status().ready) throw { message: "Finish setting up computer use first." };
+        return status();
+      },
+    });
+  }
   const catalog = name => {
     const source = provider[`has_${name}_key`] ? catalogs[name] : { featured: fallbacks[name], legacy: [] };
     const selected = provider[`${name}_model`];

@@ -8,10 +8,19 @@
     "placeholder": "Tell Sayzen what to do",
     "send": "Send",
     "talk": "Talk",
+    "talk_failed": "Couldn’t start or end the conversation",
+    "computer": "Computer use",
     "stop_talking": "End",
     "new_chat": "New chat",
-    "no_key": "Add an API key to ask Sayzen. Dictation works without one.",
-    "add_key": "Add a key"
+    "where": "Place the cursor where you want to write.",
+    "shortcut_off": "Your dictation shortcut isn’t listening.",
+    "open_accessibility": "Open Accessibility",
+    "open_input_monitoring": "Allow Input Monitoring",
+    "check_shortcuts": "Check shortcuts",
+    "open_failed": "Couldn’t request access",
+    "set_shortcut": "Choose a shortcut",
+    "no_key": "Dictation needs no API key. Assistant is optional.",
+    "add_key": "Set up Assistant"
   },
   "chat": {
     "sayzen": "Sayzen",
@@ -112,5 +121,8 @@
   "days": "{count, plural, one {# day} other {# days}}",
   "minutes": "{minutes}m",
   "hours_minutes": "{hours}h {minutes}m",
-  "hold_to_dictate": "Hold to dictate"
+  "hold_to_dictate": "Hold to dictate",
+  "press_to_dictate": "Press to dictate, then again to finish",
+  "double_toggle": "Tap twice to dictate, then twice to finish",
+  "double_to_dictate": "Tap twice and hold to dictate"
 }
