@@ -8,18 +8,59 @@ import XCTest
 @MainActor final class ComputerSpeechTests: XCTestCase {
     func testOnlyShortSpeechBypassesWhispersTrailingWindow() throws {
         let options = WhisperVocabularyPrompt.decodingOptions(language: "en", promptTokens: [42])
+        // A voiced vowel with some room noise. Longer clips keep Whisper's usual trailing cutoff.
+        let vowel = clip(duration: 0.6, signal: .voiced)
         for count in [14_720, 16_000, 16_001] {
-            let samples = [Float](repeating: 0.2, count: count)
+            let samples = vowel + [Float](repeating: 0, count: count - vowel.count)
             let final = try WhisperService.finalOptions(options, samples: samples)
             XCTAssertEqual(final.windowClipTime, count <= 16_000 ? 0 : options.windowClipTime)
             XCTAssertEqual(final.promptTokens, options.promptTokens)
             XCTAssertEqual(final.language, options.language)
         }
-        for samples in [[], [Float](repeating: 0, count: 16_000), [Float](repeating: 0.5, count: 320)] {
+        for samples in [[], [Float](repeating: 0, count: 16_000), [Float](repeating: 0.5, count: 320),
+                        [Float](repeating: 0.2, count: 16_000)] {
             XCTAssertThrowsError(try WhisperService.finalOptions(options, samples: samples)) {
                 XCTAssertEqual($0 as? ProviderError, .emptyTranscription)
             }
         }
+    }
+
+    func testBriefNoiseAndTonesCannotBecomeDictation() throws {
+        let options = WhisperVocabularyPrompt.decodingOptions(language: "en", promptTokens: nil)
+        for (index, signal) in [Signal.noise, .filtered, .tone].enumerated() {
+            for (length, duration) in [0.19, 0.34, 0.6].enumerated() {
+                let samples = clip(duration: duration, signal: signal, seed: UInt32(100 + index * 3 + length))
+                var presence = SpeechPresence()
+                samples.withUnsafeBufferPointer { presence.add($0) }
+                XCTAssertTrue(presence.heard, "This fixture should pass the ordinary volume check")
+                XCTAssertThrowsError(try WhisperService.finalOptions(options, samples: samples), "\(signal) \(duration)") {
+                    XCTAssertEqual($0 as? ProviderError, .emptyTranscription)
+                }
+                XCTAssertEqual(try WhisperService.finalOptions(options, samples: samples + samples).windowClipTime,
+                               options.windowClipTime)
+            }
+        }
+    }
+
+    private enum Signal { case noise, filtered, tone, voiced }
+
+    private func clip(duration: Double, signal: Signal, seed: UInt32 = 100) -> [Float] {
+        var state = seed, samples = [Float](repeating: 0, count: 14_720)
+        var filtered: Float = 0
+        for i in 0..<Int(16_000 * duration) {
+            let t = Double(i) / 16_000
+            state = state &* 1_664_525 &+ 1_013_904_223
+            let noise = Float(state) / Float(UInt32.max) - 0.5
+            filtered = 0.65 * filtered + 0.35 * noise
+            let value: Float = switch signal {
+            case .noise: noise
+            case .filtered: filtered
+            case .tone: Float(sin(2 * .pi * 370 * t))
+            case .voiced: Float(sin(2 * .pi * 180 * t) + 0.5 * sin(2 * .pi * 360 * t)) + 0.4 * noise
+            }
+            samples[2_000 + i] = 0.19 * Float(sin(.pi * t / duration)) * value
+        }
+        return samples
     }
 
     func testDictationCorrectionAndSpokenStop() async throws {
@@ -84,6 +125,15 @@ import XCTest
         let command = try await whisper.transcribe(audioPath: wav.path, language: "en")
         print("Command transcription \(commandBegan.duration(to: .now)) — \(command)")
         XCTAssertTrue(StopPhrase.cancelsRequest(AgentNameCorrection.correct(SpokenEnter.stripping(command))), command)
+
+        // The same words that Whisper invents on noise must still pass when actually spoken.
+        let thanks = try synthesize("Thank you.", in: folder)
+        let samples = try AudioProcessor.loadAudioAsFloatArray(fromPath: thanks.path)
+        XCTAssertLessThanOrEqual(samples.count, WhisperKit.sampleRate)
+        let fromMemory = try await whisper.transcribe(samples: samples, language: "en")
+        let fromFile = try await whisper.transcribe(audioPath: thanks.path, language: "en")
+        XCTAssertEqual(words(fromMemory), "thank you")
+        XCTAssertEqual(words(fromFile), "thank you")
     }
 
     private func words(_ text: String) -> String {

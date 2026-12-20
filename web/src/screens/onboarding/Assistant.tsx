@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { RiExternalLinkLine } from "@remixicon/react";
 import { invoke } from "@/lib/bridge";
@@ -7,7 +7,7 @@ import { useSettings } from "@/lib/settings";
 import { Button, Callout, Card, FormField, Tabs, TextField } from "@/ui";
 import { Done, Keys, StepFooter, StepFrame, useAction } from "./parts";
 import { useBindingKeys } from "@/lib/useBindingKeys";
-import { hasKey, providerKeyPages, type Provider, type ProviderSettings } from "./engine";
+import { assistantProvider, hasKey, providerKeyPages, type Provider, type ProviderSettings } from "./engine";
 import { useProviderSettings } from "./Model";
 import type { StepProps } from "./index";
 
@@ -28,15 +28,16 @@ export function AssistantStep({ next, back }: StepProps) {
   const [justSaved, setJustSaved] = useState(false);
   const { busy, error, run, clearError } = useAction();
 
-  useEffect(() => { if (provider && !choice) setChoice(provider.llm_provider); }, [provider, choice]);
-
-  const selected = choice ?? "anthropic";
+  const selected = choice ?? (provider ? assistantProvider(provider) : "anthropic");
   const saved = hasKey(provider, selected);
 
-  // The assistant uses the chosen provider; make it the selected one when it changes.
-  const select = async (value: Provider) => {
-    if (provider?.llm_provider === value) return;
-    setSettings(await invoke<ProviderSettings>("sayzen_save_provider_settings", { settings: { llm_provider: value } }));
+  // Preserve a custom Assistant model when adding its key. On a switch, use the new provider's own model.
+  const select = async (current: ProviderSettings) => {
+    if (assistantProvider(current) === selected) return;
+    const settings = current.assistant_orchestrator_provider
+      ? { assistant_orchestrator_provider: selected, assistant_orchestrator_model: current[`${selected}_model`] }
+      : { llm_provider: selected };
+    setSettings(await invoke<ProviderSettings>("sayzen_save_provider_settings", { settings }));
   };
 
   const save = (event: FormEvent) => {
@@ -45,14 +46,14 @@ export function AssistantStep({ next, back }: StepProps) {
     if (!apiKey || busy) return;
     setKey("");
     run(async () => {
-      await select(selected);
       const result = await invoke<ProviderSettings>("sayzen_save_key", { provider: selected, apiKey });
       setSettings(result);
       setJustSaved(true);
+      await select(result);
     });
   };
 
-  const proceed = () => run(async () => { if (saved) await select(selected); next(); });
+  const proceed = () => run(async () => { if (provider && saved) await select(provider); next(); });
 
   return (
     <StepFrame
@@ -95,9 +96,10 @@ export function AssistantStep({ next, back }: StepProps) {
             >
               <TextField
                 type="password"
-                disabled={busy}
+                disabled={busy || (!choice && !provider)}
                 value={key}
-                onChange={event => { setKey(event.target.value); setJustSaved(false); }}
+                // A settings refresh must never move a draft key to a different provider.
+                onChange={event => { setChoice(selected); setKey(event.target.value); setJustSaved(false); }}
                 placeholder={saved ? t("assistant.replace_placeholder") : t("assistant.placeholder")}
                 autoComplete="off"
               />

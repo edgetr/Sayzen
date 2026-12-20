@@ -5,7 +5,7 @@ import { dictationShortcut, useFnKeyUsage } from "@/lib/dictationShortcut";
 import { Button, Callout, Feature } from "@/ui";
 import { Keys, StepFooter, useAction } from "./parts";
 import { useBindingKeys } from "@/lib/useBindingKeys";
-import { hasKey, type Permissions } from "./engine";
+import { assistantProvider, hasKey, type Permissions } from "./engine";
 import { useProviderSettings } from "./Model";
 import { allowsDictation } from "./Permissions";
 import type { StepProps } from "./index";
@@ -18,7 +18,8 @@ export function Finish({ back, goTo, onFinish }: StepProps & { onFinish: () => P
   const { usage } = useFnKeyUsage();
   const { slot, binding: dictateBinding, unavailable } = dictationShortcut(settings?.hotkeys, usage);
   const dictate = useBindingKeys(dictateBinding);
-  const ask = useBindingKeys(settings?.hotkeys?.command);
+  const canAsk = provider && hasKey(provider, assistantProvider(provider)) && usage?.command_ready !== false;
+  const ask = useBindingKeys(canAsk ? settings?.hotkeys?.command : undefined);
   const { busy, error, run } = useAction();
   const missingPermission = !!permissions && !allowsDictation(permissions);
   const missingModel = !!provider && !provider.model_ready;
@@ -30,7 +31,7 @@ export function Finish({ back, goTo, onFinish }: StepProps & { onFinish: () => P
     { keys: dictate, label: t(slot === "push_to_talk"
       ? dictateBinding?.activation === "double_tap_hold" ? "done.dictate_double" : "done.dictate"
       : dictateBinding?.activation === "double_tap_toggle" ? "tryit.toggle_double" : "tryit.toggle") },
-    { keys: provider && hasKey(provider, provider.llm_provider) && usage?.command_ready !== false ? ask : [], label: t(settings?.hotkeys?.command?.activation === "double_tap_hold" ? "assistant.double_hold" : "done.ask") },
+    { keys: ask, label: t(settings?.hotkeys?.command?.activation === "double_tap_hold" ? "assistant.double_hold" : "done.ask") },
   ].filter(item => item.keys.length > 0);
 
   return (

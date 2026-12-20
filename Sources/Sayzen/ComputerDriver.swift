@@ -181,12 +181,12 @@ actor ComputerDriver {
             guard let value = target.control.value else { throw ComputerDriverError.unsupported }
             try target.reference.select(NSRange(location: 0, length: value.utf16.count))
         case "replace", "append":
-            guard let selected = intent.selection, let range = selected.control.selection, let bound else {
+            guard var selected = intent.selection, let range = selected.control.selection, let bound else {
                 throw ComputerDriverError.stale
             }
             if target.control.selection != range {
                 try target.reference.select(range)
-                try await waitForSelection(from: target, to: selected)
+                selected = try await waitForSelection(from: target, to: selected, allowingScrollIn: bound.window.frame)
             }
             // The app may have ignored, widened or moved the selection. Never replace on the strength of
             // AX success alone. Check the same object, original text and exact selected bytes first.
@@ -206,7 +206,7 @@ actor ComputerDriver {
                 try target.reference.set("AXValue", intent.input as CFString)
             } else { throw ComputerDriverError.stale }
         case "shortcut":
-            guard !background, let shortcut,
+            guard !background, application?.bundleIdentifier == "com.apple.TextEdit", let shortcut,
                   ComputerAX(try root.attributes(["AXFocusedUIElement"])["AXFocusedUIElement"]) == target.reference else {
                 throw ComputerDriverError.stale
             }
@@ -287,12 +287,13 @@ actor ComputerDriver {
         try checkApp()
     }
 
-    private func waitForSelection(from original: Node, to selected: Node) async throws {
-        let _: Bool = try await ComputerReadback.wait(failure: .stale) {
+    private func waitForSelection(from original: Node, to selected: Node, allowingScrollIn window: CGRect? = nil) async throws -> Node {
+        try await ComputerReadback.wait(failure: .stale) {
             guard let node = try scan().nodes.first(where: { $0.reference == selected.reference }) else {
                 throw ComputerDriverError.stale
             }
-            if node == selected { return true }
+            if node == selected { return node }
+            if let window, selected.control.matchesAfterSelectionScroll(node.control, in: window) { return node }
             guard node == original else { throw ComputerDriverError.stale }
             return nil
         }
@@ -331,7 +332,7 @@ actor ComputerDriver {
         if let original, original.control.selection != range {
             try recheck(original)
             try original.reference.select(range)
-            try await waitForSelection(from: original, to: document)
+            _ = try await waitForSelection(from: original, to: document)
         }
         try checkSelection()
         guard let item else { return prior }
@@ -467,8 +468,7 @@ actor ComputerDriver {
         guard let bytes = CFDataGetBytePtr(data) else { throw ComputerDriverError.unsupported }
         let layout = UnsafeRawPointer(bytes).assumingMemoryBound(to: UCKeyboardLayout.self)
         let letter = String(input.suffix(1))
-        let shifted = letter == "+"
-        let modifiers = UInt32(cmdKey | (shifted ? shiftKey : 0)) >> 8
+        let modifiers = UInt32(cmdKey) >> 8
         for code in UInt16(0)...UInt16(50) where ![36, 48, 49].contains(code) {
             var deadKey: UInt32 = 0
             var length = 0
@@ -476,7 +476,7 @@ actor ComputerDriver {
             let result = UCKeyTranslate(layout, code, UInt16(kUCKeyActionDisplay), modifiers, UInt32(LMGetKbdType()),
                                         OptionBits(kUCKeyTranslateNoDeadKeysBit), &deadKey, 8, &length, &characters)
             if result == noErr, length == 1, String(utf16CodeUnits: characters, count: length).lowercased() == letter {
-                return (code, shifted ? [.maskCommand, .maskShift] : .maskCommand)
+                return (code, .maskCommand)
             }
         }
         throw ComputerDriverError.unsupported

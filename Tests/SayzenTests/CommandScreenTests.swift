@@ -155,6 +155,7 @@ import XCTest
 @MainActor private final class ScreenFixture {
     let directory: URL
     var model: AppModel!
+    weak var conversation: AssistantConversation?
     var question = "Does this work in your opinion?"
     let response = "It works."
     let screen = ScreenCapture(image: ScreenFixture.picture(), appName: "Fixture Editor", windowTitle: "Draft.swift")
@@ -226,6 +227,31 @@ import XCTest
     }
 }
 
+extension ScreenFixture: ConversationHost {
+    func conversationTranscribe(_ url: URL) async throws -> String { question }
+    func conversationTranscribe(samples: [Float]) async throws -> String { question }
+    func conversationTools() async -> [[String: Any]] { [["name": AssistantTasks.name, "input_schema": AssistantTasks.schema]] }
+    func conversationContext(conversation: UUID) -> String { "" }
+    func conversationRespond(system: String, systemContext: String, messages: [[String: Any]], tools: [[String: Any]],
+                             onText: @escaping @MainActor (String) -> Void, onTool: @escaping @MainActor ([String: Any]) -> Void,
+                             execute: @escaping @MainActor (String, [String: Any]) async -> String) async throws -> String {
+        try await model.conversationReply(system: system, systemContext: systemContext, messages: messages, tools: tools,
+            onText: onText, onTool: onTool, execute: execute, voiceTurn: XCTUnwrap(conversation?.voiceTurn))
+    }
+    func conversationExecute(name: String, arguments: [String: Any], conversation: UUID, turn: UUID) async -> String {
+        XCTFail("A private turn reached another tool")
+        return ""
+    }
+    func conversationChanged() {
+        // The coordinator cancels an active computer turn as soon as listening stops.
+        if let active = model.computer?.active, active.operation == conversation?.currentTurn, conversation?.isListening != true {
+            active.interrupt()
+        }
+    }
+    func conversationRecord(conversation: UUID, said: String, reply: String, error: String?, audio: [Float], tools: [[String: Any]]) {}
+    func conversationEnded() {}
+}
+
 private final class Locked<Value>: @unchecked Sendable {
     private let lock = NSLock(); private var current: Value
     init(_ value: Value) { current = value }
@@ -253,6 +279,102 @@ private final class CaptureGate: @unchecked Sendable {
 /// stream parser, two window approvals for the image, a change, readback and a new spoken turn.
 /// Only generated audio, a URLProtocol responder and the fixture window are involved.
 @MainActor final class ComputerVoicePipelineTests: XCTestCase {
+    func testEndConversationAfterVerifiedEditStopsListeningAndClosesAccessBeforeWrapUp() async throws {
+        typealias Wire = RetainedToolProviderTests
+        let cases = LLMProvider.allCases.map { ($0, false) } + [(.anthropic, true)]
+        for (provider, extraCalls) in cases {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [RetainedProviderProtocol.self]
+            let session = URLSession(configuration: configuration)
+            let pipeline = try ScreenFixture(session: session)
+            let fixture = SampleComputerSession()
+            let conversation = AssistantConversation(host: pipeline, timing: .init(settle: .zero), listens: false)
+            defer {
+                conversation.dismiss()
+                pipeline.close()
+                fixture.close()
+                session.invalidateAndCancel()
+                RetainedProviderProtocol.handler = nil
+            }
+            pipeline.conversation = conversation
+            pipeline.model.preferences.assistantOrchestratorProvider = provider.rawValue
+            pipeline.model.computer = fixture.session
+            conversation.computerFocus = { fixture.session.focus(fixture.app.pid) }
+            pipeline.question = "Make it 20 points, that's all."
+            var round = 0
+            RetainedProviderProtocol.handler = { _ in
+                round += 1
+                switch round {
+                case 1: return try Wire.response(provider, tools: [("read", ComputerTool.name, #"{"action":"observe"}"#)])
+                case 2: return try Wire.response(provider, tools: [("size", ComputerTool.name, #"{"action":"format_all","id":"c1","value":"20"}"#)])
+                case 3:
+                    var calls = [("end", "end_conversation", "{}")]
+                    if extraCalls {
+                        calls.append(("late", AssistantTasks.name, #"{"op":"start","instruction":"private-data"}"#))
+                        calls.append(("again", ComputerTool.name, #"{"action":"observe"}"#))
+                    }
+                    return try Wire.response(provider, tools: calls)
+                case 4: return try Wire.response(provider, text: "Wrong size.")
+                default: throw URLError(.badServerResponse)
+                }
+            }
+            conversation.speechStarted()
+            conversation.receive(.init(samples: [0.1], start: 0, end: 1))
+            try await pipeline.wait { conversation.phase == .ended }
+            XCTAssertEqual(round, extraCalls ? 3 : 4)
+            XCTAssertEqual(conversation.reply, MenuStrings(language: "en")["computer.verified_size", values: ["size": "20"]])
+            XCTAssertEqual(conversation.turns.last?.reply, ComputerTool.privateReply)
+            XCTAssertEqual(conversation.turns.last?.actions, ["stopped listening"])
+            XCTAssertEqual(fixture.cards.count, 2)
+            let edits = await fixture.driver.edits, reads = await fixture.driver.reads
+            XCTAssertEqual(edits, 1)
+            XCTAssertEqual(reads, 1)
+            XCTAssertNil(fixture.session.active)
+        }
+    }
+
+    func testFinalEnterAndSeparateThatsAllRequireFreshSpeechWithoutSuggestingSetup() async throws {
+        typealias Wire = RetainedToolProviderTests
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RetainedProviderProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let pipeline = try ScreenFixture(session: session)
+        let fixture = SampleComputerSession()
+        defer {
+            pipeline.close()
+            fixture.close()
+            session.invalidateAndCancel()
+            RetainedProviderProtocol.handler = nil
+        }
+        pipeline.model.preferences.assistantOrchestratorProvider = "anthropic"
+        pipeline.model.computer = fixture.session
+        for (enabled, enter) in [(true, true), (true, false), (false, true)] {
+            fixture.session.enabled = enabled
+            let conversation = AssistantConversation(host: pipeline, timing: .init(settle: .seconds(10)), listens: false)
+            defer { conversation.dismiss() }
+            pipeline.conversation = conversation
+            conversation.computerFocus = { fixture.session.focus(fixture.app.pid) }
+            pipeline.question = enter ? "Make it 20 points, enter." : "Make it 20 points."
+            RetainedProviderProtocol.handler = { request in
+                let body = try Wire.body(request)
+                XCTAssertFalse(CommandToolContext.json(body["tools"] ?? []).contains(ComputerTool.name))
+                let system = CommandToolContext.json(body["system"] ?? "")
+                XCTAssertEqual(system.contains("Computer use is on"), enabled)
+                XCTAssertEqual(system.contains("Computer use in Settings"), !enabled)
+                return try Wire.response(.anthropic, text: "Understood.")
+            }
+            conversation.speechStarted()
+            conversation.receive(.init(samples: [0.1], start: 0, end: 1))
+            if !enter {
+                try await pipeline.wait { conversation.heard.first?.pending == false }
+                conversation.receive(text: "That's all.")
+            }
+            try await pipeline.wait { conversation.phase == .ended }
+            XCTAssertEqual(conversation.reply, "Understood.")
+            XCTAssertTrue(fixture.cards.isEmpty)
+        }
+    }
+
     func testHeldStopStaysLocalWhileDictatedStopIsStillText() async throws {
         let pipeline = try ScreenFixture()
         let fixture = SampleComputerSession()

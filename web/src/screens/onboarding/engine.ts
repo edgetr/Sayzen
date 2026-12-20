@@ -19,6 +19,10 @@ export type ProviderSettings = {
   /** The engine's own pick: the Mac recommends Parakeet; Windows may pick by what its PC can run. */
   recommended_whisper_model?: string;
   llm_provider: Provider;
+  assistant_orchestrator_provider?: Provider;
+  anthropic_model: string;
+  openai_model: string;
+  openrouter_model: string;
   has_anthropic_key: boolean;
   has_openai_key: boolean;
   has_openrouter_key: boolean;
@@ -42,8 +46,11 @@ export const recommendedFor = (settings: ProviderSettings | undefined): WhisperM
   return whisperModels.find(model => model.id === pick)?.id ?? recommendedModel;
 };
 
+export const assistantProvider = (settings: ProviderSettings) =>
+  settings.assistant_orchestrator_provider ?? settings.llm_provider;
+
 export const hasKey = (settings: ProviderSettings | undefined, provider: Provider) =>
-  !!settings && (provider === "anthropic" ? settings.has_anthropic_key : provider === "openai" ? settings.has_openai_key : settings.has_openrouter_key);
+  !!settings?.[`has_${provider}_key`];
 
 /** Runs `check` now, every `interval` ms and whenever the window comes back to the front. */
 export function useRecheck(check: () => void, interval = 1500) {

@@ -103,7 +103,7 @@ struct ComputerControl: Equatable {
     // Used for stale-control and sensitive-field checks only. Never sent to the provider.
     var nativeIdentifier = ""
 
-    static let shortcuts = ["command+a", "command+b", "command+i", "command+u", "command+f", "command++", "command+-", "command+0"]
+    static let shortcuts = ["command+a", "command+b", "command+i", "command+u", "command+f"]
     static let textRoles = ["AXTextArea", "AXTextField", "AXSearchField"]
     static let valueLimit = 8_192
     private static let navigation = ["show sidebar", "hide sidebar", "expand", "collapse", "zoom in", "zoom out",
@@ -188,6 +188,17 @@ struct ComputerControl: Equatable {
         guard self == other, label.utf8.elementsEqual(other.label.utf8), nativeIdentifier.utf8.elementsEqual(other.nativeIdentifier.utf8) else { return false }
         if let value, let actual = other.value { return value.utf8.elementsEqual(actual.utf8) }
         return true
+    }
+
+    /// Selecting a phrase or the end of an overflowing TextEdit document may scroll
+    /// it into view. Only the vertical offset can change before the exact recheck.
+    func matchesAfterSelectionScroll(_ current: Self, in window: CGRect) -> Bool {
+        guard isTextEditDocument, role == "AXTextArea", enabled, !webContent, canSelect, canType,
+              selectedText != nil, frame.height > window.height,
+              frame.intersects(window), current.frame.intersects(window) else { return false }
+        var expected = self
+        expected.frame.origin.y = current.frame.origin.y
+        return expected.matches(current)
     }
 
     /// TextEdit reports the entire document's height and scroll offset. After a Font
@@ -281,7 +292,11 @@ struct ComputerControl: Equatable {
         if canScrollUp || canScrollDown { result.append("scroll") }
         if isFontSize && !background && canSet && hasSizeField { result.append("set") }
         if Self.textRoles.contains(role), let value {
-            if !background && focused && (canSet || canType) { result.append("shortcut") }
+            // The same keys build or run tests in other editors. A focused text role
+            // alone says nothing about which app command will receive a shortcut.
+            if !background && isTextEditDocument && role == "AXTextArea" && focused && canType && selectedText != nil {
+                result.append("shortcut")
+            }
             if canSelect && !value.isEmpty { result.append("select_all") }
             if !background && hasSizeField && isTextEditDocument && role == "AXTextArea" && focused &&
                 canSelect && selectedText != nil && !value.isEmpty && value.utf8.count <= Self.valueLimit {
@@ -333,6 +348,9 @@ struct ComputerControl: Equatable {
             if scrollByValue && scrollPosition(input) == nil { throw ComputerDriverError.unsupported }
         case "shortcut":
             guard Self.shortcuts.contains(input) else { throw ComputerDriverError.unsupported }
+            if !["command+a", "command+f"].contains(input), selectedText?.isEmpty != false {
+                throw ComputerDriverError.selection
+            }
         case "set", "type":
             guard !input.isEmpty, input.utf8.count <= 4096, !input.utf8.contains(0),
                   let result = editedValue(action, input: input), result.utf8.count <= Self.valueLimit,

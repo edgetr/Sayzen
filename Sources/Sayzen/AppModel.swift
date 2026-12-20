@@ -1572,7 +1572,8 @@ import ServiceManagement
     /// may call tools more often than a single question. `systemContext` (the time, the tasks) follows `system`.
     func conversationReply(system: String, systemContext: String, messages: [[String: Any]], tools: [[String: Any]],
                            onText: @escaping @MainActor (String) -> Void, onTool: @escaping @MainActor ([String: Any]) -> Void,
-                           execute: @escaping @MainActor (String, [String: Any]) async -> String, taskModel: Bool = false, voiceTurn: (operation: UUID, conversation: UUID, focus: ComputerFocus?)? = nil) async throws -> String {
+                           execute: @escaping @MainActor (String, [String: Any]) async -> String, taskModel: Bool = false,
+                           voiceTurn: AssistantConversation.VoiceTurn? = nil) async throws -> String {
         let choice = assistantModel(task: taskModel)
         let provider = choice.provider, model = choice.model, key = try apiKey(for: provider)
         guard !key.isEmpty else { throw LocalCommandError(message: "Add an API key in Settings › AI to talk with Sayzen.", kind: "provider", code: "missing_key") }
@@ -1586,7 +1587,13 @@ import ServiceManagement
         let tools = computer == nil ? tools : tools + [ComputerTool.definition]
         let missing = self.computer?.enabled == true ? ComputerTool.needsFreshSpeech : ComputerTool.unavailable
         let system = system + (computer?.instructions ?? (voiceTurn == nil || taskModel ? "" : missing))
-        let run: @Sendable (String, [String: Any]) async -> String = { name, arguments in
+        let run: @Sendable (String, [String: Any]) async -> String = { @MainActor name, arguments in
+            if let computer, name == AssistantConversation.endToolName {
+                // Retire access before stopListening notifies the coordinator. Otherwise it
+                // cancels the provider and replaces a verified result with an interruption.
+                computer.finish(keepGuide: true)
+                return await execute(name, [:])
+            }
             if let response = await computer?.route(name, arguments) { return response }
             return await execute(name, arguments)
         }

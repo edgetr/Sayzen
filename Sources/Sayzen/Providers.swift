@@ -277,7 +277,7 @@ final class WhisperService: ObservableObject {
         guard samples.count <= Int(options.windowClipTime * Float(WhisperKit.sampleRate)) else { return options }
         var presence = SpeechPresence()
         samples.withUnsafeBufferPointer { presence.add($0) }
-        guard presence.heard else { throw ProviderError.emptyTranscription }
+        guard presence.heard, SpeechPresence.hasVoicing(samples) else { throw ProviderError.emptyTranscription }
         var short = options
         short.windowClipTime = 0
         return short

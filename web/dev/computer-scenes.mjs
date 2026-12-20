@@ -139,6 +139,42 @@ async function skippedAccessibility() {
   }
 }
 
+async function onboardingAssistant() {
+  const page = await app("onboarding=1&granted=1&model=ready", "extras");
+  const button = name => page.getByRole("button", { name, exact: true });
+  const ask = page.getByText(/Hold to ask$/);
+  const settings = () => page.evaluate(() => window.sayzen.invoke("sayzen_get_provider_settings"));
+  await page.evaluate(() => window.sayzen.invoke("sayzen_save_provider_settings", { settings: {
+    assistant_orchestrator_provider: "openai", assistant_orchestrator_model: "latest:astra",
+  } }));
+  await button("Back").click();
+  const save = async provider => {
+    const key = page.getByLabel(`${provider} API key`, { exact: true });
+    await key.fill("mock only");
+    await key.press("Enter");
+    await page.getByText("Saved on this Mac", { exact: true }).waitFor();
+  };
+  await save("OpenAI");
+  assert.equal((await settings()).assistant_orchestrator_model, "latest:astra");
+  await page.getByRole("tab", { name: "OpenRouter" }).click();
+  await save("OpenRouter");
+  await button("Continue").click();
+  const saved = await settings();
+  assert.equal(saved.llm_provider, "anthropic");
+  assert.equal(saved.assistant_orchestrator_provider, "openrouter");
+  assert.equal(saved.assistant_orchestrator_model, saved.openrouter_model);
+  await button("Continue").click();
+  await ask.waitFor();
+  // A general key cannot stand in for the Assistant's key.
+  await page.evaluate(async () => {
+    await window.sayzen.invoke("sayzen_save_key", { provider: "anthropic", apiKey: "mock only" });
+    await window.sayzen.invoke("sayzen_remove_key", { provider: "openrouter" });
+  });
+  await ask.waitFor({ state: "detached" });
+  await page.getByText(/Hold to dictate$/).waitFor();
+  await page.close();
+}
+
 async function settings() {
   // The general provider has a key, the separately configured voice provider does not.
   const split = await app("empty=1");
@@ -406,6 +442,7 @@ async function island(theme, notchHeight) {
 try {
   await dictation();
   await skippedAccessibility();
+  await onboardingAssistant();
   await settings();
   await island("light", 0);
   await island("dark", 32);

@@ -1294,6 +1294,11 @@ private final class VoiceWebPanel: NSPanel {
             if let id = notice.data["learnedId"] as? String { backend.undoLearnedCorrection(id: id) }
         case (_, "open_settings"): openScreen(notice.data["screen"] as? String ?? "settings")
         case (_, "open_history"): openScreen("history")
+        case ("shortcuts_off", "open_system_settings"):
+            // After a signature change, opening the pane alone may leave this build
+            // off the list. Request access only on the person's click.
+            if AXIsProcessTrusted() { hotkeys.refreshListener() }
+            else { model.requestAccessibility() }
         case (_, "open_system_settings"):
             if let value = notice.data["url"] as? String, let url = URL(string: value), url.scheme == "x-apple.systempreferences" { NSWorkspace.shared.open(url) }
         default: break
@@ -1429,11 +1434,11 @@ extension WebCoordinator: ConversationHost {
                              onText: @escaping @MainActor (String) -> Void, onTool: @escaping @MainActor ([String: Any]) -> Void,
                              execute: @escaping @MainActor (String, [String: Any]) async -> String) async throws -> String {
         assistantTasks.expirePersonalResults()
-        let voiceTurn = conversation.flatMap { current -> (UUID, UUID, ComputerFocus?)? in
-            guard current.kind == .voice, current.isListening, let turn = current.currentTurn else { return nil }
-            return (turn, current.id, current.turnFocus)
-        }
-        return try await model.conversationReply(system: system + "\n\n" + AssistantTasks.instructions + (voiceTurn == nil ? ComputerTool.unavailable : ""), systemContext: systemContext, messages: messages, tools: tools.filter { [AssistantTasks.name, "end_conversation"].contains($0["name"] as? String ?? "") }, onText: onText, onTool: onTool, execute: execute, voiceTurn: voiceTurn)
+        guard let voiceTurn = conversation?.voiceTurn else { throw CancellationError() }
+        let allowed = [AssistantTasks.name, AssistantConversation.endToolName]
+        return try await model.conversationReply(system: system + "\n\n" + AssistantTasks.instructions,
+            systemContext: systemContext, messages: messages, tools: tools.filter { allowed.contains($0["name"] as? String ?? "") },
+            onText: onText, onTool: onTool, execute: execute, voiceTurn: voiceTurn)
     }
 
     /// Pictures aren't part of a conversation (no screen is captured, no copied picture is offered), so the agent

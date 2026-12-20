@@ -91,7 +91,6 @@ extension ConversationHost {
     private var silenceTimer: Task<Void, Never>?
     private var lingerTimer: Task<Void, Never>?
     private var turn: Task<Void, Never>?
-    private var endRequested = false
     /// "That's all" was said: anything transcribed after it was said after it.
     private var stopPhraseHeard = false
     /// Listening has stopped and the microphone is handing over what was still being said.
@@ -109,12 +108,20 @@ extension ConversationHost {
     var computerFocus: (() -> ComputerFocus?)?
     private var nextFocus: ComputerFocus?
     private(set) var turnFocus: ComputerFocus?
+    typealias VoiceTurn = (operation: UUID, conversation: UUID, focus: ComputerFocus?)
+    /// A final "enter" or "that's all" can leave a spoken request to answer after the
+    /// microphone closes. Keep its voice context, but never its authority to operate a window.
+    var voiceTurn: VoiceTurn? {
+        guard kind == .voice, !dismissed, let currentTurn else { return nil }
+        return (currentTurn, id, isListening ? turnFocus : nil)
+    }
     var allowsSpeechInterruption: () -> Bool = { false }
     /// The utterance being heard began while Sayzen spoke.
     private var ownVoiceUtterance = false
 
+    static let endToolName = "end_conversation"
     static let endTool: [String: Any] = [
-        "name": "end_conversation",
+        "name": endToolName,
         "description": "Stop listening: the user said they are done (\"that's all\", \"stop listening\", \"thanks, that's enough\"). Work already started keeps going. Give a one-line wrap-up in your reply.",
         "input_schema": ["type": "object", "properties": [:] as [String: Any]],
     ]
@@ -324,8 +331,8 @@ extension ConversationHost {
                     },
                     execute: { [weak self] name, arguments in
                         guard let self, self.currentTurn == turnID, !Task.isCancelled else { return "Error: The conversation ended." }
-                        if name == "end_conversation" {
-                            self.endRequested = true; self.stopListening()
+                        if self.kind == .voice, name == Self.endToolName {
+                            self.stopListening()
                             actions.append("stopped listening")
                             return "Listening has stopped. Work already started keeps going. Reply with a one-line wrap-up."
                         }
@@ -585,7 +592,7 @@ extension ConversationHost {
 
     """ + howToAct + """
 
-    - When the user says they are done ("that's all", "stop listening", "thanks, that's enough"), call end_conversation and reply with a one-line wrap-up of what is running or done.
+    - When the user says they are done ("that's all", "stop listening", "thanks, that's enough"), call end_conversation last, after checking any requested change. Reply with a one-line wrap-up of what is running or done.
     """
 
     static let typed = """

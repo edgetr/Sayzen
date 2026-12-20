@@ -506,6 +506,29 @@ final class ComputerDriverTests: XCTestCase {
         }
     }
 
+    func testSelectingAPhraseCanScrollOnlyAnOverflowingUnchangedTextEditDocument() throws {
+        let window = CGRect(x: 0, y: 0, width: 600, height: 400)
+        var area = document("A café")
+        area.frame = CGRect(x: 10, y: 50, width: 500, height: 900)
+        area.focused = false
+        let selected = try XCTUnwrap(area.validate("replace", input: "tea", background: true, query: "café"))
+        var scrolled = selected
+        scrolled.frame.origin.y = -450
+        XCTAssertFalse(selected.matches(scrolled), "the ordinary pre-approval and final rechecks stay strict")
+        XCTAssertTrue(selected.matchesAfterSelectionScroll(scrolled, in: window))
+        XCTAssertFalse(selected.matchesAfterSelectionScroll(scrolled, in: CGRect(x: 0, y: 0, width: 600, height: 1200)))
+        let changes: [(inout ComputerControl) -> Void] = [
+            { $0.frame.origin.x += 1 }, { $0.frame.size.height += 1 }, { $0.frame.origin.y = window.maxY + 1 },
+            { $0.selection?.location = 0 }, { $0.nativeIdentifier = "other" }, { $0.value = "A cafe\u{301}" },
+            { $0.focused = true }, { $0.canType = false }, { $0.isTextEditDocument = false }, { $0.webContent = true }
+        ]
+        for change in changes {
+            var changed = scrolled
+            change(&changed)
+            XCTAssertFalse(selected.matchesAfterSelectionScroll(changed, in: window))
+        }
+    }
+
     func testOnlyVerticalDocumentReflowIsAllowedAfterAFontStep() {
         let window = CGRect(x: 0, y: 0, width: 600, height: 400)
         var original = document("A café")
@@ -548,7 +571,7 @@ final class ComputerDriverTests: XCTestCase {
         XCTAssertFalse(combo.matchesSizeField(mixed, allowingValueChange: true))
     }
 
-    func testOnlySupportedDirectionsAndFocusedAllowlistedShortcuts() throws {
+    func testOnlySupportedScrollDirections() throws {
         var area = ComputerControl(role: "AXScrollArea", label: "Body", frame: frame, value: "0.25", canScrollDown: true)
         try area.validate("scroll", input: "down", background: true)
         XCTAssertThrowsError(try area.validate("scroll", input: "up", background: false))
@@ -559,14 +582,32 @@ final class ComputerDriverTests: XCTestCase {
         XCTAssertFalse(area.verified("scroll", input: "down", after: area))
         area.enabled = false
         XCTAssertThrowsError(try area.validate("scroll", input: "down", background: true))
-        try field.validate("shortcut", input: "command+a", background: false)
-        for key in ["return", "command+q", "command+v", "command+a\ncommand+q", "command+shift+s"] {
+    }
+
+    func testOnlyAFocusedTextEditDocumentCanReceiveShortcuts() throws {
+        var document = field
+        document.isTextEditDocument = true
+        XCTAssertFalse(field.actions(background: false).contains("shortcut"))
+        for key in ["command+a", "command+f", "command+b", "command+i", "command+u"] {
+            try document.validate("shortcut", input: key, background: false)
             XCTAssertThrowsError(try field.validate("shortcut", input: key, background: false))
+            XCTAssertThrowsError(try document.validate("shortcut", input: key, background: true))
         }
-        var other = field
-        other.focused = false
-        XCTAssertNotEqual(other, field)
+        for key in ["return", "command+q", "command+v", "command+a\ncommand+q", "command+shift+s", "command++", "command+-", "command+0"] {
+            XCTAssertThrowsError(try document.validate("shortcut", input: key, background: false))
+        }
+        var other = document
+        other.selection = NSRange(location: 0, length: 0)
+        try other.validate("shortcut", input: "command+a", background: false)
+        XCTAssertThrowsError(try other.validate("shortcut", input: "command+b", background: false))
+        other.selection = nil
         XCTAssertThrowsError(try other.validate("shortcut", input: "command+a", background: false))
+        other = document
+        other.focused = false
+        XCTAssertThrowsError(try other.validate("shortcut", input: "command+a", background: false))
+        other = document
+        other.webContent = true
+        XCTAssertThrowsError(try other.validate("shortcut", input: "command+u", background: false))
         other = field
         other.selection = NSRange(location: 0, length: 4)
         XCTAssertNotEqual(other, field)

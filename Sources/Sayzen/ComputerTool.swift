@@ -17,8 +17,8 @@ enum ComputerTool {
         format_all (TextEdit text area, value is the whole document's point size), replace (TextEdit: query is \
         a single exact phrase, value is the replacement), append (TextEdit: insert value at the end, \
         include a leading newline to start a new line), increment or decrement \
-        (slider or stepper), scroll (value up or down) or shortcut (value command+a, command+b, command+i, \
-        command+u, command+f, command++, command+- or command+0). Never invent coordinates or ids. \
+        (slider or stepper), scroll (value up or down) or shortcut (focused TextEdit document only: \
+        command+a, command+f, or with selected text command+b, command+i, command+u). Never invent coordinates or ids. \
         For visual questions Accessibility cannot answer, vision with a specific query requests a picture of that window. \
         Use only actions listed for a control. Background input is Accessibility only, with no shortcuts or pointing.
         """,
@@ -36,8 +36,8 @@ enum ComputerTool {
     """
     static let needsFreshSpeech = """
 
-    The original window for this request is unknown. For direct app control, ask the person to keep the \
-    desired window in front and repeat the instruction now that Sayzen is listening. Never delegate it or use \
+    Computer use is on, but this request has no live window. For direct app control, ask the person to \
+    start a new voice request if needed and repeat the instruction while Sayzen is listening. Never delegate it or use \
     scripts as a workaround. Dedicated tools for non-GUI work are unaffected.
     """
 

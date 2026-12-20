@@ -253,6 +253,11 @@ struct ComputerFocus {
     /// nil hands an ordinary tool back to the existing dispatcher. Window contents cannot start a
     /// worker, run a command, or travel to another tool, even if the model ignores its instructions.
     func route(_ name: String, _ arguments: [String: Any]) async -> String? {
+        // The provider may include more calls in the same response as end_conversation.
+        // The wrap-up can use the last readback, but a retired turn cannot act again.
+        if !permit.live, used || name == ComputerTool.name {
+            return "Error: " + (interruption ?? ComputerError.interrupted.localizedDescription)
+        }
         if name != ComputerTool.name {
             guard calls == 0 else {
                 // Do not let another round reinterpret a blocked handoff as permission to continue.
