@@ -686,7 +686,7 @@ import ServiceManagement
             }
         }
     }
-    func toggleRecording(mode: VoiceMode, followUp: Bool = false) {
+    func toggleRecording(mode: VoiceMode, followUp: Bool = false, drawingSource: UUID? = nil) {
         if phase == .listening { stopRecording(); return }
         guard !(isModelPreparationOperation && phase == .preparing) else { return }
         let interrupted = mode == .assistant && interruptCommandApprovalIfOwned()
@@ -700,7 +700,8 @@ import ServiceManagement
         let agentContinuation = mode == .assistant && followUp ? continuingAgentTask : nil
         let previousAgentTask = mode == .assistant && followUp ? conversationAgentTask : nil
         let checkpoint: CommandCheckpoint? = mode == .assistant && followUp && self.mode == .assistant && phase == .answer ? CommandCheckpoint(transcript: transcript, answer: answer, target: target, selection: sessionSelection, image: commandImages.checkpoint(), web: commandWebContext, tools: turnTools, handoff: agentHandoff, answerRawContent: agentAnswerRawContent, agentImage: agentAcceptedImage, conversationTask: conversationAgentTask, continuation: continuingAgentTask) : agentContinuation == nil ? nil : noticeContinuationCheckpoint
-        beginOperation(); self.mode = mode; phase = .preparing
+        let drawing = mode == .assistant && agentContinuation == nil ? (drawingSource ?? (followUp ? conversationID : nil)) : nil
+        beginOperation(continuingDrawing: drawing); self.mode = mode; phase = .preparing
         recordingUsesCommandIsland = mode == .assistant && followUp
         followUpCheckpoint = checkpoint
         continuingAgentTask = agentContinuation
@@ -1246,9 +1247,10 @@ import ServiceManagement
             return result
         } catch { return "Error: \(error.localizedDescription)" }
     }
-    private func beginOperation() {
+    private func beginOperation(continuingDrawing: UUID? = nil) {
         finishVoice(.cancelled)
         recordingDurationPolicy.cancel(); pendingDurationSuccess = nil; durationHistoryEntryID = nil
+        computer?.cancel(keepingDrawingFor: continuingDrawing)
         onOperationBegan?()
         sessionComputerFocus = nil
         work?.cancel(); retryWork?.cancel(); pasteTask?.cancel(); operation = UUID(); cleanupVoiceCapture(); sessionKey = ""; retryingHistoryID = nil
@@ -1266,9 +1268,9 @@ import ServiceManagement
         agentHandoff = nil; agentAnswerRawContent = nil; agentAcceptedImage = nil; continuingAgentTask = nil; conversationAgentTask = nil; noticeContinuationCheckpoint = nil
         toolStartTimes.removeAll()
     }
-    func cancel() {
+    func cancel(continuingDrawing: UUID? = nil) {
         let cancellingModelSetup = isModelPreparationOperation && phase == .preparing
-        beginOperation(); phase = .idle; audioLevel = 0; audioWaveform = Array(repeating: 0, count: 10); errorMessage = nil
+        beginOperation(continuingDrawing: continuingDrawing); phase = .idle; audioLevel = 0; audioWaveform = Array(repeating: 0, count: 10); errorMessage = nil
         if cancellingModelSetup { whisperSetupStatus = modelReady ? "\(SpeechModelCatalog.label(preferences.whisperModel)) · runs locally" : "\(SpeechModelCatalog.engineName(preferences.whisperModel)) preparation cancelled" }
         commandImages.reset()
         commandHighlightedText = ""; sessionSelection = ""

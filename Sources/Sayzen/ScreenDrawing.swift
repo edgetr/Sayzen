@@ -152,10 +152,15 @@ struct DrawingReference {
 /// A summed area table of contrast edges from the already approved picture.
 /// Text and chart boundaries cost more to cover than blank space. No pixels
 /// or recognized text need to survive the layout pass.
-struct DrawingDetail {
+struct DrawingDetail: Sendable {
     private let width: Int
     private let height: Int
     private let sums: [Int]
+
+    @concurrent static func analyze(_ data: Data?) async -> DrawingDetail? {
+        guard let data, !Task.isCancelled else { return nil }
+        return DrawingDetail(data)
+    }
 
     init?(_ data: Data) {
         guard let image = NSBitmapImageRep(data: data)?.cgImage else { return nil }

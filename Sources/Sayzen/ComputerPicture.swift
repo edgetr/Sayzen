@@ -169,7 +169,7 @@ enum ComputerPicture {
         let plan = try DrawingLayout.overlay(drawing, size: frame.size)
         let closeFrame = Self.appKitFrame(plan.closeFrame, primaryHeight: frame.height).offsetBy(dx: frame.minX, dy: frame.minY)
         guard NSScreen.screens.contains(where: { $0.frame.contains(closeFrame) }) else { throw ComputerError.changed }
-        let view = DrawingView(plan: plan, frame: CGRect(origin: .zero, size: frame.size))
+        let view = DrawingView(plan: plan, frame: CGRect(origin: .zero, size: frame.size), ink: color())
         let ink = Self.overlayPanel(frame, view)
         ink.ignoresMouseEvents = true
         let close = DrawingCloseButton(size: plan.closeFrame.size)

@@ -216,7 +216,10 @@ struct ComputerFocus {
         cancel()
     }
 
-    func cancel() {
+    func cancel(keepingDrawingFor source: UUID? = nil) {
+        // Only a completed drawing can cross a recording boundary. Its
+        // dismissal monitor and original expiry stay in effect.
+        if active == nil, let source, currentSketch(source) != nil || drawing(source) != nil { return }
         active?.interrupt()
         clearDrawings()
     }
@@ -250,7 +253,7 @@ struct ComputerFocus {
     func answer(_ reply: String) -> String {
         if let interruption { return interruption }
         if needsVerification { return ComputerDriverError.unverified.localizedDescription }
-        if let verifiedSize { return words["computer.verified_size", values: ["size": String(verifiedSize)]] }
+        if let verifiedSize, !drawn || reply.isEmpty { return words["computer.verified_size", values: ["size": String(verifiedSize)]] }
         if drawn, reply.isEmpty || reply.contains(words["computer.already_drawn"]) {
             return pictureAnswer ?? words["computer.already_drawn"]
         }
@@ -377,11 +380,11 @@ struct ComputerFocus {
             guard let target, let driver, target.matches(request) else { throw ComputerError.target }
             session.hideGuide()
             if ["draw", "illustrate", "sketch", "explain"].contains(request.action) {
-                guard !target.background, focus.practice == nil, lastChangeVerified == nil || (lastChangeVerified == true && request.action == "draw") else { throw ComputerError.invalid }
+                guard !target.background, focus.practice == nil, lastChangeVerified == nil || request.action == "draw" else { throw ComputerError.invalid }
                 return try await draw(request, driver: driver, app: target, arguments: arguments)
             }
             if request.action == "vision" {
-                return try await inspectImage(driver, request: request, arguments: arguments)
+                return try await inspectImage(driver, request: request, arguments: arguments).answer
             }
             let result: ComputerSnapshot
             if ["observe", "verify"].contains(request.action) {
@@ -465,8 +468,10 @@ struct ComputerFocus {
         let scene = try ScreenDrawing.scaled(marks, in: CGRect(origin: .zero, size: size).insetBy(dx: 50, dy: 75), sketch: true)
         let layout = try DrawingLayout(scene, size: size)
         let elements = try layout.editorElements()
-        let preview = try layout.editorPreview(size: size)
         try session.claim(self)
+        let preview = try await layout.editorPreview(size: size)
+        try checkAttendance()
+        if request.marks.isEmpty && session.currentSketch(conversation) == nil { throw ComputerError.drawingExpired }
         session.show(self, app: "Excalidraw", background: false, phase: "waiting")
         let details = ["action": "excalidraw", "marks": marks.map(\.sceneDescription)] as [String: Any]
         try await session.runtime.authorizeComputer(operation, arguments: details, detail: words["computer.share_drawing"], preview: preview)
@@ -589,10 +594,7 @@ struct ComputerFocus {
                 let y = Int(1000 * (point.y - window.frame.minY) / size.height)
                 question += " Circle the object under the pointer at x \(x), y \(y) in thousandths. Return only one target."
             }
-            var detail: DrawingDetail?
-            let answer = try await inspectImage(driver, request: request, arguments: arguments, question: question) {
-                detail = DrawingDetail($0.data)
-            }
+            let (answer, detail) = try await inspectImage(driver, request: request, arguments: arguments, question: question)
             let marks = try ScreenDrawing.fromPicture(answer)
             guard expanding == nil || marks.count == 1 else { throw ComputerError.drawing }
             if let region, let located = marks.first?.bounds, !region.intersects(located) { throw ComputerError.drawingExpired }
@@ -624,11 +626,17 @@ struct ComputerFocus {
         drawn = true
         let result = drawing.sketch ? "Sketch displayed over the window."
             : "Showing callouts " + drawing.items.compactMap { $0.number.map(String.init) }.joined(separator: ", ") + "."
-        return result + " No document changed. Drawing complete. Confirm briefly without calling more tools."
+        let outcome: String
+        switch lastChangeVerified {
+        case true: outcome = "The earlier edit was verified."
+        case false: outcome = "Describe only what you observed after the action."
+        case nil: outcome = "No document changed."
+        }
+        return result + " " + outcome + " Drawing complete. Confirm briefly without calling more tools."
     }
 
     private func inspectImage(_ driver: any ComputerOperating, request: ComputerRequest, arguments: [String: Any],
-                              question: String? = nil, layout: (CommandImageContext) -> Void = { _ in }) async throws -> String {
+                              question: String? = nil) async throws -> (answer: String, detail: DrawingDetail?) {
         guard let target, images < 2 else { throw ComputerError.limit }
         guard session.screenAllowed() else { throw ComputerError.image }
         images += 1
@@ -644,6 +652,9 @@ struct ComputerFocus {
         guard session.screenAllowed(), try await driver.checkWindow() == window else { throw ComputerError.changed }
         try check()
         show("looking")
+        // After approval, overlap local layout analysis with the provider request.
+        // The child task cannot outlive this turn. Plain vision needs no edge map.
+        async let detail = DrawingDetail.analyze(question == nil ? nil : picture.data)
         let answer: String
         do { answer = try await vision(picture, question ?? request.query) }
         catch is CancellationError { throw CancellationError() }
@@ -652,8 +663,7 @@ struct ComputerFocus {
         guard try await driver.checkWindow() == window else { throw ComputerError.changed }
         try check()
         needsVerification = false
-        layout(picture)
-        return question == nil ? Self.observation(answer) : answer
+        return (question == nil ? Self.observation(answer) : answer, await detail)
     }
 
     static func focusAllowed(_ front: pid_t?, app: ComputerTarget, waiting: Bool) -> Bool {

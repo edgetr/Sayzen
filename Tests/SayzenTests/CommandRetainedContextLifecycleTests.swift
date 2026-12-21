@@ -70,6 +70,47 @@ import XCTest
         XCTAssertFalse(retainedText.contains("Cancelled old question") || retainedText.contains("Late cancelled answer"))
     }
 
+    func testHeldCommandAndHandsFreeHandoffKeepOnlyTheCurrentDrawing() async throws {
+        let fixture = try RetainedContextLifecycleFixture(), controls = SampleComputerSession()
+        defer { fixture.close(); controls.close() }
+        let model = try XCTUnwrap(fixture.model)
+        model.computer = controls.session
+        controls.session.presentDrawing = { _, _, _ in }
+        fixture.question = "Explain this window"
+        fixture.response = "Two controls"
+        try await record(fixture, followUp: false)
+        try await wait { model.phase == .answer }
+        let id = try XCTUnwrap(UUID(uuidString: model.currentConversationID))
+        let turn = controls.turn(id)
+        _ = await turn.route(ComputerTool.name, ["action": "observe"])
+        _ = await turn.route(ComputerTool.name, ["action": "draw", "marks": [
+            ["kind": "circle", "id": "c1"], ["kind": "arrow", "id": "c2"]
+        ]])
+        turn.finish(keepGuide: true)
+        fixture.question = "Explain 2"
+        try await record(fixture, followUp: true)
+        try await wait { model.phase == .answer }
+        XCTAssertEqual(controls.session.drawing(id)?.targets.count, 2)
+        let next = controls.turn(id)
+        _ = await next.route(ComputerTool.name, ["action": "explain", "value": "2"])
+        XCTAssertNil(next.interruption)
+        XCTAssertEqual(controls.cards.count, 2, "The follow-up must still ask for a fresh read")
+        next.finish()
+
+        let sketch = controls.turn(id)
+        _ = await sketch.route(ComputerTool.name, ["action": "sketch", "marks": [
+            ["kind": "box", "x": 50, "y": 50, "w": 400, "h": 300]
+        ]])
+        sketch.finish(keepGuide: true)
+        model.cancel(continuingDrawing: id)
+        let voice = UUID()
+        controls.session.continueFrom(id, in: voice)
+        XCTAssertNotNil(controls.session.currentSketch(voice))
+        XCTAssertNil(controls.session.currentSketch(id))
+        model.cancel()
+        XCTAssertNil(controls.session.currentSketch(voice))
+    }
+
     private func record(_ fixture: RetainedContextLifecycleFixture, followUp: Bool) async throws {
         let model = try XCTUnwrap(fixture.model)
         fixture.advance()

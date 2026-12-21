@@ -474,7 +474,6 @@ private final class VoiceWebPanel: NSPanel {
         model.onInsertion = { [weak self] text, target in self?.backend.observeInsertion(text, target: target) }
         model.onOperationBegan = { [weak self] in
             guard let self else { return }
-            self.computer.cancel()
             self.backend.correctionLearning.cancelObservation()
             self.islandNotices.setAvailability(voiceBusy: true, surfaceReady: self.command.isReady)
             self.pendingCommandEvents.removeAll()
@@ -713,7 +712,7 @@ private final class VoiceWebPanel: NSPanel {
             model.prepareAgentContinuation(notice); continues = true; presentedNoticeID = nil
         }
         islandNotices.setAvailability(voiceBusy: true, surfaceReady: command.isReady)
-        model.toggleRecording(mode: mode, followUp: continues)
+        model.toggleRecording(mode: mode, followUp: continues, drawingSource: interrupted)
         if mode == .assistant, let interrupted, let current = UUID(uuidString: model.currentConversationID) {
             computer.continueFrom(interrupted, in: current)
         }
@@ -1379,7 +1378,7 @@ extension WebCoordinator: ConversationHost {
         stopMicrophoneMonitor()
         // A correction spoken by switching to hands-free still belongs to the same document.
         let previousCommand = model.mode == .assistant && model.phase == .answer ? UUID(uuidString: model.currentConversationID) : nil
-        if model.phase == .answer || model.phase == .error { model.cancel() }
+        if model.phase == .answer || model.phase == .error { model.cancel(continuingDrawing: previousCommand) }
         let timing = AssistantConversation.Timing(silence: .seconds(60 * max(1, backend.settings["assistant_silence_minutes"] as? Double ?? 2)))
         let started = AssistantConversation(host: self, timing: timing)
         if let previousCommand { computer.continueFrom(previousCommand, in: started.id) }

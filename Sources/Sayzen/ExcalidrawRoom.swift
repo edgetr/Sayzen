@@ -20,12 +20,15 @@ import CryptoKit
         request.setValue("https://excalidraw.com", forHTTPHeaderField: "Origin")
         let socket = session.webSocketTask(with: request)
         socket.maximumMessageSize = 256 * 1024
-        let deadline = Task {
-            try await Task.sleep(for: .seconds(35))
-            socket.cancel(with: .goingAway, reason: nil)
+        func timeout(after duration: Duration) -> Task<Void, Error> {
+            Task {
+                try await Task.sleep(for: duration)
+                socket.cancel(with: .goingAway, reason: nil)
+            }
         }
+        let joining = timeout(after: .seconds(35))
         defer {
-            deadline.cancel()
+            joining.cancel()
             socket.cancel(with: .normalClosure, reason: nil)
             session.invalidateAndCancel()
         }
@@ -54,6 +57,11 @@ import CryptoKit
                     break
                 }
             }
+            // A browser that took a while to start still gets the complete
+            // drawing. Keep a separate bound on an unresponsive connection.
+            joining.cancel()
+            let sending = timeout(after: .seconds(20))
+            defer { sending.cancel() }
             // Foundation processes control frames (including the final pong) while
             // a receive is outstanding. Discard all drawing data from the room.
             let reader = Task {
@@ -70,8 +78,11 @@ import CryptoKit
             let header = "452-[\"server-broadcast\",\"\(room)\",{\"_placeholder\":true,\"num\":0},{\"_placeholder\":true,\"num\":1}]"
             // Initialize the empty room first. Centering the browser on only the
             // first box can put the right half of the diagram outside the viewport.
+            // Show each element in order, with at most five seconds of
+            // deliberate pauses even for a full 48-element sketch.
+            let interval = Duration.milliseconds(min(220, 5_000 / elements.count))
             for index in 0...elements.count {
-                if index > 0 { try await Task.sleep(for: .milliseconds(220)) }
+                if index > 0 { try await Task.sleep(for: interval) }
                 try check()
                 let update = index == 0 ? [] : [elements[index - 1]]
                 let message: [String: Any] = ["type": index == 0 ? "SCENE_INIT" : "SCENE_UPDATE",

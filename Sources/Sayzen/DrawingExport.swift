@@ -2,7 +2,7 @@ import AppKit
 
 extension DrawingLayout {
     /// Render only the outgoing shapes onto a blank canvas for the approval island.
-    @MainActor func editorPreview(size: CGSize) throws -> CommandImageContext {
+    @MainActor func editorPreview(size: CGSize) async throws -> CommandImageContext {
         let bounds = CGRect(origin: .zero, size: size)
         let image = NSImage(size: size, flipped: true) { _ in
             NSColor.white.setFill()
@@ -10,8 +10,13 @@ extension DrawingLayout {
             DrawingView(plan: self, frame: bounds).render(editor: true)
             return true
         }
-        guard let pixels = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
-              let preview = CommandImageContext.screen(pixels) else { throw ComputerError.drawing }
+        guard let pixels = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { throw ComputerError.drawing }
+        return try await Self.encodePreview(pixels)
+    }
+
+    @concurrent private static func encodePreview(_ pixels: CGImage) async throws -> CommandImageContext {
+        try Task.checkCancellation()
+        guard let preview = CommandImageContext.screen(pixels) else { throw ComputerError.drawing }
         return preview
     }
 
