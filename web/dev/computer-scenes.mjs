@@ -217,7 +217,7 @@ async function settings() {
   await toggle.press("Space");
   await page.getByText("Draw on my screen", { exact: true }).waitFor();
   await page.getByText(/Tell me more about 2/).waitFor();
-  await page.getByText(/Copy for Excalidraw/).waitFor();
+  await page.getByText(/Open this sketch in Excalidraw/).waitFor();
   await page.getByText("“Actually, 16 points.”").waitFor();
   await page.getByText(/English Format › Font menu/).waitFor();
   const sample = JSON.parse(fs.readFileSync(new URL("../../i18n/en/menu.json", import.meta.url), "utf8")).computer.sample_text;
@@ -389,6 +389,28 @@ async function island(theme, notchHeight) {
   await scroll();
   await page.locator('[data-choice="allow_once"]:enabled').waitFor();
   await close("size");
+  await box.waitFor({ state: "detached" });
+
+  await apply({ computer: { app: "Excalidraw", background: false, phase: "waiting", requestId: "drawing" } });
+  const drawing = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 500; canvas.height = 310;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white"; ctx.fillRect(0, 0, 500, 310);
+    ctx.strokeStyle = "#087f5b"; ctx.strokeRect(180, 125, 140, 60);
+    ctx.fillStyle = "black"; ctx.font = "16px sans-serif"; ctx.fillText("Draft", 230, 160);
+    return canvas.toDataURL("image/jpeg");
+  });
+  await ask("drawing", { action: "excalidraw", marks: [{ kind: "box", label: "Draft", x: 344, y: 372, w: 312, h: 256 }] },
+    { thumbnailDataUri: drawing }, words.computer.share_drawing);
+  await page.getByText("Draw this in Excalidraw?", { exact: true }).waitFor();
+  await box.getByRole("img", { name: /Preview of the shapes/ }).waitFor();
+  assert.match(await box.innerText(), /Anyone with the room link/);
+  assert.match(await box.innerText(), /Draft/);
+  await shot(page,theme + "-drawing");
+  await scroll();
+  await page.locator('[data-choice="allow_once"]:enabled').waitFor();
+  await close("drawing");
   await box.waitFor({ state: "detached" });
 
   await apply(state("waiting", "bad"));

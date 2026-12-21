@@ -8,6 +8,12 @@ struct ScreenDrawing {
         let label: String
         let id: String?
         let bounds: CGRect? // 0...1000. For a sketch arrow, the origin and signed delta.
+
+        var sceneDescription: [String: Any] {
+            guard let bounds else { return [:] }
+            return ["kind": kind.rawValue, "label": label, "x": bounds.origin.x, "y": bounds.origin.y,
+                    "w": bounds.size.width, "h": bounds.size.height]
+        }
     }
     struct Item {
         let kind: Kind
@@ -18,6 +24,7 @@ struct ScreenDrawing {
     }
     let items: [Item]
     let sketch: Bool
+    var detail: DrawingDetail?
 
     static let schema: [String: Any] = [
         "type": "array", "items": [
@@ -139,5 +146,46 @@ struct DrawingReference {
             throw ComputerError.drawingExpired
         }
         return target
+    }
+}
+
+/// A summed area table of contrast edges from the already approved picture.
+/// Text and chart boundaries cost more to cover than blank space. No pixels
+/// or recognized text need to survive the layout pass.
+struct DrawingDetail {
+    private let width: Int
+    private let height: Int
+    private let sums: [Int]
+
+    init?(_ data: Data) {
+        guard let image = NSBitmapImageRep(data: data)?.cgImage else { return nil }
+        let scale = min(1, 200 / CGFloat(max(image.width, image.height)))
+        let w = max(2, Int(CGFloat(image.width) * scale)), h = max(2, Int(CGFloat(image.height) * scale))
+        guard let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue),
+              let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var table = [Int](repeating: 0, count: w * h)
+        for y in 1..<h {
+            var row = 0
+            for x in 1..<w {
+                let i = y * w + x, luma = Int(pixels[i])
+                if abs(luma - Int(pixels[i - 1])) + abs(luma - Int(pixels[i - w])) > 18 { row += 1 }
+                table[i] = table[i - w] + row
+            }
+        }
+        width = w
+        height = h
+        sums = table
+    }
+
+    func edges(in rect: CGRect, size: CGSize) -> Int {
+        func sum(_ x: CGFloat, _ y: CGFloat) -> Int {
+            let col = min(width - 1, max(0, Int(x * CGFloat(width) / size.width)))
+            let row = min(height - 1, max(0, Int(y * CGFloat(height) / size.height)))
+            return sums[row * width + col]
+        }
+        return sum(rect.maxX, rect.maxY) + sum(rect.minX, rect.minY) - sum(rect.minX, rect.maxY) - sum(rect.maxX, rect.minY)
     }
 }

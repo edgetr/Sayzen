@@ -36,6 +36,8 @@
     "scroll": "Review more",
     "capture": "Take a picture of this window?",
     "read": "Share this window’s text and controls?",
+    "excalidraw": "Draw this in Excalidraw?",
+    "drawing_preview": "Preview of the shapes and labels for Excalidraw",
     "send": "Send this picture to your AI provider?",
     "preview": "Window picture for this request",
     "zoom": "Inspect picture at actual size",

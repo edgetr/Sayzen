@@ -252,7 +252,7 @@
     "circle": "“Circle the button under my pointer.”",
     "explain": "“Explain this window.” Then ask “Tell me more about 2.”",
     "sketch": "“Sketch a sign-up screen with a name field and a Continue button.”",
-    "copy": "Click × to clear the drawing. To keep it, click Copy for Excalidraw and paste on the canvas with ⌘V.",
+    "editor": "“Open this sketch in Excalidraw.”",
     "scope": "Ask Sayzen to draw, explain a window or use a control for you. For another open app, say its name and “in the background.”",
     "provider": "Assistant provider",
     "privacy": "Sayzen asks before reading a window or making a change. {provider} receives control names and text excerpts, including selected text you ask about. Each picture needs separate approval.",

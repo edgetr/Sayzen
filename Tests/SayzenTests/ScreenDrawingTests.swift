@@ -139,12 +139,10 @@ import XCTest
         XCTAssertEqual(fixture.captures, 0)
         XCTAssertTrue(fixture.cards.isEmpty)
         let plan = try DrawingLayout(drawing, size: CGSize(width: 640, height: 480))
-        let text = try plan.excalidraw()
-        let data = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
-        XCTAssertEqual(data["type"] as? String, "excalidraw/clipboard")
-        let elements = try XCTUnwrap(data["elements"] as? [[String: Any]])
+        let elements = try plan.editorElements()
+        let text = String(decoding: try JSONSerialization.data(withJSONObject: elements), as: UTF8.self)
         XCTAssertEqual(elements.compactMap { $0["type"] as? String }, ["rectangle", "text", "arrow", "ellipse", "text", "text"])
-        let points = try XCTUnwrap(elements[2]["points"] as? [[Double]])
+        let points = try XCTUnwrap(elements[2]["points"] as? [[CGFloat]])
         XCTAssertLessThan(points[1][0], 0)
         XCTAssertFalse(text.contains("private-data"))
         XCTAssertFalse(text.contains("data:image"))
@@ -200,10 +198,150 @@ import XCTest
         XCTAssertTrue(form.contains(title.rect))
         XCTAssertFalse(field.intersects(title.rect))
         XCTAssertFalse(heading.intersects(title.rect))
-        let json = try JSONSerialization.jsonObject(with: Data(plan.excalidraw().utf8)) as? [String: Any]
-        let elements = try XCTUnwrap(json?["elements"] as? [[String: Any]])
+        let elements = try plan.editorElements()
         let exported = try XCTUnwrap(elements.first { $0["text"] as? String == title.text })
-        XCTAssertEqual(exported["y"] as? Double, title.rect.minY)
+        XCTAssertEqual(exported["y"] as? CGFloat, title.rect.minY)
+    }
+
+    func testOverlayLeavesMiddleClearAndDropsOuterPageBorder() throws {
+        let size = CGSize(width: 1080, height: 680)
+        let center = CGPoint(x: 540, y: 340)
+        let form = ScreenDrawing(items: [
+            .init(kind: .box, label: "", rect: CGRect(x: 280, y: 120, width: 520, height: 400)),
+            .init(kind: .text, label: "Sign up", rect: CGRect(x: 395, y: 155, width: 270, height: 45)),
+            .init(kind: .box, label: "Name", rect: CGRect(x: 320, y: 240, width: 440, height: 50)),
+            .init(kind: .box, label: "Email", rect: CGRect(x: 320, y: 330, width: 440, height: 50))
+        ], sketch: true)
+        let plan = try DrawingLayout.overlay(form, size: size)
+        XCTAssertEqual(plan.parts.filter { $0.shape == .box }.count, 2)
+        XCTAssertTrue(plan.parts.allSatisfy { $0.rect.maxX < center.x })
+        let answer = ScreenDrawing(items: [.init(kind: .text, label: "96", rect: CGRect(origin: .zero, size: size))], sketch: true)
+        let result = try DrawingLayout.overlay(answer, size: size)
+        let label = try XCTUnwrap(result.parts.first?.rect)
+        XCTAssertGreaterThan(label.minY, 580)
+        XCTAssertFalse(label.intersects(result.closeFrame))
+        _ = NSApplication.shared
+        let view = DrawingView(plan: result, frame: CGRect(origin: .zero, size: size))
+        let panel = ComputerGuide.overlayPanel(view.frame, view)
+        defer { panel.orderOut(nil) }
+        XCTAssertFalse(panel.isOpaque)
+        XCTAssertFalse(panel.hasShadow)
+        XCTAssertEqual(panel.backgroundColor.alphaComponent, 0)
+        func render() throws -> NSBitmapImageRep {
+            let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: rep)
+            return rep
+        }
+        let before = try render()
+        XCTAssertEqual(before.colorAt(x: 32, y: 32)?.alphaComponent, 0)
+        let x = Int(label.midX * CGFloat(before.pixelsWide) / size.width)
+        let y = Int(label.midY * CGFloat(before.pixelsHigh) / size.height)
+        XCTAssertGreaterThan(try XCTUnwrap(before.colorAt(x: x, y: y)).alphaComponent, 0.9)
+        view.reveal(at: CGPoint(x: label.midX, y: label.midY))
+        XCTAssertEqual(try render().colorAt(x: x, y: y)?.alphaComponent, 0)
+    }
+
+    func testExplicitBrowserRequestPreviewsOnlyTheSketchAndNeedsNoDesktopRead() async throws {
+        let fixture = SampleComputerSession()
+        defer { fixture.close() }
+        fixture.access = false
+        var sent = [String]()
+        fixture.session.sendDrawing = { elements, check in
+            try check()
+            sent = elements.compactMap { $0["type"] as? String }
+        }
+        let turn = fixture.turn(speech: "Open Excalibraw and draw the steps")
+        _ = await turn.route(ComputerTool.name, ["action": "excalidraw", "marks": sketch])
+        XCTAssertNil(turn.interruption)
+        XCTAssertEqual(sent, ["rectangle", "text", "arrow", "ellipse", "text", "text"])
+        XCTAssertEqual(fixture.cards.count, 1)
+        XCTAssertTrue((fixture.cards.first?["preview"] as? [String: String])?["thumbnailDataUri"]?.hasPrefix("data:image/jpeg;base64,") == true)
+        let args = try XCTUnwrap(fixture.cards.first?["arguments"] as? [String: Any])
+        XCTAssertEqual((args["marks"] as? [[String: Any]])?.count, sketch.count)
+        XCTAssertFalse(String(describing: args).contains("private-data"))
+        XCTAssertEqual(fixture.captures, 0)
+        let reads = await fixture.driver.reads
+        XCTAssertEqual(reads, 0)
+    }
+
+    func testEditorCannotSendWithoutNamingItOrAfterAReadOrRefusal() async {
+        let fixture = SampleComputerSession()
+        defer { fixture.close() }
+        fixture.session.sendDrawing = { _, _ in XCTFail("Unexpected external send") }
+        let args: [String: Any] = ["action": "excalidraw", "marks": sketch]
+        let unnamed = fixture.turn(speech: "Draw a chart")
+        _ = await unnamed.route(ComputerTool.name, args)
+        XCTAssertNotNil(unnamed.interruption)
+        XCTAssertTrue(fixture.cards.isEmpty)
+        let mixed = fixture.turn(speech: "Open Excalidraw")
+        _ = await mixed.route(ComputerTool.name, ["action": "observe"])
+        _ = await mixed.route(ComputerTool.name, args)
+        XCTAssertNotNil(mixed.interruption)
+        fixture.automatic = "deny"
+        let denied = fixture.turn(speech: "Draw in Excalidraw")
+        _ = await denied.route(ComputerTool.name, args)
+        XCTAssertNotNil(denied.interruption)
+        XCTAssertEqual(fixture.cards.count, 2)
+    }
+
+    func testOpenVisibleSketchRequiresSameConversationAndNewApproval() async {
+        let fixture = SampleComputerSession(), id = UUID()
+        defer { fixture.close() }
+        fixture.session.presentDrawing = { _, _, _ in }
+        var sent = 0
+        fixture.session.sendDrawing = { elements, _ in sent += elements.count }
+        let first = fixture.turn(id)
+        _ = await first.route(ComputerTool.name, ["action": "sketch", "marks": sketch])
+        first.finish(keepGuide: true)
+        XCTAssertNil(fixture.session.currentSketch(UUID()))
+        let second = fixture.turn(id, speech: "Open this in Excalidraw")
+        XCTAssertFalse(second.instructions.contains("Writing process"))
+        _ = await second.route(ComputerTool.name, ["action": "excalidraw"])
+        XCTAssertEqual(sent, 6)
+        XCTAssertEqual(fixture.cards.count, 1)
+        XCTAssertNil(fixture.session.currentSketch(id))
+    }
+
+    func testVerifiedStepsCanFinishWithDrawingAndUnverifiedStepsCannotContinueBlindly() async {
+        for verified in [false, true] {
+            let fixture = SampleComputerSession()
+            defer { fixture.close() }
+            var shown = false
+            fixture.session.presentDrawing = { _, _, _ in shown = true }
+            let turn = fixture.turn()
+            _ = await turn.route(ComputerTool.name, ["action": "observe"])
+            _ = await turn.route(ComputerTool.name, ["action": verified ? "select_all" : "press", "id": "c1"])
+            _ = await turn.route(ComputerTool.name, ["action": "format_all", "id": "c1", "value": "20"])
+            _ = await turn.route(ComputerTool.name, ["action": "draw", "marks": [marks[0]]])
+            let edits = await fixture.driver.edits
+            XCTAssertEqual(edits, verified ? 2 : 1)
+            XCTAssertEqual(fixture.cards.count, verified ? 3 : 2)
+            XCTAssertEqual(shown, verified)
+        }
+    }
+
+    func testStaleFinalAnnotationCanRefreshOnceWithoutReplayingTheEdit() async {
+        for finish in ["draw", "type"] {
+            let fixture = SampleComputerSession()
+            defer { fixture.close() }
+            var shown = false
+            fixture.session.presentDrawing = { _, _, _ in shown = true }
+            let turn = fixture.turn()
+            let edit = ["action": "type", "id": "c1", "value": "Sunrise"]
+            _ = await turn.route(ComputerTool.name, ["action": "observe"])
+            _ = await turn.route(ComputerTool.name, edit)
+            let fresh = await turn.route(ComputerTool.name, ["action": "draw", "marks": [["kind": "circle", "id": "expired"]]])
+            XCTAssertTrue(fresh?.contains("c1 AXTextArea") == true)
+            if finish == "draw" {
+                _ = await turn.route(ComputerTool.name, ["action": "draw", "marks": [marks[0]]])
+            } else {
+                _ = await turn.route(ComputerTool.name, edit)
+            }
+            let edits = await fixture.driver.edits
+            XCTAssertEqual(edits, 1)
+            XCTAssertEqual(shown, finish == "draw")
+            XCTAssertEqual(fixture.cards.count, 2)
+        }
     }
 
     func testNearbyTargetsHaveDistinctReadableLabels() throws {
@@ -216,7 +354,7 @@ import XCTest
         XCTAssertEqual(cards.count, 5)
         for (index, card) in cards.enumerated() {
             XCTAssertTrue(CGRect(origin: .zero, size: size).contains(card))
-            XCTAssertFalse(card.intersects(plan.toolbar))
+            XCTAssertFalse(card.intersects(plan.closeFrame))
             XCTAssertFalse(cards.prefix(index).contains(where: { $0.intersects(card) }))
         }
     }

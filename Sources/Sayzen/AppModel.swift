@@ -115,9 +115,9 @@ import ServiceManagement
         return try await ChatCompletionClient(provider: request.provider, session: providerSession).run(apiKey: request.apiKey, model: request.model, system: system, messages: messages, tools: [], onText: { _ in }, onTool: { _ in }, executeTool: { _, _ in "Error: No tools are available during image analysis." })
     }
 
-    private func computerTurn(_ current: UUID, conversation: UUID, focus: ComputerFocus?, request: CommandImageSession.ProviderRequest) -> ComputerTurn? {
+    private func computerTurn(_ current: UUID, conversation: UUID, focus: ComputerFocus?, speech: String, request: CommandImageSession.ProviderRequest) -> ComputerTurn? {
         ComputerTurn(session: computer, operation: current, conversation: conversation, focus: focus,
-                     provider: request.provider.displayName) { [weak self] image, question in
+                     provider: request.provider.displayName, speech: speech) { [weak self] image, question in
             guard let self else { throw CancellationError() }
             return try await self.describePicture(request, image, question)
         }
@@ -1024,7 +1024,7 @@ import ServiceManagement
                         await clipboardImage?.value
                         if let screenImage { await ScreenContext.wait(for: screenImage, upTo: screenWait) }
                         guard self.operation == current, !Task.isCancelled else { return }
-                        let computer = focus != nil && screenImage == nil ? self.computerTurn(current, conversation: self.conversationID, focus: focus,
+                        let computer = focus != nil && screenImage == nil ? self.computerTurn(current, conversation: self.conversationID, focus: focus, speech: raw,
                                                          request: .init(provider: provider, model: llmModel, apiKey: key)) : nil
                         try await self.generate(prompt: input, system: prompt, key: key, model: llmModel, provider: provider, current: current, computer: computer)
                     } else {
@@ -1580,7 +1580,7 @@ import ServiceManagement
         let text: @Sendable (String) async -> Void = { fragment in await onText(fragment) }
         let tool: @Sendable ([String: Any]) async -> Void = { event in await onTool(event) }
         let computer = taskModel ? nil : voiceTurn.flatMap { turn in
-            computerTurn(turn.operation, conversation: turn.conversation, focus: turn.focus,
+            computerTurn(turn.operation, conversation: turn.conversation, focus: turn.focus, speech: messages.last?["content"] as? String ?? "",
                          request: .init(provider: provider, model: model, apiKey: key))
         }
         defer { computer?.finish(keepGuide: !Task.isCancelled) }

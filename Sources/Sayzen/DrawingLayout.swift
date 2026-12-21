@@ -1,25 +1,69 @@
 import AppKit
 
-/// Window-local coordinates throughout, measured from the top left. The board and callouts
-/// share the same shapes so a copy remains editable rather than becoming a screenshot.
+/// Window-local coordinates, measured from the top left.
 struct DrawingLayout {
-    enum Shape { case circle, box, arrow, text, caption, badge }
+    enum Shape { case circle, box, arrow, text, caption }
     struct Part {
         let shape: Shape
         let rect: CGRect
         var text = ""
         var size: CGFloat = 14
-        var index = 0
         var end: CGPoint { CGPoint(x: rect.origin.x + rect.size.width, y: rect.origin.y + rect.size.height) }
     }
     var parts = [Part]()
-    let board: CGRect?
-    let toolbar: CGRect
+    var closeFrame: CGRect
+    fileprivate var fieldLines = false
+
+    // Leave editor coordinates intact. On the desktop, a sketch lives beside
+    // the work. A surrounding model-generated page frame adds no information.
+    static func overlay(_ drawing: ScreenDrawing, size: CGSize) throws -> Self {
+        guard drawing.sketch else { return try Self(drawing, size: size) }
+        if drawing.items.count == 1, let answer = drawing.items.first, answer.kind == .text {
+            let lines = wrap(answer.label, width: min(360, size.width - 88), font: 17)
+            let frame = CGRect(x: size.width - lines.width - 44, y: size.height - lines.height - 36,
+                               width: lines.width + 24, height: lines.height + 14)
+            var plan = try Self(.init(items: [], sketch: true), size: size)
+            plan.parts = [.init(shape: .caption, rect: frame, text: lines.text, size: 17)]
+            plan.closeFrame = CGRect(x: frame.minX - 38, y: frame.midY - 15, width: 30, height: 30).integral
+            return plan
+        }
+        let frames = drawing.items.filter { item in
+            item.kind == .box && drawing.items.filter { $0.rect != item.rect && item.rect.contains($0.rect) }.count >= 2
+        }.map(\.rect)
+        var plan = try Self(drawing, size: size)
+        plan.parts.removeAll { $0.shape == .box && frames.contains($0.rect) }
+        let bounds = plan.parts.reduce(CGRect.null) { $0.union($1.rect.standardized) }
+        guard !bounds.isEmpty else { return plan }
+        let horizontal = bounds.width > 2 * bounds.height && frames.isEmpty
+        plan.fieldLines = !horizontal && !plan.parts.contains { $0.shape == .arrow || $0.shape == .circle }
+            && plan.parts.filter { $0.shape == .box }.count >= 2
+        let width = horizontal ? min(size.width - 80, max(500, size.width * 0.6)) : min(size.width - 64, max(260, size.width * 0.24))
+        let scaleX = min(1, width / bounds.width)
+        let scaleY = min(1, (size.height - 100) / bounds.height, max(horizontal ? 0.62 : 0.85, scaleX))
+        let origin = CGPoint(x: horizontal ? (size.width - bounds.width * scaleX) / 2 : 20,
+                             y: horizontal ? size.height - bounds.height * scaleY - 22 : (size.height - bounds.height * scaleY) / 2)
+        let moved = try plan.parts.map { part -> Part in
+            let r = part.rect
+            var frame = CGRect(x: origin.x + (r.origin.x - bounds.minX) * scaleX,
+                               y: origin.y + (r.origin.y - bounds.minY) * scaleY,
+                               width: r.size.width * scaleX, height: r.size.height * scaleY)
+            guard part.shape == .text else { return Part(shape: part.shape, rect: frame) }
+            frame = frame.insetBy(dx: 0, dy: -max(0, r.height - frame.height) / 2)
+            let (rect, text, font) = try fit(part.text.replacingOccurrences(of: "\n", with: " "), in: frame, maxSize: Int(part.size))
+            return Part(shape: .text, rect: rect, text: text, size: font)
+        }
+        plan.parts = moved
+        if horizontal {
+            plan.closeFrame = CGRect(x: origin.x + bounds.width * scaleX + 8,
+                                     y: origin.y + bounds.height * scaleY / 2 - 15, width: 30, height: 30).integral
+        } else {
+            plan.closeFrame = CGRect(x: origin.x + bounds.width * scaleX - 30, y: origin.y - 40, width: 30, height: 30).integral
+        }
+        return plan
+    }
 
     init(_ drawing: ScreenDrawing, size: CGSize) throws {
-        let bounds = CGRect(origin: .zero, size: size)
-        toolbar = CGRect(x: (size.width - 342) / 2, y: size.height - 48, width: 342, height: 40).integral
-        board = drawing.sketch ? bounds.insetBy(dx: 12, dy: 12) : nil
+        closeFrame = CGRect(x: floor((size.width - 30) / 2), y: size.height - 40, width: 30, height: 30).integral
         if drawing.sketch {
             for item in drawing.items {
                 let box = item.rect
@@ -67,10 +111,10 @@ struct DrawingLayout {
         for (i, item) in drawing.items.enumerated() {
             let target = targets[i]
             let number = item.number ?? i + 1
-            let width = min(222, safe.width - 50)
-            let lines = Self.wrap(item.label, width: width, font: 14)
-            let w = item.label.isEmpty ? 34 : min(width + 50, lines.width + 50)
-            let h = max(34, lines.height + 18)
+            let caption = item.label.isEmpty ? String(number) : "\(number). \(item.label)"
+            let lines = Self.wrap(caption, width: min(278, safe.width - 24), font: 15)
+            let w = max(32, lines.width + 24)
+            let h = lines.height + 14
             let center = CGPoint(x: target.midX, y: target.midY)
             let x = center.x - w / 2, y = center.y - h / 2
             var choices = [CGPoint(x: target.maxX + 34, y: y), CGPoint(x: target.minX - w - 34, y: y),
@@ -78,6 +122,14 @@ struct DrawingLayout {
             for edge in [safe.minX, safe.maxX - w] {
                 for row in stride(from: safe.minY, through: safe.maxY - h, by: 12) {
                     choices.append(CGPoint(x: edge, y: row))
+                }
+            }
+            if drawing.detail != nil {
+                // Also try the quiet space above or below adjacent controls.
+                for edge in [safe.minY, safe.maxY - h] {
+                    for col in stride(from: safe.minX, through: safe.maxX - w, by: 24) {
+                        choices.append(CGPoint(x: col, y: edge))
+                    }
                 }
             }
             let candidates = choices.compactMap { origin -> CGRect? in
@@ -89,28 +141,24 @@ struct DrawingLayout {
             func cost(_ box: CGRect) -> CGFloat {
                 let overlaps = targets.filter { $0.intersects(box) }.count
                 let tooClose = target.insetBy(dx: -22, dy: -22).intersects(box)
-                return CGFloat(overlaps) * 10_000 + (tooClose ? 2_000 : 0) + hypot(center.x - box.midX, center.y - box.midY)
+                let detail = drawing.detail?.edges(in: box.insetBy(dx: -4, dy: -4), size: size) ?? 0
+                let distance = hypot(center.x - box.midX, center.y - box.midY)
+                return CGFloat(overlaps) * 100_000 + (tooClose ? 2_000 : 0) + distance + min(10_000, CGFloat(detail) * 18)
             }
-            guard let box = candidates.min(by: { cost($0) < cost($1) }) else { throw ComputerError.drawing }
+            guard let box = candidates.map({ ($0, cost($0)) }).min(by: { $0.1 < $1.1 })?.0 else { throw ComputerError.drawing }
             occupied.append(box.insetBy(dx: -6, dy: -6))
             if item.kind != .arrow {
-                parts.append(.init(shape: item.kind == .circle ? .circle : .box, rect: target, index: number))
+                parts.append(.init(shape: item.kind == .circle ? .circle : .box, rect: target))
             }
             let a = Self.edge(of: box, toward: center)
             let b = Self.edge(of: target, toward: CGPoint(x: box.midX, y: box.midY))
             if item.kind == .arrow, target.intersects(box) || hypot(b.x-a.x, b.y-a.y) <= 8 {
-                parts.append(.init(shape: .box, rect: target, index: number))
-            } else if hypot(b.x-a.x, b.y-a.y) > 8 {
-                parts.append(.init(shape: .arrow, rect: CGRect(origin: a, size: CGSize(width: b.x-a.x, height: b.y-a.y)), index: number))
+                parts.append(.init(shape: .box, rect: target))
+            } else if hypot(b.x-a.x, b.y-a.y) > 8,
+                      item.kind == .arrow || drawing.detail == nil || hypot(b.x-a.x, b.y-a.y) > 48 {
+                parts.append(.init(shape: .arrow, rect: CGRect(origin: a, size: CGSize(width: b.x-a.x, height: b.y-a.y))))
             }
-            parts.append(.init(shape: .caption, rect: box, index: number))
-            parts.append(.init(shape: .badge, rect: CGRect(x: box.minX + 6, y: box.midY - 11, width: 22, height: 22),
-                               text: String(number), index: number))
-            if !item.label.isEmpty {
-                parts.append(.init(shape: .text, rect: CGRect(x: box.minX + 36, y: box.midY - lines.height / 2,
-                                                             width: box.width - 45, height: lines.height),
-                                   text: lines.text, index: number))
-            }
+            parts.append(.init(shape: .caption, rect: box, text: lines.text, size: 15))
         }
     }
 
@@ -120,7 +168,7 @@ struct DrawingLayout {
         return CGPoint(x: box.midX + dx / scale, y: box.midY + dy / scale)
     }
 
-    static func font(_ size: CGFloat) -> NSFont { .systemFont(ofSize: size, weight: .medium) }
+    static func font(_ size: CGFloat) -> NSFont { .systemFont(ofSize: size, weight: .regular) }
 
     private static func wrap(_ text: String, width: CGFloat, font size: CGFloat) -> (text: String, width: CGFloat, height: CGFloat) {
         let attributes: [NSAttributedString.Key: Any] = [.font: font(size)]
@@ -152,13 +200,18 @@ struct DrawingLayout {
 
 @MainActor final class DrawingView: NSView {
     override var isFlipped: Bool { true }
-    // A click on the opaque sketch must never hit a control that it hides.
-    var dismissSketch: () -> Void = {}
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) { dismissSketch() }
-    override func rightMouseDown(with event: NSEvent) { dismissSketch() }
-    override func otherMouseDown(with event: NSEvent) { dismissSketch() }
-    override func scrollWheel(with event: NSEvent) { dismissSketch() }
+    // Only the close button accepts clicks. Reveal content underneath a
+    // label as the pointer approaches, without moving the target or connector.
+    private var hiddenParts = Set<Int>()
+    func reveal(at point: CGPoint) {
+        let hidden = Set(layoutPlan.parts.indices.filter { index in
+            let part = layoutPlan.parts[index]
+            return (part.shape == .text || part.shape == .caption) && part.rect.insetBy(dx: -12, dy: -10).contains(point)
+        })
+        guard hiddenParts != hidden else { return }
+        hiddenParts = hidden
+        needsDisplay = true
+    }
     let layoutPlan: DrawingLayout
     init(plan: DrawingLayout, frame: CGRect) {
         layoutPlan = plan
@@ -167,32 +220,28 @@ struct DrawingLayout {
     required init?(coder: NSCoder) { nil }
 
     override func draw(_ dirtyRect: NSRect) {
-        let dark = NSColor(srgbRed: 0.085, green: 0.091, blue: 0.11, alpha: 1)
-        let colors = [NSColor.systemYellow, .systemMint, .systemOrange, .systemPink, .systemCyan, .systemGreen]
-        if let board = layoutPlan.board {
-            dark.withAlphaComponent(0.97).setFill()
-            NSBezierPath(roundedRect: board, xRadius: 18, yRadius: 18).fill()
-            NSColor.white.withAlphaComponent(0.1).setFill()
-            for x in stride(from: 32, to: board.maxX - 12, by: 22) {
-                for y in stride(from: 32, to: board.maxY - 12, by: 22) {
-                    NSBezierPath(ovalIn: CGRect(x: x, y: y, width: 1.5, height: 1.5)).fill()
-                }
-            }
-        }
-        for part in layoutPlan.parts {
+        render(editor: false)
+    }
+
+    func render(editor: Bool) {
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.2)
+        shadow.shadowBlurRadius = 5
+        shadow.shadowOffset = NSSize(width: 0, height: -1)
+        for (index, part) in layoutPlan.parts.enumerated() {
+            if !editor && hiddenParts.contains(index) { continue }
             let r = part.rect
-            let color = part.index == 0 ? NSColor.systemMint : colors[(part.index - 1) % colors.count]
             let path: NSBezierPath
             switch part.shape {
             case .circle: path = NSBezierPath(ovalIn: r)
-            case .box: path = NSBezierPath(roundedRect: r, xRadius: 10, yRadius: 10)
-            case .caption:
-                dark.setFill()
-                let card = NSBezierPath(roundedRect: r, xRadius: 12, yRadius: 12)
-                card.fill()
-                NSColor.white.withAlphaComponent(0.32).setStroke()
-                card.stroke()
-                continue
+            case .box:
+                if layoutPlan.fieldLines && !editor {
+                    path = NSBezierPath()
+                    path.move(to: CGPoint(x: r.minX, y: r.maxY))
+                    path.line(to: CGPoint(x: r.maxX, y: r.maxY))
+                } else {
+                    path = NSBezierPath(roundedRect: r, xRadius: 8, yRadius: 8)
+                }
             case .arrow:
                 path = NSBezierPath()
                 path.move(to: r.origin)
@@ -202,26 +251,64 @@ struct DrawingLayout {
                     path.move(to: part.end)
                     path.relativeLine(to: CGPoint(x: -9 * cos(angle + offset), y: -9 * sin(angle + offset)))
                 }
-            case .badge, .text:
-                let badge = part.shape == .badge
-                if badge { color.setFill(); NSBezierPath(ovalIn: r).fill() }
+            case .caption, .text:
                 let style = NSMutableParagraphStyle()
-                style.alignment = badge || part.index == 0 ? .center : .left
+                style.alignment = part.shape == .caption ? .left : .center
                 let attributes: [NSAttributedString.Key: Any] = [
-                    .font: badge ? NSFont.boldSystemFont(ofSize: 13) : DrawingLayout.font(part.size),
-                    .foregroundColor: badge ? dark : NSColor.white, .paragraphStyle: style
+                    .font: DrawingLayout.font(part.size), .foregroundColor: NSColor.black, .paragraphStyle: style
                 ]
-                (part.text as NSString).draw(in: badge ? r.insetBy(dx: 0, dy: 3) : r, withAttributes: attributes)
+                let text = part.text as NSString
+                let label: CGRect
+                if part.shape == .caption {
+                    label = r
+                } else {
+                    // Only back the words, even when the model gives text a window-wide frame.
+                    let width = min(r.width, ceil(text.size(withAttributes: attributes).width) + 2)
+                    label = CGRect(x: r.midX - width / 2, y: r.minY, width: width, height: r.height)
+                        .insetBy(dx: -7, dy: -3)
+                }
+                if editor {
+                    text.draw(in: r, withAttributes: attributes)
+                    continue
+                }
+                NSGraphicsContext.saveGraphicsState()
+                shadow.set()
+                NSColor.white.withAlphaComponent(0.96).setFill()
+                NSBezierPath(roundedRect: label, xRadius: 10, yRadius: 10).fill()
+                NSGraphicsContext.restoreGraphicsState()
+                text.draw(in: part.shape == .caption ? r.insetBy(dx: 12, dy: 7) : r, withAttributes: attributes)
                 continue
             }
+            NSGraphicsContext.saveGraphicsState()
             path.lineCapStyle = .round
             path.lineJoinStyle = .round
-            dark.withAlphaComponent(0.82).setStroke()
-            path.lineWidth = 5
+            path.lineWidth = editor ? 2 : 1.8
+            (editor ? NSColor(srgbRed: 8/255, green: 127/255, blue: 91/255, alpha: 1) : NSColor(srgbRed: 0.93, green: 0.30, blue: 0.51, alpha: 1)).setStroke()
             path.stroke()
-            color.setStroke()
-            path.lineWidth = 2.6
-            path.stroke()
+            NSGraphicsContext.restoreGraphicsState()
         }
     }
+}
+
+@MainActor final class DrawingCloseButton: NSButton {
+    var dismiss: () -> Void = {}
+
+    init(size: CGSize) {
+        super.init(frame: CGRect(origin: .zero, size: size))
+        let title = MenuStrings(language: "en")["drawing.close"]
+        image = NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: title)
+        imageScaling = .scaleProportionallyUpOrDown
+        imagePosition = .imageOnly
+        isBordered = false
+        contentTintColor = .darkGray
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.white.cgColor
+        layer?.cornerRadius = size.width / 2
+        toolTip = title
+        target = self
+        action = #selector(clearDrawing)
+    }
+
+    required init?(coder: NSCoder) { nil }
+    @objc private func clearDrawing() { dismiss() }
 }

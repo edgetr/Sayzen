@@ -121,8 +121,8 @@ export function ComputerUse() {
             <p>{t("computer.circle")}</p>
             <p>{t("computer.explain")}</p>
             <p>{t("computer.sketch")}</p>
+            <p>{t("computer.editor")}</p>
           </div>
-          <p className="mt-2 text-[13px] leading-5 text-muted">{t("computer.copy")}</p>
         </SettingRow>
       )}
       {data.enabled && !data.screen && (

@@ -18,15 +18,13 @@
     "listener": "Sayzen couldn’t start listening for shortcuts. Check Privacy settings in Sayzen."
   },
   "drawing": {
-    "title": "Sayzen drawing",
-    "copy": "Copy for Excalidraw",
-    "paste": "Paste on the Excalidraw canvas to edit the shapes.",
-    "close": "Clear drawing",
-    "copied": "Copied · Paste with ⌘V",
-    "failed": "Couldn’t copy"
+    "close": "Clear drawing"
   },
   "computer": {
+    "already_drawn": "The drawing is ready.",
+    "share_drawing": "Open excalidraw.com in your browser and send these shapes and labels to a new collaboration room? Anyone with the room link can view and edit it.",
     "drawing": "I couldn’t fit that drawing here. Try a larger window or ask for fewer details.",
+    "editor": "I couldn’t finish drawing in Excalidraw. Check the canvas before trying again.",
     "drawingExpired": "I lost track of that spot. Ask me to mark the window again.",
     "title": "Computer use",
     "paused": "Turn off Computer use in Settings › Assistant before enabling automatic screenshots.",
