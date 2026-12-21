@@ -219,7 +219,14 @@
         microphone_denied: windows && !microphone, input_monitoring, screen_recording };
     },
     request_microphone_permission: () => grantLater("microphone"),
-    request_accessibility_permission: () => grantLater("accessibility"),
+    request_accessibility_permission: (_, mock) => {
+      if (state.permissions.accessibility) return true;
+      if (params.get("access") !== "stale") setTimeout(() => {
+        state.permissions.accessibility = true;
+        mock.emit("mac-access-changed", null);
+      }, 1400);
+      return false;
+    },
     request_input_monitoring_permission: () => grantLater("input_monitoring"),
     request_screen_recording_permission: () => grantLater("screen_recording"),
     take_open_screen: () => { const value = state.openScreen ?? null; state.openScreen = null; return value; },
@@ -326,6 +333,7 @@
         && binding.primary_keycode < 128 && binding.required_flags !== 0
         && !(binding.required_flags & 0x800000) && !(binding.required_device_flags & 0x207F)));
       return { usage, fn_shortcut, conflict: fn_shortcut && usage !== "do_nothing", listener_ready,
+        accessibility: state.permissions.accessibility, input_monitoring: state.permissions.input_monitoring,
         push_to_talk_ready: ready(settings.hotkeys.push_to_talk), persistent_ready: ready(settings.hotkeys.persistent),
         command_ready: ready(settings.hotkeys.command), persistent_command_ready: ready(settings.hotkeys.persistent_command) };
     },

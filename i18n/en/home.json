@@ -14,7 +14,7 @@
     "new_chat": "New chat",
     "where": "Place the cursor where you want to write.",
     "shortcut_off": "Your dictation shortcut isn’t listening.",
-    "open_accessibility": "Open Accessibility",
+    "open_accessibility": "Set up shortcuts",
     "open_input_monitoring": "Allow Input Monitoring",
     "check_shortcuts": "Check shortcuts",
     "open_failed": "Couldn’t request access",

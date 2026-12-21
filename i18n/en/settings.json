@@ -254,9 +254,9 @@
     "commands_off": "Since Screen Recording is off, this turns off automatic screenshots in Privacy.",
     "key": "{provider} needs an API key",
     "free": "Add a key here or choose another provider under Model.",
-    "access": "Allow Accessibility for Sayzen",
+    "access": "Let Sayzen use other apps",
     "open_settings": "Open System Settings",
-    "access_note": "Sayzen needs it to find and use controls.",
+    "access_note": "Check access on your Mac, then turn on voice control here.",
     "mic": "Allow microphone access",
     "mic_note": "Sayzen needs to hear your voice to start the sample.",
     "speech": "Set up dictation first",
@@ -669,7 +669,12 @@
     "permissions": "Permissions",
     "microphone": "Microphone",
     "microphone_note_windows": "Allow access in Windows Settings › Privacy & security › Microphone.",
-    "accessibility": "Accessibility",
+    "accessibility": "Typing and app control",
+    "guide": "Show me how",
+    "already": "Already allowed?",
+    "repair": "Your Mac may remember an older copy. If Sayzen already has full access, select it in System Settings, click −, then click + and choose Sayzen in Applications.",
+    "check": "Check again",
+    "still_off": "Sayzen still can’t control apps. If you just updated access, quit and reopen Sayzen.",
     "input_monitoring": "Input Monitoring",
     "screen_recording": "Screen Recording",
     "commands": "Commands",
@@ -725,8 +730,9 @@
     "start_dictation": "macOS also uses fn for its own dictation. Set “Press 🌐 key to” to “Do Nothing” so fn only starts Sayzen.",
     "system_default": "macOS may also use fn for emoji or the input source. Set “Press 🌐 key to” to “Do Nothing” so fn only starts Sayzen.",
     "open": "Keyboard settings",
-    "listener_off_title": "Shortcuts aren’t listening",
-    "listener_off": "Allow Accessibility for Sayzen so your shortcuts work in every app.",
-    "open_accessibility": "Open Accessibility"
+    "listener_off_title": "Check your shortcuts",
+    "listener_off": "Your Mac isn’t letting Sayzen use some shortcuts.",
+    "input": "Allow Input Monitoring so Sayzen can detect your shortcuts.",
+    "retry": "If shortcuts still don’t work, quit and reopen Sayzen."
   }
 }

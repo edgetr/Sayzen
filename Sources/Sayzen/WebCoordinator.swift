@@ -397,6 +397,13 @@ private final class VoiceWebPanel: NSPanel {
         if model.allowsSystemIntegration { backend.startProjectNameSchedule() }
         // The PATH the person's terminal has, read once in the background, for finding Claude Code, Codex and MCP tools.
         if model.allowsSystemIntegration { Task { await LoginShellPath.load() } }
+        hotkeys.onAccessChanged = { [weak self] allowed in
+            if allowed {
+                ShortcutNotice.restored()
+                self?.toast.dismissShortcutReminder()
+            }
+            self?.main.emit("mac-access-changed")
+        }
         hotkeys.onStart = { [weak self] mode, persistent in
             guard let self else { return }
             // While annotating, the dictation key is the pen and the Commands keys rest.
@@ -494,8 +501,8 @@ private final class VoiceWebPanel: NSPanel {
         launchCheckTask = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(4)) } catch { return }
             guard let self, !self.shuttingDown, self.model.allowsSystemIntegration, self.backend.completedOnboarding,
-                  !self.hotkeys.isAvailable(.pushToTalk), !self.hotkeys.isAvailable(.persistent),
-                  !AXIsProcessTrusted() else { return }
+                  self.hotkeys.hasDictationShortcut, !self.hotkeys.isAvailable(.pushToTalk), !self.hotkeys.isAvailable(.persistent),
+                  !AXIsProcessTrusted(), ShortcutNotice.take() else { return }
             self.toast.present(.shortcutsOff)
         }
         coreAudioFallback = Task { [weak self] in
@@ -1227,6 +1234,8 @@ private final class VoiceWebPanel: NSPanel {
             if model.allowsSystemIntegration { hotkeys.refreshListener() }
             var usage = FnKeyUsage.payload(raw: model.allowsSystemIntegration ? FnKeyUsage.currentRawValue() : nil,
                                       hotkeys: backend.settings["hotkeys"] as? [String: Any] ?? [:], listenerReady: hotkeys.isListening)
+            usage["accessibility"] = AXIsProcessTrusted()
+            usage["input_monitoring"] = CGPreflightListenEventAccess()
             usage["push_to_talk_ready"] = hotkeys.isAvailable(.pushToTalk)
             usage["persistent_ready"] = hotkeys.isAvailable(.persistent)
             usage["command_ready"] = hotkeys.isAvailable(.command)

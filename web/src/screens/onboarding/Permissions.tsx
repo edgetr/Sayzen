@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { RiCursorLine, RiKeyboardLine, RiMicLine } from "@remixicon/react";
 import { invoke, platform } from "@/lib/bridge";
 import { Button, Callout, SettingRow } from "@/ui";
+import { AccessHelp } from "@/screens/settings/AccessHelp";
 import { FnKeyNotice } from "@/screens/settings/FnKeyNotice";
 import { Done, StepFooter, StepFrame, useAction } from "./parts";
 import { Confirm } from "./motion";
@@ -74,7 +75,9 @@ export function PermissionsStep({ next, back }: StepProps) {
                 <Button size="sm" disabled={busy} onClick={() => request(kind)} aria-label={`${label(kind)}: ${t(`permissions.${kind}.title`)}`}>{label(kind)}</Button>
               </Confirm>
             )}
-          />
+          >
+            {kind === "accessibility" && permissions?.accessibility === false && <AccessHelp refresh={check} />}
+          </SettingRow>
         ))}
       </div>
       {/* fn is the default dictation key; macOS may take it first (emoji, input source). */}

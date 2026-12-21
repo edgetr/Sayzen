@@ -1905,10 +1905,10 @@ import ServiceManagement
             } else { _ = await AVCaptureDevice.requestAccess(for: .audio) }
         }
     }
+    private let accessGuide = MacAccessGuide()
     func requestAccessibility() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        guard allowsSystemIntegration else { return }
+        if accessGuide.open() { _ = ShortcutNotice.take() }
     }
     /// The loaded model stays in memory for the whole session (Large v3 Turbo: about 260 MB in Sayzen on the Neural
     /// Engine, about 540 MB with its encoder on the GPU). Only critical memory pressure releases it, and only between

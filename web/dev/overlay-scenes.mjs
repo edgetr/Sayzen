@@ -890,6 +890,13 @@ const lasted = (frames) => frames.findLast(f => f.moving).at - frames[0].at;
   const heights = async () => (await page.evaluate(() => window.__sim.calls)).filter(c => c.command === "resize_toast_overlay").map(c => c.args.height);
   await emit(page, "toast-show", { id: "no-speech", kind: "no_speech", variant: "info", data: {}, actions: [], durationMs: 60000 });
   await page.waitForTimeout(200);
+  await emit(page, "toast-show", { id: "shortcuts-off", kind: "shortcuts_off", variant: "info", data: {}, actions: ["open_system_settings", "dismiss"], durationMs: 12000 });
+  const reminder = page.getByText("Your shortcuts are paused");
+  await reminder.waitFor();
+  await emit(page, "toast-dismiss", "shortcuts-off");
+  await reminder.waitFor({ state: "detached" });
+  assert.equal((await titles()).length, 1);
+  step("restoring app access clears only the shortcut reminder");
   await emit(page, "toast-show", { id: "copied", kind: "copied", variant: "info", data: {}, actions: [], durationMs: 60000 });
   await page.waitForTimeout(200);
   // What the engine sends when a correction was learned (ToastNotice.learned in ToastSurface.swift).
