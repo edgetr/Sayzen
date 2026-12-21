@@ -150,7 +150,9 @@ actor ComputerDriver {
         else { throw ComputerError.drawingExpired }
         _ = try node.control.validate("point", input: "", background: false)
         try recheck(node)
-        return snapshot(Scene(window: scene.window, nodes: [node]))
+        var result = snapshot(Scene(window: scene.window, nodes: [node]))
+        result.calloutID = offered.keys.first
+        return result
     }
 
     func prepare(action: String, id: String, value: String = "", query: String = "") throws -> ComputerPlan {

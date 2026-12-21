@@ -57,6 +57,29 @@ import XCTest
         XCTAssertNil(fixture.session.drawing(conversation))
     }
 
+    func testPlainAnswerToNumberedQuestionRedrawsOnlyTheFreshControl() async throws {
+        let fixture = SampleComputerSession(), conversation = UUID()
+        defer { fixture.close() }
+        var shown = [ScreenDrawing]()
+        fixture.session.presentDrawing = { drawing, _, _ in shown.append(drawing) }
+        let first = fixture.turn(conversation)
+        _ = await first.route(ComputerTool.name, ["action": "observe"])
+        _ = await first.route(ComputerTool.name, ["action": "draw", "marks": marks])
+        first.finish(keepGuide: true)
+        let second = fixture.turn(conversation)
+        let explanation = "Search finds a project by name."
+        _ = try await second.run {
+            _ = await second.route(ComputerTool.name, ["action": "explain", "value": "2"])
+            return explanation
+        }
+        XCTAssertEqual(shown.count, 2)
+        XCTAssertEqual(shown.last?.items.map(\.label), [explanation])
+        XCTAssertEqual(shown.last?.items.first?.number, 2)
+        XCTAssertEqual(shown.last?.items.first?.rect, shown.first?.items.last?.rect)
+        XCTAssertEqual(fixture.cards.count, 2)
+        second.finish()
+    }
+
     func testVisualFollowUpUsesNewPreviewAndOnlyTheRequestedRegion() async throws {
         let fixture = SampleComputerSession(), conversation = UUID()
         defer { fixture.close() }
@@ -78,6 +101,7 @@ import XCTest
         let next = makeTurn()
         _ = await next.route(ComputerTool.name, ["action": "explain", "value": "2", "query": "More detail"])
         XCTAssertEqual(shown.last?.items.first?.number, 2)
+        XCTAssertEqual(next.answer("I can't see the comparison."), "Detail")
         XCTAssertEqual(fixture.cards.count, 6)
         XCTAssertEqual(fixture.captures, 2)
         XCTAssertTrue(questions.last?.contains("x 500, y 250") == true)
@@ -126,6 +150,60 @@ import XCTest
         XCTAssertFalse(text.contains("data:image"))
         let blocked = await turn.route(ComputerTool.name, ["action": "press", "id": "c1"])
         XCTAssertTrue(blocked?.hasPrefix("Error:") == true)
+        XCTAssertNil(turn.interruption)
+        XCTAssertEqual(turn.answer("Sketch ready."), "Sketch ready.")
+        XCTAssertTrue(fixture.cards.isEmpty)
+        turn.finish()
+    }
+
+    func testExtraToolCallCannotEraseAnIllustration() async throws {
+        let fixture = SampleComputerSession(), conversation = UUID()
+        defer { fixture.close() }
+        var drawn = 0
+        fixture.session.presentDrawing = { _, _, _ in drawn += 1 }
+        let turn = try XCTUnwrap(ComputerTurn(session: fixture.session, operation: UUID(), conversation: conversation,
+            focus: fixture.session.focus(42), provider: "Fixture") { _, _ in
+            #"[{"kind":"circle","label":"April had 31 tasks.","x":685,"y":370,"w":74,"h":410}]"#
+        })
+        let request = ["action": "illustrate", "query": "Circle the tallest bar"]
+        _ = await turn.route(ComputerTool.name, request)
+        let refused = await turn.route(ComputerTool.name, request)
+        XCTAssertTrue(refused?.hasPrefix("Error:") == true)
+        XCTAssertEqual(drawn, 1)
+        XCTAssertEqual(fixture.captures, 1)
+        XCTAssertEqual(fixture.cards.count, 3)
+        XCTAssertTrue(fixture.session.active === turn)
+        XCTAssertEqual(turn.answer("I marked April."), "April had 31 tasks.")
+        turn.finish(keepGuide: true)
+        XCTAssertEqual(fixture.session.drawing(conversation)?.targets.count, 1)
+    }
+
+    func testSketchDiscardsModelShapeNamesWithoutTreatingThemAsControls() throws {
+        let named = sketch.map { $0.merging(["id": "draft-node"]) { _, new in new } }
+        let request = try ComputerRequest(["action": "sketch", "marks": named])
+        XCTAssertTrue(request.marks.allSatisfy { $0.id == nil })
+        XCTAssertThrowsError(try ScreenDrawing.parse(named, source: .picture))
+        XCTAssertThrowsError(try ScreenDrawing.parse(named, source: .controls))
+    }
+
+    func testFormTitleClearsNestedFieldsOnScreenAndInExport() throws {
+        let form = CGRect(x: 288, y: 136, width: 504, height: 438)
+        let field = CGRect(x: 338, y: 340, width: 403, height: 53)
+        let heading = CGRect(x: 439, y: 159, width: 202, height: 29)
+        let drawing = ScreenDrawing(items: [
+            .init(kind: .box, label: "Sign up screen", rect: form),
+            .init(kind: .text, label: "Sign up", rect: heading),
+            .init(kind: .box, label: "Email field", rect: field)
+        ], sketch: true)
+        let plan = try DrawingLayout(drawing, size: CGSize(width: 1080, height: 680))
+        let title = try XCTUnwrap(plan.parts.first { $0.text == "Sign up screen" })
+        XCTAssertTrue(form.contains(title.rect))
+        XCTAssertFalse(field.intersects(title.rect))
+        XCTAssertFalse(heading.intersects(title.rect))
+        let json = try JSONSerialization.jsonObject(with: Data(plan.excalidraw().utf8)) as? [String: Any]
+        let elements = try XCTUnwrap(json?["elements"] as? [[String: Any]])
+        let exported = try XCTUnwrap(elements.first { $0["text"] as? String == title.text })
+        XCTAssertEqual(exported["y"] as? Double, title.rect.minY)
     }
 
     func testNearbyTargetsHaveDistinctReadableLabels() throws {

@@ -22,13 +22,16 @@ enum ComputerTool {
         For visual questions Accessibility cannot answer, vision with a specific query requests a picture of that window. \
         Only for the front window, use these drawing actions:
         draw after observe: marks is an array of 1–6 {kind: circle|box|arrow, id: fresh pointable control id, label: short explanation}. \
-        Sayzen adds numbers, connectors and labels. No coordinates. For "circle this" observe with query "pointer" \
+        Sayzen adds numbers and connectors. Never put numbers in labels. No coordinates. For "circle this" observe with query "pointer" \
         for the control under the pointer when speech began. If that finds nothing, illustrate with query "pointer".
-        illustrate with query: locate and label visual content in an approved picture. No marks. Can be the first call.
+        illustrate locates targets and renders the final drawing using one approved picture. Pass the spoken request as \
+        query, including the requested shape and explanation. No marks. Use directly instead of vision then draw.
         explain with value the number as a string and query the question: recheck that callout. If given a fresh id, follow with draw for only that id.
         sketch: draw a new diagram, prototype or written answer. Call directly, without observe. Use up to 24 marks with \
         kind box|circle|arrow|text, label and integer x,y,w,h on a 1000 by 1000 board from top left. \
-        For arrows w,h are signed deltas from tail to tip. Leave margins and space for labels. Never use sketch to locate real controls.
+        Labels are visible centered text. Omit labels on outer frames and empty fields. Write each title once. \
+        Keep x+w and y+h within 0 to 1000. For arrows w,h are signed deltas from tail to tip. A horizontal arrow \
+        from (300,500) to (400,500) has x=300,y=500,w=100,h=0. Never use sketch to locate real controls.
         clear_drawing removes the drawing. No action clicks or pastes a drawing. The person can copy editable shapes to Excalidraw.
         Use only actions listed for a control. Background input is Accessibility only, with no shortcuts or pointing.
         """,

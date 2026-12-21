@@ -53,7 +53,13 @@ struct ScreenDrawing {
                 }
                 return Mark(kind: kind, label: label, id: id, bounds: nil)
             }
-            guard Set(row.keys).isSubset(of: ["kind", "label", "x", "y", "w", "h"]),
+            // Models sometimes name shapes in a diagram. A sketch never references
+            // a live control, so discard those names before rendering or exporting.
+            var keys = Set(row.keys)
+            if source == .sketch, let id = row["id"] as? String, id.utf8.count <= 128 {
+                keys.remove("id")
+            }
+            guard keys.isSubset(of: ["kind", "label", "x", "y", "w", "h"]),
                   kind != .text || source == .sketch else { throw ComputerError.drawing }
             func coordinate(_ key: String) throws -> Int {
                 guard let number = row[key] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
@@ -91,8 +97,12 @@ struct ScreenDrawing {
 
     static func picturePrompt(_ question: String, area: CGRect? = nil) -> String {
         let focus = area.map {
-            "Explain only the region at x \(Int($0.minX)), y \(Int($0.minY)), w \(Int($0.width)), h \(Int($0.height)). Give one detailed label."
-        } ?? "Pick up to six distinct, relevant areas in reading order. For a single target, give just one."
+            """
+            The numbered target is the object at x \(Int($0.minX)), y \(Int($0.minY)), w \(Int($0.width)), h \(Int($0.height)) in thousandths.
+            Identify it from this picture. Return exactly one mark at those bounds if identifiable.
+            Answer the follow-up in its label. For comparisons read other objects, but keep the mark on the numbered target.
+            """
+        } ?? "For one target, return exactly one mark in the requested shape. Put related facts in its label. For an overview pick up to six areas in reading order."
         return """
         Make visual callouts on this window. \(focus) Return only a JSON array of objects like
         {"kind":"circle","label":"Search narrows the list as you type.","x":100,"y":200,"w":140,"h":55}.

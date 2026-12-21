@@ -27,7 +27,8 @@ actor SampleComputerDriver: ComputerOperating {
     }
     func revisit(_ target: DrawingReference.Target) throws -> ComputerSnapshot {
         reads += 1
-        return .init(text: target.rect.minX == 360 ? "c2 AXButton" : "c1 AXButton", window: window, highlight: nil)
+        let id = target.rect.minX == 360 ? "c2" : "c1"
+        return .init(text: id + " AXButton", window: window, highlight: nil, calloutID: id)
     }
     func prepare(action: String, id: String, value: String, query: String) throws -> ComputerPlan {
         guard id == "c1" else { throw ComputerDriverError.stale }

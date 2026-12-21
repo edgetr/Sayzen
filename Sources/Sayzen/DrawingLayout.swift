@@ -38,8 +38,22 @@ struct DrawingLayout {
                     }
                     let inset = item.kind == .text ? 0.0 : 6.0
                     let available = frame.insetBy(dx: inset, dy: inset)
-                    let lines = try Self.fit(item.label, in: available, maxSize: item.kind == .text ? 21 : 16)
-                    parts.append(.init(shape: .text, rect: lines.0, text: lines.1, size: lines.2))
+                    let (rect, text, font) = try Self.fit(item.label, in: available, maxSize: item.kind == .text ? 21 : 16)
+                    var label = rect
+                    if item.kind == .box {
+                        // A model may label the entire form as well as the fields inside it.
+                        // Give the title a free row instead of writing over the middle field.
+                        let children = drawing.items.map(\.rect).filter { $0 != box && box.contains($0) }
+                        if !children.isEmpty {
+                            let rows = [available.minY] + children.map { $0.maxY + 6 }.sorted()
+                            guard let row = rows.first(where: { y in
+                                let candidate = CGRect(x: rect.minX, y: y, width: rect.width, height: rect.height)
+                                return available.contains(candidate) && !children.contains { $0.insetBy(dx: 0, dy: -4).intersects(candidate) }
+                            }) else { throw ComputerError.drawing }
+                            label.origin.y = row
+                        }
+                    }
+                    parts.append(.init(shape: .text, rect: label, text: text, size: font))
                 }
             }
             return

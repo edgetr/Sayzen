@@ -227,10 +227,12 @@ struct ComputerFocus {
         if let interruption { return interruption }
         if needsVerification { return ComputerDriverError.unverified.localizedDescription }
         if let verifiedSize { return words["computer.verified_size", values: ["size": String(verifiedSize)]] }
-        return reply
+        return pictureAnswer ?? reply
     }
     private var drawn = false
     private var expanding: Int?
+    private var calloutID: String?
+    private var pictureAnswer: String?
     private var calls = 0
     var used: Bool { calls > 0 }
     var instructions: String {
@@ -269,6 +271,16 @@ struct ComputerFocus {
                 try await work.value
             } onCancel: { work.cancel() }
             try Task.checkCancellation()
+            // Some models answer a numbered follow-up in prose after the fresh read.
+            // Use the normal draw path so both the label and the control are revalidated.
+            if let calloutID, !drawn, permit.live, interruption == nil {
+                let label = response.trimmingCharacters(in: .whitespacesAndNewlines)
+                let mark = ["kind": "circle", "id": calloutID, "label": label]
+                if !label.isEmpty, (try? ScreenDrawing.parse([mark], source: .controls)) != nil {
+                    _ = await route(ComputerTool.name, ["action": "draw", "marks": [mark]])
+                    try Task.checkCancellation()
+                }
+            }
             return answer(response)
         } catch {
             try Task.checkCancellation()
@@ -302,6 +314,9 @@ struct ComputerFocus {
             return nil
         }
         guard !busy else { return "Error: " + ComputerError.blocked.localizedDescription }
+        // A second call can arrive in the same provider round. Refuse it without tearing
+        // down a completed drawing or replacing its confirmation with a stale-control error.
+        guard !drawn else { return "Error: Drawing request complete. No further actions allowed. Finish with a brief confirmation." }
         busy = true
         calls += 1
         defer { busy = false }
@@ -310,7 +325,7 @@ struct ComputerFocus {
             guard calls <= 16 else { throw ComputerError.limit }
             let request = try ComputerRequest(arguments)
             try check()
-            guard !drawn, expanding == nil || request.action == "draw" else { throw ComputerError.invalid }
+            guard expanding == nil || request.action == "draw" else { throw ComputerError.invalid }
             if request.action == "clear_drawing" {
                 guard calls == 1 else { throw ComputerError.invalid }
                 try session.claim(self)
@@ -480,7 +495,8 @@ struct ComputerFocus {
                 if target.control != nil {
                     let fresh = try await driver.revisit(target)
                     try check()
-                    return Self.observation("Callout \(number). Use draw with just this fresh id and a more detailed label. " + fresh.text)
+                    calloutID = fresh.calloutID
+                    return "Callout \(number). Use draw with just this fresh id and a more detailed label.\n" + Self.observation(fresh.text)
                 }
                 region = target.rect.applying(.init(scaleX: 1000 / size.width, y: 1000 / size.height))
             }
@@ -509,12 +525,19 @@ struct ComputerFocus {
         try check()
         show("guiding")
         try session.presentDrawing(drawing, window, app.pid)
+        // The orchestrator receives only callout numbers. For one visual answer use
+        // the caption already on screen, without sending it to another model round.
+        if ["illustrate", "explain"].contains(request.action), drawing.items.count == 1,
+           let label = drawing.items.first?.label, !label.isEmpty {
+            pictureAnswer = label
+        }
         if expanding == nil {
             session.setDrawing(drawing.sketch ? nil : DrawingReference(drawing, frame: window.frame), for: conversation)
         }
         drawn = true
-        return drawing.sketch ? "Sketch displayed. Copy for Excalidraw is available. No document changed."
-            : "Showing callouts " + drawing.items.compactMap { $0.number.map(String.init) }.joined(separator: ", ") + ". No document changed."
+        let result = drawing.sketch ? "Sketch displayed. Copy for Excalidraw is available."
+            : "Showing callouts " + drawing.items.compactMap { $0.number.map(String.init) }.joined(separator: ", ") + "."
+        return result + " No document changed. Drawing complete. Confirm briefly without calling more tools."
     }
 
     private func inspectImage(_ driver: any ComputerOperating, request: ComputerRequest, arguments: [String: Any],
