@@ -465,6 +465,32 @@ import XCTest
         XCTAssertNil(runtime.serverURL("gmail-2"))
     }
 
+    func testGoogleStatusChecksStaleCredentialsBeforeAnyToolCall() async throws {
+        let vault = ConnectionVault(store: .ephemeral())
+        let missing = await vault.googleStatus("gmail")
+        XCTAssertEqual(missing, .signIn)
+        var grant = OAuthGrant(accessToken: "fixture", expiresAt: .distantPast, client: OAuthClient(id: "fixture"),
+                               tokenEndpoint: ConnectionCatalog.google.tokenEndpoint)
+        // An expired grant with no refresh token takes the same refusal path without contacting Google.
+        try await vault.save(grant, id: "gmail")
+        let checking = await vault.googleStatus("gmail")
+        XCTAssertEqual(checking, .checking)
+        for _ in 0..<100 {
+            if await vault.googleStatus("gmail") != .checking { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let refused = await vault.googleStatus("gmail", retry: true)
+        XCTAssertEqual(refused, .signIn)
+        grant.expiresAt = .distantFuture
+        try await vault.save(grant, id: "gmail")
+        let restored = await vault.googleStatus("gmail")
+        XCTAssertEqual(restored, .ready)
+        grant.resource = "https://other.example/mcp"
+        try await vault.save(grant, id: "gmail")
+        let unrelated = await vault.googleStatus("gmail")
+        XCTAssertEqual(unrelated, .signIn)
+    }
+
     func testGooglesSignInAgainOutlastsARefreshOfItsTools() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("sayzen-google-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }

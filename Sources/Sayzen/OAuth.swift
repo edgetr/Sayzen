@@ -495,6 +495,8 @@ actor ConnectionVault {
     private var generations: [String: UUID] = [:]
     /// Sign-ins that ended (a refresh refused): Settings shows "Sign in again" for them.
     private(set) var expired = Set<String>()
+    private var checkingGoogle = Set<String>()
+    private var googleFailures: [String: String] = [:]
     var onChange: (@Sendable () -> Void)?
 
     init(store: CredentialStore) { self.store = store }
@@ -512,12 +514,43 @@ actor ConnectionVault {
     }
     func remove(_ id: String) throws {
         refreshing.removeValue(forKey: id)?.cancel(); generations[id] = UUID()
-        try store.remove(Self.account(id)); expired.remove(id); onChange?()
+        try store.remove(Self.account(id)); expired.remove(id); googleFailures[id] = nil; onChange?()
     }
     private func write(_ grant: OAuthGrant, id: String) throws {
         try store.write(try JSONEncoder().encode(grant), account: Self.account(id))
-        expired.remove(id); onChange?()
+        expired.remove(id); googleFailures[id] = nil; onChange?()
     }
+
+    /// Google's tool list is local. When Settings opens, validate a stale sign-in without reading user data
+    /// or holding up the page. Refused grants wait for sign-in, temporary failures for an explicit retry.
+    enum GoogleStatus: Equatable { case ready, checking, signIn, failed(String) }
+    func googleStatus(_ id: String, retry: Bool = false) -> GoogleStatus {
+        guard let current = grant(id), current.resource == nil, current.tokenEndpoint == ConnectionCatalog.google.tokenEndpoint,
+              !expired.contains(id) else { return .signIn }
+        guard current.needsRefresh() else { return .ready }
+        if !retry, let failure = googleFailures[id] { return .failed(failure) }
+        if checkingGoogle.insert(id).inserted {
+            googleFailures[id] = nil
+            let generation = generations[id] ?? UUID(); generations[id] = generation
+            Task {
+                defer { checkingGoogle.remove(id); onChange?() }
+                guard generations[id] == generation else { return }
+                do {
+                    _ = try await accessToken(id, refresh: false, pin: SignInPin())
+                    // A malformed or already stale refresh must not trigger another check on each change event.
+                    if generations[id] == generation, grant(id)?.needsRefresh() == true {
+                        googleFailures[id] = "connection_exchange"
+                    }
+                } catch {
+                    if generations[id] == generation, !expired.contains(id) {
+                        googleFailures[id] = ConnectionCatalog.failureCode(error)
+                    }
+                }
+            }
+        }
+        return .checking
+    }
+
     /// The access token to send, refreshed first when it is about to expire or `refresh` asks (after a 401).
     /// `resource` is the server's address now: tokens signed in for another address are never sent to it.
     func accessToken(_ id: String, refresh: Bool, resource: String? = nil, pin: SignInPin? = nil) async throws -> String {

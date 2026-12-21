@@ -3,7 +3,8 @@
 // and MCPRuntime.swift (list_mcp_servers and the server/tool commands), and Settings › Connections
 // (WebCoordinator+Connections.swift connectionsPayload). ?empty=1 starts with no presets or servers;
 // ?connect=fail makes a sign-in fail, ?connect=elsewhere makes a connector added by address sign in on another site
-// (Sayzen asks first), ?google=0 is a build without Google's sign-in client, ?config=broken a malformed mcp.json,
+// (Sayzen asks first), ?google=0 is a build without Google's sign-in client, ?google=expired needs a fresh Gmail sign-in,
+// ?config=broken a malformed mcp.json,
 // ?runtime=missing a computer without uv or Bun for building a server.
 (() => {
   const empty = new URLSearchParams(location.search).get("empty") === "1";
@@ -117,7 +118,12 @@
   const connecting = new Set();
   const params = new URLSearchParams(location.search);
   const serversRoot = "/Users/you/Library/Application Support/Sayzen/MCP/servers";
+  const awaitingAccess = new Set(["apple-calendar"]);
   const googleReady = params.get("google") !== "0";
+  if (!empty && params.get("google") === "expired") {
+    servers.unshift({ id: "gmail", name: "Gmail", command: "", args: [], env: {}, url: "https://gmail.googleapis.com", enabled: true, connection: "gmail", oauth: true, signIn: true,
+      tool_approval: {}, tool_enabled: {}, readOnly: ["search_mail", "read_mail"], tools: remoteTools.gmail.map(([name, title]) => [name, title, title + "."]) });
+  }
   /** connectionsPayload() */
   const connectionsPayload = () => {
     const listing = snapshot();
@@ -126,7 +132,7 @@
       const item = { id, name, kind, category, site: "https://example.com", connecting: connecting.has(id) };
       if (kind === "mac") {
         const tool = builtins.find(entry => entry.server === "system" && macConnection[entry.name] === id);
-        return { ...item, connected: true, enabled: tool.enabled, status: tool.enabled ? (id === "apple-reminders" ? "needs_access" : "enabled") : "disabled",
+        return { ...item, connected: true, enabled: tool.enabled, can_request_access: awaitingAccess.has(id), status: tool.enabled ? (awaitingAccess.has(id) || id === "apple-reminders" ? "needs_access" : "enabled") : "disabled",
           tools: listing.tools.filter(entry => entry.connection === id), approval: { [tool.name]: system[tool.name] } };
       }
       if (kind === "google") item.available = googleReady;
@@ -259,6 +265,7 @@
       if (!entry) throw { message: "Sayzen doesn't know this connection.", code: "connection_unknown" };
       const [, name, kind] = entry;
       if (kind === "mac") {
+        awaitingAccess.delete(key);
         builtins.find(tool => tool.server === "system" && macConnection[tool.name] === key).enabled = true;
         if (!connectionOrder.includes(key)) connectionOrder.push(key);
         return connectionsChanged(mock);

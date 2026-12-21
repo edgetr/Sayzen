@@ -1,7 +1,7 @@
 import {
-  RiAddLine, RiAppleFill, RiArrowDownSLine, RiCalendarFill, RiComputerLine, RiDraggable, RiDriveFill, RiFigmaFill, RiGlobalLine, RiGoogleFill,
-  RiListCheck3, RiMacLine, RiMailFill, RiMore2Line, RiNotionFill, RiPaypalFill, RiPlugLine, RiSupabaseFill, RiVercelFill, RiVoiceprintLine,
+  RiAddLine, RiArrowDownSLine, RiComputerLine, RiDraggable, RiGlobalLine, RiMacLine, RiMore2Line,
 } from "@remixicon/react";
+import sayzenIcon from "@/assets/icon.png";
 import { useMemo, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { errorMessage, invoke, platform } from "@/lib/bridge";
 import { homePath } from "@/lib/paths";
@@ -17,10 +17,11 @@ import { ToolSettings, toolRulesId } from "./ToolSettings";
 /** Swift: WebCoordinator+Connections.swift connectionsPayload(). */
 type Kind = "mac" | "google" | "remote" | "custom";
 type Category = "mail" | "files" | "work" | "design" | "developer" | "business" | "custom";
-type State = "enabled" | "disabled" | "error" | "sign_in" | "needs_access";
+type State = "checking" | "enabled" | "disabled" | "error" | "sign_in" | "needs_access";
 export type Connection = {
   id: string; name: string; kind: Kind; category: Category; site?: string; url?: string | null;
   connected: boolean; enabled?: boolean; status?: State; available?: boolean; connecting: boolean; account?: string | null;
+  icon_url?: string | null; can_request_access?: boolean; check_error?: string;
   server?: Server; tools?: Tool[]; approval?: Record<string, string>;
 };
 type Payload = { connections: Connection[]; order: string[]; google_ready: boolean; configuration_error?: string | null };
@@ -62,19 +63,20 @@ type Filter = (typeof categories)[number];
 /** A path that wraps after a slash, not in the middle of a name. */
 const breakable = (path: string) => path.split(/(?<=[\\/])/).flatMap((part, index) => (index ? [<wbr key={index} />, part] : [part]));
 
-/** A brand's own glyph where the icon set has one; otherwise the name's first letter, in the display face. */
-const glyphs: Record<string, ReactNode> = {
-  "apple-calendar": <RiCalendarFill size={19} />, "apple-reminders": <RiListCheck3 size={19} />, "apple-mail": <RiMailFill size={19} />,
-  gmail: <RiGoogleFill size={19} />, "google-calendar": <RiGoogleFill size={19} />, "google-drive": <RiDriveFill size={19} />,
-  notion: <RiNotionFill size={19} />, figma: <RiFigmaFill size={19} />, vercel: <RiVercelFill size={19} />, supabase: <RiSupabaseFill size={19} />, paypal: <RiPaypalFill size={19} />,
-};
-const tile = "relative flex size-10 shrink-0 items-center justify-center rounded-[8px] border border-line bg-surface text-ink-2";
+// Bundled product marks (CC0): github.com/gilbarbara/logos via @iconify-json/logos 1.2.21
+// and simple-icons 11.15.0 (Atlassian, Canva, Stripe, Supabase, Webflow). No requests to service sites.
+const marks = import.meta.glob<string>("../../assets/connections/*.svg", { eager: true, query: "?url", import: "default" });
+const mark = (id: string) => marks[`../../assets/connections/${id}.svg`];
+const tile = "flex size-10 shrink-0 items-center justify-center rounded-[10px]";
 function Tile({ connection }: { connection: Connection }) {
-  const glyph = glyphs[connection.id] ?? (connection.kind === "custom" ? <RiPlugLine size={19} /> : null);
+  const [failed, setFailed] = useState<string>();
+  const native = connection.kind === "mac" && connection.icon_url;
+  const id = connection.kind === "custom" ? "mcp" : connection.id;
+  const src = native && native !== failed ? native : undefined;
   return (
-    <span aria-hidden className={tile}>
-      {glyph ?? <span className="text-[16px] leading-none font-semibold">{connection.name.slice(0, 1)}</span>}
-      {connection.kind === "mac" && <RiAppleFill size={11} className="absolute -right-1 -bottom-1 rounded-full bg-raised p-[2px] text-ink-2" />}
+    <span aria-hidden data-connection-icon={id} className={cx(tile, !src && "bg-white shadow-[inset_0_0_0_1px_rgba(0,0,0,0.07)]")}>
+      {src ? <img alt="" draggable={false} className="size-12 max-w-none shrink-0" src={src} onError={() => setFailed(src)} />
+        : <img alt="" draggable={false} className={cx("object-contain", connection.kind === "mac" ? "size-10 rounded-[10px]" : "size-[26px]")} src={mark(id) ?? mark("mcp")} />}
     </span>
   );
 }
@@ -367,7 +369,7 @@ function ConnectedRow({ item, first, last, dragging, onDragStart, onDragOver, on
   const approval = item.approval ?? {};
   const panel = `connection-tools-${item.id}`;
   const describe = useDescribe();
-  const failure = item.server?.last_failure ? describe({ code: item.server.last_failure.code, message: item.server.last_failure.detail }) : null;
+  const failure = item.check_error ? describe({ code: item.check_error }) : item.server?.last_failure ? describe({ code: item.server.last_failure.code, message: item.server.last_failure.detail }) : null;
 
   const hasTools = tools.length > 0 && status !== "disabled";
   // A sign-in that ended is said once, by the button that fixes it.
@@ -390,10 +392,10 @@ function ConnectedRow({ item, first, last, dragging, onDragStart, onDragOver, on
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h3 className="min-w-0 truncate text-[15px] font-medium text-ink">{item.name}</h3>
-              {status !== "enabled" && !offersSignIn && <Status tone={status === "disabled" ? "plain" : status === "error" ? "danger" : "warning"}>{t(`connections.status.${status}`)}</Status>}
+              {status !== "enabled" && !offersSignIn && !item.can_request_access && <Status tone={status === "disabled" || status === "checking" ? "plain" : status === "error" ? "danger" : "warning"}>{t(`connections.status.${status}`)}</Status>}
             </div>
             <p data-selectable className="mt-0.5 truncate text-[13px] text-muted">
-              {item.account ? t("connections.account", { account: item.account }) : item.kind === "custom" ? item.url ?? item.server?.command : t(`connections.about.${item.id}`, { defaultValue: "" })}
+              {item.account ? (status === "enabled" ? t("connections.account", { account: item.account }) : item.account) : item.kind === "custom" ? item.url ?? item.server?.command : t(`connections.about.${item.id}`, { defaultValue: "" })}
             </p>
           </div>
         </div>
@@ -403,7 +405,8 @@ function ConnectedRow({ item, first, last, dragging, onDragStart, onDragOver, on
           {item.connecting ? (
             <span className="flex items-center gap-2 text-[12px] text-muted"><Spinner size={13} />{t("connections.connecting")}
               <Button size="sm" variant="ghost" onClick={onCancel}>{t("connections.cancel")}</Button></span>
-          ) : offersSignIn ? <Button size="sm" variant="primary" onClick={onSignIn}>{t("connections.sign_in_again")}</Button> : null}
+          ) : item.can_request_access ? <Button size="sm" variant="primary" onClick={onSignIn}>{t("connections.allow_access")}</Button>
+            : offersSignIn ? <Button size="sm" variant="primary" onClick={onSignIn}>{t("connections.sign_in_again")}</Button> : null}
           {hasTools && <ToolsButton count={tools.length} open={open} controls={panel} name={item.name} onClick={() => setOpen(value => !value)} />}
           <Menu items={[
             ...(first ? [] : [{ label: t("connections.menu.move_up"), onSelect: () => onMove(-1) }]),
@@ -425,7 +428,7 @@ function ConnectedRow({ item, first, last, dragging, onDragStart, onDragOver, on
         </div>
       </div>
 
-      {status === "needs_access" && (
+      {status === "needs_access" && !item.can_request_access && (
         <div className="px-5 pb-4">
           <Callout tone="warning">{t("connections.needs_access_note", { name: item.name })}</Callout>
         </div>
@@ -450,7 +453,7 @@ function ConnectedRow({ item, first, last, dragging, onDragStart, onDragOver, on
 /** Sayzen's own tools, a row for each kind (the web, this computer, Sayzen itself), opened like a connection's.
     Apple's Calendar, Reminders and Mail are listed above as connections, so they aren't repeated here. */
 const builtinGlyphs: Record<(typeof builtinServers)[number], ReactNode> = {
-  web: <RiGlobalLine size={19} />, system: platform() === "windows" ? <RiComputerLine size={19} /> : <RiMacLine size={19} />, sayzen: <RiVoiceprintLine size={19} />,
+  web: <RiGlobalLine size={19} />, system: platform() === "windows" ? <RiComputerLine size={19} /> : <RiMacLine size={19} />, sayzen: <img alt="" src={sayzenIcon} className="size-10" draggable={false} />,
 };
 function BuiltinTools({ snapshot, onPolicy, onToolEnabled }: {
   snapshot: Snapshot | undefined; onPolicy: (tool: Tool, policy: Policy) => void; onToolEnabled: (tool: Tool, enabled: boolean) => void;
@@ -474,7 +477,7 @@ function BuiltinTools({ snapshot, onPolicy, onToolEnabled }: {
             <li key={group} className={card}>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 pr-5 pl-5">
                 <div className="flex min-w-[220px] flex-1 items-center gap-4">
-                  <span aria-hidden className={tile}>{builtinGlyphs[group]}</span>
+                  <span aria-hidden className={cx(tile, group !== "sayzen" && "border border-line bg-surface text-ink-2")}>{builtinGlyphs[group]}</span>
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate text-[15px] font-medium text-ink">{name}</h3>
                     <p className="mt-0.5 truncate text-[13px] text-muted">{t(`connections.builtin.about.${group}`)}</p>

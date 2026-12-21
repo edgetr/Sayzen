@@ -369,7 +369,7 @@
       "business": "Business",
       "custom": "Yours"
     },
-    "status": {"enabled": "Connected", "disabled": "Off", "error": "Not working", "sign_in": "Sign in again", "needs_access": "Needs access"},
+    "status": {"checking": "Checking…", "enabled": "Connected", "disabled": "Off", "error": "Not working", "sign_in": "Sign in again", "needs_access": "Needs access"},
     "connect": "Connect",
     "connecting": "Finish in your browser",
     "cancel": "Cancel",
@@ -378,6 +378,7 @@
     "not_in_build_note_windows": "This build has no Google sign-in yet. Use a build with Google sign-in to connect Gmail or Google Calendar.",
     "sign_in_again": "Sign in again",
     "retry": "Try again",
+    "allow_access": "Allow access",
     "needs_access_note": "macOS doesn't let Sayzen read {name}. Allow it in System Settings › Privacy & Security.",
     "needs_access_note_windows": "Sayzen cannot access {name}. Check the service’s access settings, then connect again.",
     "tools": "{count, plural, =0 {No tools} one {# tool} other {# tools}}",

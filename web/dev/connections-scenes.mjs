@@ -16,7 +16,25 @@ try {
     const page = await browser.newPage({ viewport: { width: 1180, height: 800 }, deviceScaleFactor: 2 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(`${base}?screen=settings/connections&connect=elsewhere&theme=${theme}`, { waitUntil: "networkidle" });
+    await page.goto(`${base}?screen=settings/connections&connect=elsewhere&google=expired&theme=${theme}`, { waitUntil: "networkidle" });
+    // Both lists use product marks, including the macOS fallbacks in the mock. Only custom servers share one.
+    const icons = page.locator("[data-connection-icon] img");
+    await icons.first().waitFor();
+    const loaded = await icons.evaluateAll(images => Promise.all(images.map(async image => {
+      await image.decode();
+      return { id: image.parentElement.dataset.connectionIcon, src: image.currentSrc };
+    })));
+    const catalog = loaded.filter(icon => icon.id !== "mcp");
+    assert.equal(catalog.length, 20);
+    assert.equal(new Set(catalog.map(icon => icon.src)).size, catalog.length);
+    assert.ok(loaded.some(icon => icon.id === "mcp"));
+    const gmail = page.locator("li", { has: page.getByRole("heading", { name: "Gmail", exact: true }) });
+    assert.doesNotMatch(await gmail.innerText(), /Signed in as/);
+    await gmail.getByRole("button", { name: "Sign in again" }).click();
+    await gmail.getByText("Signed in as you@gmail.com").waitFor();
+    const calendar = page.locator("li", { has: page.getByRole("heading", { name: "Calendar", exact: true }) });
+    await calendar.getByRole("button", { name: "Allow access" }).click();
+    await calendar.getByRole("button", { name: "Allow access" }).waitFor({ state: "detached" });
     await page.getByRole("button", { name: "Add your own" }).click();
     await page.getByRole("menuitem", { name: "Add by address" }).click();
     const dialog = page.getByRole("dialog");
