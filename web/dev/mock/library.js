@@ -107,7 +107,7 @@
   const catalog = {
     "com.apple.mail": "email", "com.microsoft.Outlook": "email", "com.tinyspeck.slackmacgap": "messages", "net.whatsapp.WhatsApp": "messages",
     "com.hnc.Discord": "messages", "com.apple.MobileSMS": "messages", "com.anthropic.claudefordesktop": "code", "com.openai.codex": "code",
-    "com.t3tools.t3code": "code", "com.microsoft.VSCode": "code", "com.mitchellh.ghostty": "code", "com.apple.Terminal": "code",
+    "com.microsoft.VSCode": "code", "com.mitchellh.ghostty": "code", "com.apple.Terminal": "code",
     "com.apple.dt.Xcode": "code", "com.apple.Notes": "notes", "notion.id": "notes", "md.obsidian": "notes", "com.apple.iWork.Pages": "notes",
   };
   const appTarget = (value, label) => ({ kind: "app", identity: { platform: "macos", kind: "bundle_id", value }, label });
@@ -124,7 +124,7 @@
     app("com.apple.mail", "Mail"), app("com.apple.Notes", "Notes"), app("com.apple.MobileSMS", "Messages"), app("com.apple.Safari", "Safari"),
     app("com.google.Chrome", "Google Chrome"), app("com.tinyspeck.slackmacgap", "Slack"), app("net.whatsapp.WhatsApp", "WhatsApp"), app("com.hnc.Discord", "Discord"),
     app("com.microsoft.VSCode", "Visual Studio Code"), app("com.mitchellh.ghostty", "Ghostty"), app("com.apple.Terminal", "Terminal"), app("com.apple.dt.Xcode", "Xcode"),
-    app("com.anthropic.claudefordesktop", "Claude"), app("com.openai.codex", "ChatGPT"), app("com.t3tools.t3code", "T3 Code"),
+    app("com.anthropic.claudefordesktop", "Claude"), app("com.openai.codex", "ChatGPT"),
     app("notion.id", "Notion"), app("md.obsidian", "Obsidian"), app("com.apple.iWork.Pages", "Pages"), app("com.linear", "Linear"), app("com.spotify.client", "Spotify"),
   ].sort((a, b) => a.name.localeCompare(b.name));
   const placeKey = target => target?.kind === "app" ? `app:${target.identity.platform}:${target.identity.kind}:${target.identity.value}` : target?.kind === "site" ? `site:${target.host}` : null;

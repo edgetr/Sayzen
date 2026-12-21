@@ -62,7 +62,6 @@ enum FormattingCatalog {
         // Code: coding agents (Claude Code, Codex and OpenCode run in the terminals below), editors and terminals
         .init(category: .code, bundleIDs: ["com.anthropic.claudefordesktop"], sites: ["claude.ai/code"]),
         .init(category: .code, bundleIDs: ["com.openai.codex"], sites: ["chatgpt.com/codex"]),
-        .init(category: .code, bundleIDs: ["com.t3tools.t3code"], sites: []),
         .init(category: .code, bundleIDs: ["ai.opencode.desktop"], sites: []),
         .init(category: .code, bundleIDs: ["com.todesktop.230313mzl4w4u92"], sites: []),
         .init(category: .code, bundleIDs: ["com.microsoft.VSCode", "com.microsoft.VSCodeInsiders"], sites: ["vscode.dev"]),

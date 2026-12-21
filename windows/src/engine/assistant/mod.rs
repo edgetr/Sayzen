@@ -189,6 +189,8 @@ struct Task {
     agent_generation: Option<u64>,
     finished: Option<chrono::DateTime<Utc>>,
     personal: bool,
+    /// Only the Home turn that requested this revision may display its live personal answer.
+    home_turn: Option<Uuid>,
 }
 impl Task {
     fn payload(&self) -> Value {
@@ -259,6 +261,7 @@ pub(crate) fn expire_personal_results(engine: &Engine) {
     for t in &mut engine.assistant.state.lock().unwrap().tasks {
         if !t.active() && t.personal {
             t.reply = note.clone();
+            t.home_turn = None;
         }
     }
 }
@@ -364,7 +367,19 @@ fn payload(engine: &Engine) -> Value {
     });
     let mut feed:Vec<Value>=s.tasks.iter().filter(|t|t.finished.is_some()&&!t.reply.is_empty()).map(|t|json!({"id":format!("task:{}",t.id),"kind":"task","title":t.title,"text":if t.personal {word(engine,"personal_result")} else {t.reply.clone()},"outcome":if t.status=="failed"{"failed"}else{"done"},"at":t.finished.map(iso),"read":true})).collect();
     feed.extend(s.feed.clone());
-    let chat=s.chat.as_ref().map(|c|json!({"id":c.id.to_string(),"turns":c.turns.iter().rev().take(40).cloned().collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>(),"thinking":c.thinking,"error":c.error}));
+    let chat = s.chat.as_ref().map(|c| {
+        // Only decorate the copy for display. Stored turns also become future model messages.
+        let mut turns = c.turns[c.turns.len().saturating_sub(40)..].to_vec();
+        if let Some(last) = turns.last_mut() {
+            let results: Vec<_> = s.tasks.iter()
+                .filter(|t| t.home_turn == Some(c.operation) && t.status == "completed"
+                    && t.personal && !t.reply.is_empty())
+                .map(|t| json!({"id":t.id.to_string(),"title":t.title,"reply":t.reply}))
+                .collect();
+            last["results"] = Value::Array(results);
+        }
+        json!({"id":c.id.to_string(),"turns":turns,"thinking":c.thinking,"error":c.error})
+    });
     json!({"schedules":schedules.iter().map(|v|v.payload(now,zone())).collect::<Vec<_>>(),"feed":feed,"pulse":{"minutes":n,"lastAt":s.last_pulse.map(iso),"nextAt":if n==0{None}else{Some(iso(s.last_pulse.map(|d|d+Duration::minutes(n)).unwrap_or(now).max(now)))},"choices":[0,15,30,60,120,240]},"running":s.running,"storageFailure":s.storage_failure,"chat":chat,"voice":voice,"speaking":speaking,"hasKey":has,"canRunAlone":alone,"approvalWaiting":s.chat.as_ref().is_some_and(|c|engine.tools.has_pending_approval(c.operation))})
 }
 /// Home shows the Assistant again.
@@ -834,7 +849,7 @@ pub(crate) fn present_notice(engine: &Engine, notice: Value) {
 pub(crate) fn task_definition() -> Value {
     json!({"name":"mcp__sayzen__assistant_task","description":"Start independent Sayzen tasks, update or stop one by task_id, list this session's tasks, or read a result. Start and update return immediately; workers keep running independently. Give each task a complete instruction.","input_schema":{"type":"object","properties":{"op":{"type":"string","enum":["start","update","list","read","stop"]},"task_id":{"type":"string"},"title":{"type":"string"},"instruction":{"type":"string"}},"required":["op"]}})
 }
-pub(crate) async fn task_tool(engine: &Arc<Engine>, args: &Value) -> CommandResult {
+async fn run_task_tool(engine: &Arc<Engine>, args: &Value, operation: Uuid) -> CommandResult {
     let op = text(args, "op");
     if ["read", "stop", "update"].contains(&op) {
         let id =
@@ -892,6 +907,7 @@ pub(crate) async fn task_tool(engine: &Arc<Engine>, args: &Value) -> CommandResu
     {
         return Err(local(word(engine, "instruction")));
     }
+    let home_turn = s.chat.as_ref().filter(|c| c.operation == operation).map(|c| c.operation);
     if index == s.tasks.len() {
         if index >= 200 {
             return Err(local(word(engine, "limit")));
@@ -914,6 +930,7 @@ pub(crate) async fn task_tool(engine: &Arc<Engine>, args: &Value) -> CommandResu
             agent_generation: None,
             finished: None,
             personal: false,
+            home_turn,
         });
     } else {
         let id = s.tasks[index].id;
@@ -927,6 +944,7 @@ pub(crate) async fn task_tool(engine: &Arc<Engine>, args: &Value) -> CommandResu
         t.revision += 1;
         t.title = title;
         t.prompt = prompt.into();
+        t.home_turn = home_turn;
         t.reply.clear();
         t.status = "queued".into();
         t.finished = None;
@@ -1123,7 +1141,7 @@ pub(crate) fn executor(
                 };
             }
             if name == "mcp__sayzen__assistant_task" {
-                return match task_tool(&engine, &input).await {
+                return match run_task_tool(&engine, &input, operation).await {
                     Ok(v) => v.to_string(),
                     Err(e) => format!("Error: {}", e.message),
                 };

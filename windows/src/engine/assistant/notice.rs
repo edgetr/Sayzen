@@ -29,7 +29,7 @@ impl Notices {
             || !matches!(notice["outcome"].as_str(), Some("finished" | "error"))
             || !matches!(
                 notice["agent"].as_str(),
-                Some("sayzen" | "claude" | "codex" | "t3")
+                Some("sayzen" | "claude" | "codex")
             )
         {
             return None;

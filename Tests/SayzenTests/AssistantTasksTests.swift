@@ -270,14 +270,36 @@ import XCTest
         XCTAssertEqual(tasks.agentSnapshotCount, 0)
     }
 
+    func testUpdatingATaskMovesItsLiveAnswerToTheRequestingTurn() async throws {
+        let tasks = AssistantTasks()
+        tasks.run = { item, event in
+            event(["id": "calendar", "name": "mcp__system__calendar"])
+            return item.prompt
+        }
+        let first = UUID(), next = UUID()
+        let task = try tasks.submit(title: "Calendar", prompt: "Today", homeTurn: first)
+        await settle { !tasks.active }
+        _ = try tasks.submit(title: "Calendar", prompt: "Tomorrow", id: task.id, homeTurn: next)
+        await settle { !tasks.active }
+        XCTAssertTrue(tasks.homeResults(for: first).isEmpty)
+        XCTAssertEqual(tasks.homeResults(for: next).first?["reply"], "Tomorrow")
+        _ = try tasks.submit(title: "Calendar", prompt: "Friday", id: task.id)
+        await settle { !tasks.active }
+        XCTAssertTrue(tasks.homeResults(for: next).isEmpty)
+    }
+
     func testPersonalToolContentsDoNotEnterTheNextWorkerOrOrchestratorContext() async throws {
         let tasks = AssistantTasks()
         tasks.run = { _, event in
             event(["id": "mail", "name": "mcp__system__mail", "input": ["body": "private input"], "result": "private mail"])
             return "A private appointment is at 12:00."
         }
-        _ = try tasks.submit(title: "Mail", prompt: "Read my mail")
+        let turn = UUID()
+        _ = try tasks.submit(title: "Mail", prompt: "Read my mail", homeTurn: turn)
         await settle { !tasks.active }
+        XCTAssertEqual(tasks.homeResults(for: turn).first?["reply"], "A private appointment is at 12:00.")
+        XCTAssertTrue(tasks.homeResults(for: UUID()).isEmpty)
+        XCTAssertTrue(tasks.homeResults(for: nil).isEmpty)
         XCTAssertFalse(tasks.digest().contains("private appointment"))
         XCTAssertFalse(WebSurface.json(tasks.items[0].contextPayload).contains("private appointment"))
         XCTAssertFalse(WebSurface.json(tasks.items[0].history).contains("private appointment"))
@@ -285,6 +307,7 @@ import XCTest
         XCTAssertFalse(WebSurface.json(tasks.items[0].tools).contains("private input"))
         let report = AssistantTasks.Report(tasks.items[0])
         tasks.expirePersonalResults()
+        XCTAssertTrue(tasks.homeResults(for: turn).isEmpty)
         XCTAssertFalse(tasks.items[0].reply.contains("private appointment"))
         XCTAssertEqual(report.reply, "A private appointment is at 12:00.", "The one-time spoken report survives later context redaction.")
     }

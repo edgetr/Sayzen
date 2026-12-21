@@ -1,7 +1,7 @@
 // Development only: simulated engine commands for the "agents" area, for the Agents screen and Settings › Agents
 // alike. Shapes must match AgentRuntime.swift (get_agents → snapshot(), connect, disconnect and update_agent_config →
 // that agent's row, get_agent_tasks → presented rows, agents-changed and agent-task-updated events).
-// ?empty=1: no tasks, Claude Code signed out, Codex and T3 Code not installed (T3 Code with no Homebrew: its page opens).
+// ?empty=1: no tasks, Claude Code signed out, Codex not installed.
 // ?agents=missing|signedout: Claude Code not installed, or installed and signed out.
 (() => {
   const params = new URLSearchParams(location.search);
@@ -23,11 +23,6 @@
       account: empty ? undefined : "you@example.com", plan: empty ? undefined : "plus", installCommand: "npm install -g @openai/codex",
       models: [{ value: "gpt-6-astra-codex", label: "GPT-6 Astra Codex" }, { value: "gpt-6.1-sol", label: "GPT-6.1 Sol" }],
       reasoningLevels: ["minimal", "low", "medium", "high", "xhigh"], config: config(false), cliDefault: "approveForMe", permissionModes: ["ask", "approveForMe", "full"] },
-    // T3 Code signs in to its own providers and keeps its own models and permissions: found means ready, and none are
-    // offered here. Without Homebrew, Install opens its download page.
-    t3: { id: "t3", name: "T3 Code", appName: "T3 Code", status: absent, binarySource: "path", binaryPath: empty ? undefined : "/Users/you/.t3/bin/t3",
-      ...(empty ? { installUrl: "https://t3.codes" } : { installCommand: "brew install --cask t3-code && open -a \"T3 Code\"" }),
-      models: [], reasoningLevels: [], config: config(!empty), cliDefault: "", permissionModes: [] },
   };
   const usage = { claude: { fiveHour: 18, weekly: 42 }, codex: { fiveHour: 6, weekly: 21 } };
   // AgentRuntime.snapshot(): one row per agent, with its settings and the permission mode they resolve to.
@@ -36,7 +31,7 @@
     const mode = agent.config.permissionMode ?? (agent.config.permission === "full" ? (id === "claude" ? "bypass" : "full") : cliDefault);
     return { ...agent, config: { ...agent.config }, connected: agent.config.connected, permissionMode: mode };
   };
-  const snapshot = () => ["claude", "codex", "t3"].map(row);
+  const snapshot = () => ["claude", "codex"].map(row);
   const agentsChanged = mock => mock.emit("agents-changed", snapshot());
   const agentID = value => { if (!agents[value]) throw { kind: "agent", code: "invalid_request", message: "Unknown agent." }; return value; };
 
@@ -47,12 +42,6 @@
       steps: [step("Read the failing test", "completed"), step("Find the date parser", "in_progress"), step("Fix the parser", "pending"), step("Run the suite", "pending"), step("Summarize", "pending")] },
     { id: "t-live-2", agent: "codex", title: "Add a dark mode toggle to the docs site", project: "/Users/you/Code/docs", status: "starting", createdAtMs: minutes(0.4), runStartedAtMs: minutes(0.4), updatedAtMs: now() - 1000,
       canOpen: false, model: null, reasoning: null, activity: { code: "thinking" }, steps: [] },
-    // A T3 Code thread waiting for an answer in T3 Code; T3 Code made its branch and opened its pull request.
-    { id: "t-t3", agent: "t3", title: "Move the settings to the new store", project: "/Users/you/Code/sayzen", status: "working", createdAtMs: minutes(7.5), runStartedAtMs: minutes(7.5), updatedAtMs: now() - 200,
-      canOpen: true, openUrl: "t3code://threads/env-1/thread-1", threadId: "thread-1", t3Branch: "sayzen/move-the-settings-to-the-new-store-3f2a1b", model: null, reasoning: null,
-      activity: { code: "waiting_in_t3" }, pullRequest: "https://github.com/you/sayzen/pull/42", steps: [] },
-    { id: "t-t3-done", agent: "t3", title: "Tidy the release script", project: "/Users/you/Code/sayzen", status: "done", createdAtMs: minutes(180), runStartedAtMs: minutes(180), finishedAtMs: minutes(171), updatedAtMs: minutes(171),
-      canOpen: true, openUrl: "t3code://threads/env-1/thread-0", threadId: "thread-0", finalText: "Split release.mjs into build, sign and publish steps; the dry run still passes.", activity: null, steps: [] },
     { id: "t-queued", agent: "claude", title: "Update the pricing page copy", project: "/Users/you/Code/site", status: "queued", createdAtMs: minutes(0.2), updatedAtMs: now() - 500,
       canOpen: false, model: null, reasoning: null, activity: null, steps: [] },
     // The task History's saved Command handed off (library.js, "task-billing-1"): replying there continues it.
@@ -145,8 +134,6 @@
     get_agent_tasks: () => [...tasks].sort((a, b) => b.updatedAtMs - a.updatedAtMs).map(presented),
     stop_agent_task: ({ taskId }, mock) => {
       const task = find(taskId);
-      // AgentRuntime.stopTask: a T3 Code thread is opened in T3 Code and stopped there.
-      if (task.agent === "t3" && running(task) && task.threadId) { console.info("[dev engine] open", task.openUrl); throw { message: "Sayzen can't stop T3 Code tasks. It opened the task in T3 Code: stop it there.", code: "stop_in_app" }; }
       if (running(task)) Object.assign(task, { status: "interrupted", finalText: "Agent task stopped by the user.", finishedAtMs: now(), updatedAtMs: now(), activity: null, errorKind: "interrupted" });
       emitTask(mock, task); return null;
     },

@@ -40,7 +40,7 @@ final class ProjectNamesTests: XCTestCase {
         // Technical, version and generated names are no project.
         try file("Developer/web/package.json", #"{"name": "app"}"#)
         try file("Developer/2026-06-11/package.json", "{}")
-        try file("Developer/t3-02d201d1/package.json", "{}")
+        try file("Developer/wt-02d201d1/package.json", "{}")
         XCTAssertEqual(Set(scan()), ["Volplane", "Glide", "Sayzen", "FitLink", "Lumen", "weather station", "rust tool", "tiny queue", "scoped"])
         XCTAssertEqual(ProjectNameScanner.spokenName("@scope/My_Pkg"), "My Pkg")
         for name in ["web-app", "v1.2.3", "my-app", "   "] { XCTAssertNil(ProjectNameScanner.spokenName(name), name) }
@@ -91,7 +91,7 @@ final class ProjectNamesTests: XCTestCase {
         XCTAssertEqual(scanner.scan().map(\.name), ["Sayzen", "Velox", "FitLink"])
     }
 
-    func testAgentRecordsOfClaudeCodeCodexAndT3CodeAllGiveProjects() throws {
+    func testAgentRecordsOfClaudeCodeAndCodexGiveProjects() throws {
         func session(_ cwd: String) -> String { #"{"type":"session_meta","payload":{"id":"x","cwd":"\#(cwd)"}}"# + "\n" }
         let path = { (relative: String) in self.home.appendingPathComponent(relative).path }
         for name in ["Sayzen", "Glide", "Kite", "Orbit"] { try folder("\(name)/.git") }
@@ -104,9 +104,7 @@ final class ProjectNamesTests: XCTestCase {
         try file(".codex/config.toml", "[projects.\"\(path("Desktop/Velox"))\"]\ntrust_level = \"trusted\"\n")
         try file(".codex/sessions/2026/10/24/rollout-2.jsonl", session(path("Glide")))
         try file(".codex/sessions/2026/10/23/rollout-1.jsonl", session(path("Documents/Codex/2026-07-30/don")))
-        // T3 Code: a live worktree of Orbit.
-        try file(".t3/worktrees/Orbit/t3-1a2b3c4d/.git", "gitdir: \(path("Orbit/.git/worktrees/t3-1a2b3c4d"))\n")
-        try folder("Orbit/.git/worktrees/t3-1a2b3c4d")
+        try file(".codex/sessions/2026/10/22/rollout-0.jsonl", session(path(".codex/worktrees/1a2b3c4d/Orbit")))
         let known = ProjectNameScanner.agentProjects(home: home, codexHome: home.appendingPathComponent(".codex"), temporaryRoots: [])
         XCTAssertEqual(Set(ProjectNameScanner(home: home, knownProjects: known).scan().map(\.name)), ["Sayzen", "Volplane", "Glide", "Kite", "Velox", "Orbit"])
     }

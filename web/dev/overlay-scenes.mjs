@@ -305,14 +305,7 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${lang}-${theme}-${
   assert.equal(await page.locator(".sz-agent-tabs button").count(), 2, "hovering shows a tab per working task");
   assert.equal(await page.locator(".sz-agent-cards .sz-card").count(), 1, "and the chosen task's card");
   assert((await page.locator(".sz-agent-cards").innerText()).includes("Fix the failing date test"));
-  // A T3 Code thread waiting for the person: the island says it waits in T3 Code, and offers to open it, not to stop it.
-  const t3 = { ...working[0], taskId: "task-3", agent: "t3", agentName: "T3 Code", title: "Move the settings to the new store", progress: null, iconUrl: undefined, waitingInApp: true, canStop: false };
-  await apply(page, { ...snap(T2, "idle", { agentsWorking: [t3], agentsExpanded: true }), voice: null });
-  await page.waitForTimeout(500); await shot(page, "06a-t3-waiting");
-  const t3Card = await page.locator(".sz-agent-cards").innerText();
-  assert(t3Card.includes("Waiting for you in T3 Code"), "a T3 Code task waiting for the person says so");
-  assert.equal(await page.locator(".sz-agent-cards button").count(), 1, "a T3 Code task is opened, not stopped, from the island");
-  step("T3 Code task waits in T3 Code");
+  assert.deepEqual(await page.locator(".sz-agent-cards .sz-actions button").allTextContents(), ["Open task", "Stop"]);
   await apply(page, { ...snap(T2, "idle", { agentsWorking: working, agentsExpanded: false }), voice: null });
   await page.waitForTimeout(500);
   assert.equal(await page.locator(".sz-compact").count(), 1, "leaving folds back to the marker");
@@ -353,8 +346,8 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${lang}-${theme}-${
 {
   const page = await (await fresh()).newPage({ viewport: { width: 576, height: 480 }, deviceScaleFactor: 2 });
   const errors = await open(page, "sim-island.html");
-  const T3 = "turn-approvals";
-  await apply(page, snap(T3, "thinking", { transcript: "read my notes" }));
+  const approvalTurn = "turn-approvals";
+  await apply(page, snap(approvalTurn, "thinking", { transcript: "read my notes" }));
   await emit(page, "command-tool-approval-requested", { requestId: "req-2", serverName: "System", toolName: "find_read_open", toolTitle: "Files and apps",
     arguments: { action: "read", path: "/Users/me/.ssh/id_ed25519", note: "x".repeat(900) + " the end" }, timeoutMs: 60000, answersByKey: true });
   await page.waitForTimeout(450); await shot(page, "10-tool-approval");
@@ -897,6 +890,13 @@ const lasted = (frames) => frames.findLast(f => f.moving).at - frames[0].at;
   const heights = async () => (await page.evaluate(() => window.__sim.calls)).filter(c => c.command === "resize_toast_overlay").map(c => c.args.height);
   await emit(page, "toast-show", { id: "no-speech", kind: "no_speech", variant: "info", data: {}, actions: [], durationMs: 60000 });
   await page.waitForTimeout(200);
+  await emit(page, "toast-show", { id: "shortcuts-off", kind: "shortcuts_off", variant: "info", data: {}, actions: ["open_system_settings", "dismiss"], durationMs: 12000 });
+  const reminder = page.getByText("Your shortcuts are paused");
+  await reminder.waitFor();
+  await emit(page, "toast-dismiss", "shortcuts-off");
+  await reminder.waitFor({ state: "detached" });
+  assert.equal((await titles()).length, 1);
+  step("restoring app access clears only the shortcut reminder");
   await emit(page, "toast-show", { id: "copied", kind: "copied", variant: "info", data: {}, actions: [], durationMs: 60000 });
   await page.waitForTimeout(200);
   // What the engine sends when a correction was learned (ToastNotice.learned in ToastSurface.swift).

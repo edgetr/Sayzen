@@ -103,7 +103,7 @@ export default function Agents() {
       {/* An agent that waits for the person gets a card with its one step; a connected one takes a line, so the
           tasks below have the room. */}
       {waiting.length > 0 && (
-        <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${Math.min(waiting.length, 3)}, minmax(0, 1fr))` }}>
+        <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${waiting.length}, minmax(0, 1fr))` }}>
           {waiting.map(agent => <AgentCard key={agent.id} agent={agent} onChanged={applyAgents} />)}
         </div>
       )}

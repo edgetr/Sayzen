@@ -143,7 +143,7 @@ fn silent_own_window_capture() {
         }
         let task = result.task("codex", Some("D:/test-project"));
         println!("REAL WGC: {count} own-window frames, {}x{}; fake ink; in-memory composite {} bytes; agent never started.\nBRIEF:\n{}\nPICTURES: {}",image.width(),image.height(),result.frames[0].jpeg.len(),task["task"].as_str().unwrap(),task["_images"].as_array().unwrap().len());
-        assert!(result.task("t3", None).get("_images").is_none());
+        assert!(result.task("claude", None)["_images"].is_array());
         // Every image, including the uncomposited frames, is dropped here; none is written or sent.
     }
 }

@@ -679,7 +679,7 @@ function chooseView({ snapshot, approval, permission, decided, notice, tasks, ca
   const active = snapshot.mode === "command" && snapshot.phase !== "idle" && !snapshot.modelPreparing;
   const workerApproval = approval?.assistantTaskId && snapshot.assistantTasks.some(item => item.id === approval.assistantTaskId);
   if (approval && (workerApproval || !(active && asksInLog(approval)))) {
-    // Confirm before a task goes to Claude Code, Codex or T3 Code.
+    // Confirm before a task goes to Claude Code or Codex.
     if (approval.agentPreview) {
       return { key: `agent:${approval.requestId}`, node: <AgentCard approval={approval} respond={respond} onSeen={onSeen} removeAttachment={removeAttachment} t={t} /> };
     }
@@ -874,10 +874,7 @@ function AgentCards({ working, tasks, t }: { working: Snapshot["agentsWorking"];
         meta={<Meta items={[name, ...(billing.length ? billing : [project && { project: folderName(project) }])]} />}
         corner={summary.progress && <Progress current={summary.progress.current} total={summary.progress.total} />}
         body={summary.title || row?.title}
-        // T3 Code asks its questions in T3 Code; the island only says it is waiting there.
-        extra={summary.waitingInApp ? <p className="sz-context">{t("waiting_in_app", { app: name })}</p> : undefined}
-        // A task Sayzen can't stop is only opened, and stopped in its app.
-        actions={<><KeyButton onClick={open}>{t("open_task")}</KeyButton>{summary.canStop !== false && <KeyButton onClick={stop}>{t("stop")}</KeyButton>}</>}
+        actions={<><KeyButton onClick={open}>{t("open_task")}</KeyButton><KeyButton onClick={stop}>{t("stop")}</KeyButton></>}
         time={<Elapsed since={summary.startedAtMs} />} />
     </div>
   );
@@ -902,6 +899,7 @@ function ScheduleLines({ schedule, t }: { schedule: ScheduleShown; t: T }) {
 /** Keep a long excerpt from pushing the purpose of a change out of view. Only
     render validated numbers here. Exact, untrusted input stays in the scrollable details. */
 function computerQuestion({ arguments: args, preview }: Approval, t: T) {
+  if (args?.action === "excalidraw") return t("computer.excalidraw");
   if (preview) return t("computer.send");
   switch (args?.action) {
     case "observe": return t("computer.read");
@@ -919,6 +917,16 @@ function computerQuestion({ arguments: args, preview }: Approval, t: T) {
   }
 }
 
+function drawingMark(mark: unknown): string {
+  if (mark && typeof mark === "object") {
+    const { kind, label, x, y, w, h } = mark as Record<string, unknown>;
+    if (typeof kind === "string" && typeof label === "string" && [x, y, w, h].every(Number.isInteger)) {
+      return [kind, label && JSON.stringify(label), "·", "x=" + x, "y=" + y, "w=" + w, "h=" + h].filter(Boolean).join(" ");
+    }
+  }
+  return JSON.stringify(mark);
+}
+
 /** The target of an approval (window, shared note or schedule) before its exact arguments. */
 function SubjectLines({ subject, args, box, t, preview }: { subject: Subject; args?: Record<string, unknown>; box?: Ref<HTMLDivElement>; t: T; preview?: ReactNode }) {
   if (subject.kind === "computer") return (
@@ -926,7 +934,13 @@ function SubjectLines({ subject, args, box, t, preview }: { subject: Subject; ar
       <pre className="sz-command"><Exact text={subject.detail} t={t} /></pre>
       {preview}
       {/* Keep the exact input beside the human-readable action without making every short change scroll. */}
-      {args && <pre className="sz-command sz-computer-args">
+      {args?.action === "excalidraw" && Array.isArray(args.marks) ? (
+        <pre className="sz-command sz-computer-args">
+          {args.marks.map((mark: unknown, index: number) => (
+            <span key={index}><Exact text={drawingMark(mark)} t={t} /></span>
+          ))}
+        </pre>
+      ) : args && <pre className="sz-command sz-computer-args">
         {Object.entries(args).map(([name, value]) => (
           <span key={name}><Exact text={name} t={t} /> <Exact text={JSON.stringify(value)} t={t} /></span>
         ))}
@@ -959,7 +973,7 @@ function SubjectLines({ subject, args, box, t, preview }: { subject: Subject; ar
 
 /** The image in a computer approval is the exact picture to be shared. Keep its viewport in the
     scrollable detail even at actual size so neither the decision buttons nor Stop can move out of reach. */
-function WindowPicture({ src, loaded, onReady, t }: { src: string; loaded: boolean; onReady: (ok: boolean) => void; t: T }) {
+function WindowPicture({ src, loaded, onReady, t, drawing }: { src: string; drawing: boolean; loaded: boolean; onReady: (ok: boolean) => void; t: T }) {
   const [zoomed, setZoomed] = useState(false);
   const frame = useRef<HTMLSpanElement>(null);
   const image = useRef<HTMLImageElement>(null);
@@ -994,7 +1008,7 @@ function WindowPicture({ src, loaded, onReady, t }: { src: string; loaded: boole
       <span>{t(zoomed ? "computer.fit" : "computer.zoom")}</span>
       {zoomed && <span className="sz-pan-hint">{t("computer.pan")}</span>}
       <span ref={frame} className="sz-window-frame">
-        <img ref={image} src={src} alt={t("computer.preview")} draggable={false} onLoad={() => onReady(true)} onError={() => onReady(false)} />
+        <img ref={image} src={src} alt={t(drawing ? "computer.drawing_preview" : "computer.preview")} draggable={false} onLoad={() => onReady(true)} onError={() => onReady(false)} />
       </span>
     </button>
   );
@@ -1015,7 +1029,7 @@ function ToolCard({ approval, respond, onSeen, t, pressed, inline }: { approval:
   const [detail, seen] = useSeenToEnd<HTMLElement>(`approval:${approval.requestId}`, onSeen, ready);
   const preview = sending && (failed
     ? <p className="sz-context" role="alert">{t("computer.unreadable")}</p>
-    : src && <WindowPicture key={approval.requestId} src={src} loaded={!!loaded} t={t} onReady={ok => {
+    : src && <WindowPicture key={approval.requestId} drawing={approval.arguments?.action === "excalidraw"} src={src} loaded={!!loaded} t={t} onReady={ok => {
         // Someone might have scrolled past the placeholder while the picture decoded.
         if (detail.current) detail.current.scrollTop = 0;
         setImage({ id: approval.requestId, loaded: ok });
@@ -1051,7 +1065,7 @@ function ToolCard({ approval, respond, onSeen, t, pressed, inline }: { approval:
   );
 }
 
-/** Before a task goes to Claude Code, Codex or T3 Code: the brief, the agent and project, and everything that travels
+/** Before a task goes to Claude Code or Codex: the brief, the agent and project, and everything that travels
     with the task (selected text, the page, a picture). Send waits until it has all been seen to its end. */
 function AgentCard({ approval, respond, onSeen, removeAttachment, t }: {
   approval: Approval; respond: Respond; onSeen: OnSeen; removeAttachment: (field: "picture" | "selection" | "pageURL" | "userWords") => void; t: T;

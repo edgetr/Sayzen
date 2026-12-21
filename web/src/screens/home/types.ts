@@ -16,7 +16,10 @@ export type Schedule = {
 export type FeedItem = { id: string; kind: "pulse" | "schedule" | "task"; title: string; text: string; outcome: "done" | "failed"; at: string; read: boolean; scheduleId?: string };
 
 export type ChatStep = { id: string; name: string; status: string; arguments: Record<string, unknown> };
-export type ChatTurn = { said: string; reply: string; actions?: string[]; pending?: boolean; steps?: ChatStep[] };
+export type ChatTurn = {
+  said: string; reply: string; actions?: string[]; pending?: boolean; steps?: ChatStep[];
+  results?: { id: string; title: string; reply: string }[];
+};
 export type Chat = { id: string; turns: ChatTurn[]; thinking: boolean; error: string | null };
 
 export type AssistantHome = {

@@ -7,6 +7,7 @@ import { useBindingKeys } from "@/lib/useBindingKeys";
 import { useNative } from "@/lib/useNative";
 import { Button, Kbd, LoadError, Section, SettingRow, Toggle } from "@/ui";
 import { useBusy, useRun, useT } from "./parts";
+import { AccessHelp } from "./AccessHelp";
 import { ApiKey, providerNames, useProviderSettings } from "./Providers";
 
 /** The app's own opt-in is independent of both macOS permissions. */
@@ -23,8 +24,8 @@ export function ComputerUse() {
   const conversation = usage?.persistent_command_ready === false ? undefined : settings?.hotkeys?.persistent_command;
   const keys = useBindingKeys(conversation);
   const { data: provider, reload: reloadProvider, error: providerError } = useProviderSettings();
-  const { data: permissions, error: permissionError, reload: checkPermissions } = useNative<{ microphone: boolean; microphone_denied: boolean }>("check_permissions");
-  const { data, error, reload, setData } = useNative<ComputerStatus>("computer_status", {}, ["settings-changed"]);
+  const { data: permissions, error: permissionError, reload: checkPermissions } = useNative<{ microphone: boolean; microphone_denied: boolean }>("check_permissions", {}, ["mac-access-changed"]);
+  const { data, error, reload, setData } = useNative<ComputerStatus>("computer_status", {}, ["settings-changed", "mac-access-changed"]);
   const [requested, setRequested] = useState<Permission>();
   const refresh = useCallback(() => { reload(); checkPermissions(); }, [reload, checkPermissions]);
   // macOS can report the grant after the prompt closes, without a focus event. Recheck once
@@ -57,8 +58,9 @@ export function ComputerUse() {
   const name = providerNames[selected];
   const missingModel = !provider.model_ready && (provider.model_files === "missing" || provider.model_files === "incomplete");
   const allow = (kind: Permission) => {
-    const label = t(requested === kind || (kind === "microphone" && permissions?.microphone_denied) ? "computer.open_settings" : "privacy.allow");
-    return <Button size="sm" aria-label={`${label} ${t(`privacy.${kind}`)}`} loading={busy === kind}
+    const openSettings = requested === kind || (kind === "microphone" && permissions?.microphone_denied);
+    const label = t(kind === "accessibility" ? "privacy.guide" : openSettings ? "computer.open_settings" : "privacy.allow");
+    return <Button size="sm" aria-label={kind === "accessibility" ? label : `${label} ${t(`privacy.${kind}`)}`} loading={busy === kind}
       disabled={!!busy} onClick={() => permission(kind)}>{label}</Button>;
   };
   return <>
@@ -84,7 +86,9 @@ export function ComputerUse() {
       {error || permissionError ? (
         <LoadError error={error ?? permissionError!} onRetry={refresh} />
       ) : !hasKey ? null : !data.accessibility ? (
-        <SettingRow title={t("computer.access")} description={t("computer.access_note")} control={allow("accessibility")} />
+        <SettingRow title={t("computer.access")} description={t("computer.access_note")} control={allow("accessibility")}>
+          <AccessHelp refresh={refresh} />
+        </SettingRow>
       ) : data.enabled && permissions?.microphone === false ? (
         <SettingRow title={t("computer.mic")} description={t("computer.mic_note")} control={allow("microphone")} />
       ) : data.enabled && missingModel ? (
@@ -108,6 +112,16 @@ export function ComputerUse() {
             <p className="text-muted">{t("computer.stop")}</p>
             <p className="pt-1 text-ink-2">{t("computer.background")}</p>
             <p className="border-l-2 border-line-strong pl-3 text-ink" data-selectable>{t("computer.replace")}</p>
+          </div>
+        </SettingRow>
+      )}
+      {data.enabled && (
+        <SettingRow title={t("computer.drawing")} description={t("computer.drawing_note")}>
+          <div className="space-y-1 border-l-2 border-line-strong pl-3 text-[13px] leading-5 text-ink" data-selectable>
+            <p>{t("computer.circle")}</p>
+            <p>{t("computer.explain")}</p>
+            <p>{t("computer.sketch")}</p>
+            <p>{t("computer.editor")}</p>
           </div>
         </SettingRow>
       )}

@@ -345,6 +345,7 @@ struct NativeHotkeyReducer {
             $0.code == binding.keycode && $0.flags == binding.flags
         })
     }
+    var hasDictationShortcut: Bool { reducer.bindings[.pushToTalk] != nil || reducer.bindings[.persistent] != nil }
     var isGlobalAvailable: Bool {
         tap != nil || reducer.bindings.values.allSatisfy { binding in
             carbonEvents.values.contains { $0.code == binding.keycode && $0.flags == binding.flags }
@@ -361,6 +362,7 @@ struct NativeHotkeyReducer {
     private var session = (active: false, recording: false, enter: true)
     private var configured = false
     private var actionGeneration = UUID()
+    var onAccessChanged: ((Bool) -> Void)?
     private var lastPermission = false
     private var observer: NSObjectProtocol?
     private let carbonSignature: OSType = 0x535A484B
@@ -433,10 +435,12 @@ struct NativeHotkeyReducer {
     private func ensureInstalled() {
         guard configured else { return }
         let allowed = AXIsProcessTrusted()
+        let changed = lastPermission != allowed
+        defer { if changed { onAccessChanged?(allowed) } }
         if !allowed {
             if tap != nil { removeTap() }
             if carbonHandler == nil || lastPermission != allowed { reinstallCarbon() }
-            if !isGlobalAvailable { failure = "Allow Accessibility access for modifier, Fn, and side-specific global shortcuts." }
+            if !isGlobalAvailable { failure = MenuStrings(language: "en")["guide.shortcut"] }
             lastPermission = allowed; updateLocalCapture(); return
         }
         lastPermission = allowed
@@ -459,7 +463,7 @@ struct NativeHotkeyReducer {
             removeCarbon(); updateLocalCapture()
             if reducer.collisions.isEmpty { failure = nil }
         } else {
-            failure = "Global shortcut access is unavailable. Check Accessibility permission for Sayzen."
+            failure = MenuStrings(language: "en")["guide.listener"]
             reinstallCarbon(); updateLocalCapture()
         }
     }

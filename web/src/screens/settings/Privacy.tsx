@@ -4,6 +4,7 @@ import { invoke, platform } from "@/lib/bridge";
 import { useSettings } from "@/lib/settings";
 import { useAnswered, useNative } from "@/lib/useNative";
 import { Button, Dialog, LoadError, Section, Select, SettingRow, Toggle, useToast } from "@/ui";
+import { AccessHelp } from "./AccessHelp";
 import type { ComputerStatus } from "./ComputerUse";
 import { Path, PreferenceRow, SectionLoading, Status, useBusy, useRun, useT } from "./parts";
 
@@ -85,7 +86,7 @@ function DeleteHistory() {
   </>);
 }
 
-function PermissionRow({ name, granted, onRequest }: { name: keyof Permissions; granted?: boolean; onRequest: () => void }) {
+function PermissionRow({ name, granted, onRequest }: { name: Exclude<keyof Permissions, "accessibility">; granted?: boolean; onRequest: () => void }) {
   const { t } = useT();
   return (
     <SettingRow
@@ -110,7 +111,7 @@ function CommandPictures() {
 function PrivacySection() {
   const { t } = useT();
   const run = useRun();
-  const { data: permissions, reload } = useNative<Permissions>("check_permissions");
+  const { data: permissions, reload } = useNative<Permissions>("check_permissions", {}, ["mac-access-changed"]);
   // Back from System Settings or Windows' privacy page: the row shows what was changed there.
   useEffect(() => {
     window.addEventListener("focus", reload);
@@ -132,7 +133,14 @@ function PrivacySection() {
       </Section>
       <Section title={t("privacy.permissions")}>
         <PermissionRow name="microphone" granted={permissions?.microphone} onRequest={() => request("request_microphone_permission")} />
-        {platform() !== "windows" && <PermissionRow name="accessibility" granted={permissions?.accessibility} onRequest={() => request("request_accessibility_permission")} />}
+        {platform() !== "windows" && (
+          <SettingRow title={t("privacy.accessibility")}
+            control={!permissions ? null : permissions.accessibility
+              ? <Status tone="success">{t("privacy.allowed")}</Status>
+              : <Button size="sm" variant="primary" onClick={() => request("request_accessibility_permission")}>{t("privacy.guide")}</Button>}>
+            {permissions?.accessibility === false && <AccessHelp refresh={reload} />}
+          </SettingRow>
+        )}
         {platform() !== "windows" && <PermissionRow name="input_monitoring" granted={permissions?.input_monitoring} onRequest={() => request("request_input_monitoring_permission")} />}
         {platform() !== "windows" && <PermissionRow name="screen_recording" granted={permissions?.screen_recording} onRequest={() => request("request_screen_recording_permission")} />}
       </Section>

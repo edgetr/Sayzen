@@ -1,5 +1,5 @@
 //! The runtime against small fake agents: shell scripts that speak Claude Code's stream-JSON and Codex's app-server
-//! protocol as real child processes, a fake `t3`, and real git repositories in temporary folders. No real agent runs.
+//! protocol as real child processes and real git repositories in temporary folders. No real agent runs.
 
 use super::*;
 use crate::engine::tests::{engine, FakePlatform};
@@ -36,15 +36,15 @@ fn with_scripts(scripts: &[(&str, &str)], search_path: Option<&str>) -> (Arc<Fak
     let (platform, engine, dir) = engine();
     let programs: Vec<PathBuf> = scripts.iter().map(|(name, body)| script(&dir, name, body)).collect();
     let overrides = scripts.iter().zip(&programs).map(|((name, _), path)| (name.to_string(), path.clone())).collect();
-    engine.agents.configure(overrides, search_path.map(str::to_owned).unwrap_or_else(|| std::env::var("PATH").unwrap_or_default()), None);
+    engine.agents.configure(overrides, search_path.map(str::to_owned).unwrap_or_else(|| std::env::var("PATH").unwrap_or_default()));
     (platform, engine, dir, programs)
 }
 
 /// An engine whose agents are the given programs.
-fn agents_engine(programs: &[(&str, PathBuf)], search_path: Option<&str>, t3: Option<t3::Runner>) -> (Arc<FakePlatform>, Arc<Engine>, PathBuf) {
+fn agents_engine(programs: &[(&str, PathBuf)], search_path: Option<&str>) -> (Arc<FakePlatform>, Arc<Engine>, PathBuf) {
     let (platform, engine, dir) = engine();
     let overrides = programs.iter().map(|(id, path)| (id.to_string(), path.clone())).collect();
-    engine.agents.configure(overrides, search_path.map(str::to_owned).unwrap_or_else(|| std::env::var("PATH").unwrap_or_default()), t3);
+    engine.agents.configure(overrides, search_path.map(str::to_owned).unwrap_or_else(|| std::env::var("PATH").unwrap_or_default()));
     (platform, engine, dir)
 }
 
@@ -82,18 +82,17 @@ echo '{"type":"result","subtype":"success","is_error":false,"result":"Fixed the 
 "#;
 
 #[tokio::test]
-async fn the_list_has_three_agents_and_missing_ones_can_be_installed() {
-    let (_platform, engine, dir) = agents_engine(&[], None, None);
+async fn the_list_has_two_agents_and_missing_ones_can_be_installed() {
+    let (_platform, engine, dir) = agents_engine(&[], None);
     let agents = engine.invoke("get_agents", json!({}), Surface::Main).await.unwrap();
     let rows = agents.as_array().unwrap();
-    assert_eq!(rows.iter().map(|r| r["id"].as_str().unwrap()).collect::<Vec<_>>(), ["claude", "codex", "t3"]);
+    assert_eq!(rows.iter().map(|r| r["id"].as_str().unwrap()).collect::<Vec<_>>(), ["claude", "codex"]);
     for row in rows {
         assert_eq!(row["status"], "missing");
         assert!(row["installCommand"].is_string() || row["installUrl"].is_string(), "every missing agent can be installed");
         assert_eq!(row["binarySource"], "path");
         assert_eq!(row["config"]["permission"], "project");
     }
-    assert_eq!(rows[2]["permissionModes"], json!([]));
     assert_eq!(rows[0]["permissionModes"], json!(["auto", "manual", "acceptEdits", "plan", "bypass"]));
     assert_eq!(rows[0]["reasoningLevels"], json!(["low", "medium", "high", "xhigh", "max"]));
     let error = engine.invoke("connect_agent", json!({"agent": "claude"}), Surface::Main).await.unwrap_err();
@@ -102,9 +101,26 @@ async fn the_list_has_three_agents_and_missing_ones_can_be_installed() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+#[test]
+fn old_tasks_are_preserved_without_resuming_or_offering_them() {
+    let (_, _, dir) = engine();
+    let file = dir.join("tasks.json");
+    let old = json!({"id": "old", "agent": "t3", "status": "working", "threadId": "thread"});
+    let recent = json!({"id": "new", "agent": "codex", "status": "working"});
+    std::fs::write(&file, json!([old, recent]).to_string()).unwrap();
+    let agents = Agents::new(dir.clone());
+    let state = agents.lock();
+    assert_eq!(state.tasks.len(), 1);
+    assert_eq!(state.tasks[0]["id"], "new");
+    assert_eq!(state.tasks[0]["status"], "interrupted");
+    let saved: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+    assert!(saved.as_array().unwrap().contains(&old));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 #[tokio::test]
 async fn only_the_island_answers_and_only_the_main_window_deletes() {
-    let (_platform, engine, dir) = agents_engine(&[], None, None);
+    let (_platform, engine, dir) = agents_engine(&[], None);
     assert_eq!(engine.invoke("respond_agent_permission", json!({"id": "x", "decision": "allow"}), Surface::Main).await.unwrap_err().code, "forbidden");
     assert_eq!(engine.invoke("respond_agent_permission", json!({"id": "x", "decision": "allow"}), Surface::Command).await.unwrap_err().code, "not_found");
     assert_eq!(engine.invoke("delete_agent_task", json!({"taskId": "x"}), Surface::Command).await.unwrap_err().code, "forbidden");
@@ -292,7 +308,7 @@ async fn a_task_in_a_repository_works_on_its_own_branch_and_is_pushed() {
     assert_eq!(made.status, 0, "{}", made.errors);
     let claude = script(&root, "claude", CLAUDE);
     // No gh on this path: the branch is pushed and the pull request isn't attempted.
-    let (_platform, engine, dir) = agents_engine(&[("claude", claude)], Some("/usr/bin:/bin"), None);
+    let (_platform, engine, dir) = agents_engine(&[("claude", claude)], Some("/usr/bin:/bin"));
     engine.invoke("connect_agent", json!({"agent": "claude"}), Surface::Main).await.unwrap();
     let repository = root.join("app").to_string_lossy().into_owned();
     let result = start(&engine, json!({"op": "start", "task": "Fix it", "title": "Fix the dates", "project": repository})).await.unwrap();
@@ -307,44 +323,6 @@ async fn a_task_in_a_repository_works_on_its_own_branch_and_is_pushed() {
     let pushed = host.run(Path::new("/bin/sh"), vec!["-c".into(), format!("git --git-dir=remote.git log --format=%s -1 {}", worktree.branch)], None, Some(&root), Duration::from_secs(30), 64_000, &[]).await.unwrap();
     assert_eq!(pushed.output.trim(), "Fix the dates");
     for d in [base, dir] { let _ = std::fs::remove_dir_all(d); }
-}
-
-#[tokio::test]
-async fn a_t3_task_adds_its_project_then_follows_the_thread_to_its_answer() {
-    let fake = t3::tests::Fake::new();
-    *fake.shows.lock().unwrap() = vec![
-        t3::tests::show_json("running", Some("run:thread-1:1"), Some("run:thread-1:1"), 1, json!([]), json!([]), None),
-        t3::tests::show_json("completed", Some("run:thread-1:1"), None, 0, json!([{"role": "assistant", "runId": "run:thread-1:1", "text": "Fixed the test."}]),
-                             json!([{"url": "https://github.com/o/r/pull/7", "state": "open"}]), None)];
-    let (platform, engine, dir) = agents_engine(&[("t3", PathBuf::from("/fixture/t3"))], None, Some(fake.runner()));
-    // The CLIs' own files are read from the runtime's folder in tests.
-    std::fs::create_dir_all(engine.storage.join("Agents/.t3/userdata")).unwrap();
-    std::fs::write(engine.storage.join("Agents/.t3/userdata/environment-id"), "env-1\n").unwrap();
-    let connected = engine.invoke("connect_agent", json!({"agent": "t3"}), Surface::Main).await.unwrap();
-    assert_eq!(connected["status"], "ready");
-    let folder = project(&dir, "site");
-    let result = start(&engine, json!({"op": "start", "agent": "t3", "task": "Fix the test", "title": "Fix the test", "project": folder})).await.unwrap();
-    let id = runtime::text(&result, "taskId").unwrap().to_owned();
-    let calls: Vec<Vec<String>> = fake.calls.lock().unwrap().iter().map(|(a, _)| a[..2].to_vec()).collect();
-    assert_eq!(calls[..3], [vec!["thread", "start"], vec!["project", "add"], vec!["thread", "start"]]);
-    assert_eq!(fake.calls.lock().unwrap()[1].0.last(), Some(&folder), "the folder is added as a project");
-    assert!(fake.calls.lock().unwrap()[2].1.as_deref().unwrap().ends_with("Fix the test"), "the brief goes on standard input");
-    assert_eq!(task(&engine, &id)["openUrl"], "t3code://threads/env-1/thread-1");
-    assert!(wait_until(|| status(&engine, &id) == "done").await);
-    let row = task(&engine, &id);
-    assert_eq!((row["finalText"].as_str(), row["pullRequest"].as_str()), (Some("Fixed the test."), Some("https://github.com/o/r/pull/7")));
-    // A finished thread takes a follow-up; stopping it opens it in T3 Code instead.
-    *fake.shows.lock().unwrap() = vec![t3::tests::show_json("running", Some("run:thread-1:2"), Some("run:thread-1:2"), 0, json!([]), json!([]), None)];
-    start(&engine, json!({"op": "reply", "task_id": id, "task": "Also update the docs"})).await.unwrap();
-    assert_eq!(fake.calls.lock().unwrap().last().unwrap().0, ["thread", "send", "--json", "thread-1", "-"]);
-    assert!(wait_until(|| status(&engine, &id) == "working").await);
-    assert_eq!(engine.invoke("stop_agent_task", json!({"taskId": id}), Surface::Main).await.unwrap_err().code, "stop_in_app");
-    assert_eq!(platform.opened.lock().unwrap().last().map(String::as_str), Some("t3code://threads/env-1/thread-1"));
-    assert_eq!(runtime::working_task_summaries(&engine.agents.lock())[0]["canStop"], false);
-    assert_eq!(start(&engine, json!({"op": "start", "agent": "t3", "task": "Look", "attach_image": true})).await.unwrap_err().code, "invalid_request", "T3 Code takes no picture");
-    shutdown(&engine);
-    assert_eq!(status(&engine, &id), "working", "a T3 Code thread goes on in T3 Code");
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[cfg(unix)]
@@ -366,13 +344,13 @@ echo '{"type":"result","is_error":false,"result":"  Nothing needs you.  "}'
     assert!(args.contains("claude-haiku-5-5") && args.contains("--no-session-persistence"));
     assert_eq!(std::fs::read_to_string(claude.with_extension("prompt")).unwrap(), "Look at my mail");
     assert!(std::fs::read_to_string(claude.with_extension("pwd")).unwrap().trim().ends_with("Agents/Quiet"));
-    assert_eq!(runtime::quiet_run(&engine, "t3", "x", Duration::from_secs(1)).await.unwrap_err().code, "invalid_request");
+    assert_eq!(runtime::quiet_run(&engine, "unknown", "x", Duration::from_secs(1)).await.unwrap_err().code, "invalid_request");
     for d in [dir, dir2] { let _ = std::fs::remove_dir_all(d); }
 }
 
 #[tokio::test]
 async fn settings_are_validated_and_saved() {
-    let (_platform, engine, dir) = agents_engine(&[("claude", PathBuf::from("/fixture/claude"))], None, None);
+    let (_platform, engine, dir) = agents_engine(&[("claude", PathBuf::from("/fixture/claude"))], None);
     let error = engine.invoke("update_agent_config", json!({"agent": "claude", "patch": {"secret": 1}}), Surface::Main).await.unwrap_err();
     assert_eq!((error.code, error.retryable), ("invalid_request", false));
     let row = engine.invoke("update_agent_config", json!({"agent": "claude", "patch": {"permission": "full", "model": " opus ", "reasoning": "MAX"}}), Surface::Main).await.unwrap();
@@ -387,15 +365,14 @@ async fn settings_are_validated_and_saved() {
 
 #[tokio::test]
 async fn install_and_sign_in_open_powershell_or_the_download_page() {
-    let (platform, engine, dir) = agents_engine(&[("claude", PathBuf::from("/fixture/O'Neil/claude"))], Some(""), None);
+    let (platform, engine, dir) = agents_engine(&[("claude", PathBuf::from("/fixture/O'Neil/claude"))], Some(""));
     engine.invoke("install_agent", json!({"agent": "claude"}), Surface::Main).await.unwrap();
     engine.invoke("sign_in_agent", json!({"agent": "claude"}), Surface::Main).await.unwrap();
     let scripts = platform.terminals.lock().unwrap().clone();
     assert_eq!(std::fs::read_to_string(&scripts[0]).unwrap(), "\u{feff}irm https://claude.ai/install.ps1 | iex\r\n");
     assert_eq!(std::fs::read_to_string(&scripts[1]).unwrap(), "\u{feff}& '/fixture/O''Neil/claude' auth login\r\n");
-    engine.invoke("install_agent", json!({"agent": "t3"}), Surface::Main).await.unwrap();
-    assert_eq!(platform.opened.lock().unwrap().last().map(String::as_str), Some("https://t3.codes"));
-    assert_eq!(engine.invoke("sign_in_agent", json!({"agent": "t3"}), Surface::Main).await.unwrap_err().code, "unsupported");
+    engine.invoke("install_agent", json!({"agent": "codex"}), Surface::Main).await.unwrap();
+    assert_eq!(platform.opened.lock().unwrap().last().map(String::as_str), Some(kind::CODEX_PAGE));
     *platform.picked.lock().unwrap() = Some(dir.clone());
     let picked = engine.invoke("pick_agent_project_folder", json!({}), Surface::Main).await.unwrap();
     assert_eq!(picked.as_str(), Some(paths::real_directory(&dir).unwrap().to_string_lossy().as_ref()));
@@ -510,7 +487,7 @@ echo '{"type":"result","is_error":true,"result":""}'
     let agents = engine.assistant.agents.lock().unwrap().clone();
     assert!(!agents.connected("claude"), "not connected yet");
     engine.invoke("connect_agent", json!({"agent": "claude"}), Surface::Main).await.unwrap();
-    assert!(agents.connected("claude") && !agents.connected("codex") && !agents.connected("t3") && !agents.connected("sayzen"));
+    assert!(agents.connected("claude") && !agents.connected("codex") && !agents.connected("sayzen"));
     let failed = agents.quiet_run("claude".into(), "Look".into(), 10).await.unwrap_err();
     assert_eq!((failed.code, failed.message.as_str()), ("agent_failed", "quiet_run.agent_failed"));
     engine.invoke("update_agent_config", json!({"agent": "claude", "patch": {"enabled": false}}), Surface::Main).await.unwrap();

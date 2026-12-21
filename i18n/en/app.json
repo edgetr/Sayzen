@@ -52,7 +52,7 @@
       "annotate": "screen draw pen recording",
       "connections": "tools connectors mcp calendar reminders mail gmail drive notion linear web search",
       "account": "sign in sharing shared notes email",
-      "agents": "claude code codex t3 permissions worktrees coding",
+      "agents": "claude code codex permissions worktrees coding",
       "privacy": "history recordings delete permissions accessibility screen recording storage data",
       "about": "version updates licences licenses acknowledgements open source apache"
     }

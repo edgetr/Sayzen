@@ -169,7 +169,7 @@ extension WebCoordinator {
             return annotateResultPayload()
         case "annotate_prepare":
             guard let agent = args["agent"] as? String ?? agents.defaultAgentID else {
-                throw LocalCommandError(message: "No agent is connected to Sayzen. Connect Claude Code, Codex or T3 Code in Agents.", kind: "annotate", code: "no_agent")
+                throw LocalCommandError(message: "No agent is connected to Sayzen. Connect Claude Code or Codex in Agents.", kind: "annotate", code: "no_agent")
             }
             let project = args["project"] as? String
             try await prepareAnnotationSend(agent: agent, project: project?.isEmpty == true ? nil : project, chosen: args.keys.contains("project"))
@@ -206,10 +206,10 @@ extension WebCoordinator {
         return value
     }
 
-    /// The task arguments an annotation sends: the brief, and the frames as pictures (none for T3 Code, which takes none).
+    /// The task arguments an annotation sends: the brief, and the frames as pictures.
     static func annotationTask(_ result: AnnotationResult, agent: String, project: String?) -> [String: Any] {
-        let pictures = agent != "t3" && !result.frames.isEmpty
-        var arguments: [String: Any] = ["op": "start", "agent": agent, "title": result.title, "task": result.brief(picturesAttached: pictures),
+        let pictures = !result.frames.isEmpty
+        var arguments: [String: Any] = ["op": "start", "agent": agent, "title": result.title, "task": result.brief(),
                                         "attach_image": pictures]
         if let project { arguments["project"] = project }
         if pictures { arguments["_images"] = result.images }
@@ -235,7 +235,6 @@ extension WebCoordinator {
         arguments["_prepared"] = preview
         preview["projects"] = projects.prefix(40).map { ["name": $0.name, "path": $0.path] }
         preview["pictures"] = arguments["attach_image"] as? Bool == true ? result.frames.count : 0
-        preview["picturesRefused"] = agent == "t3" && !result.frames.isEmpty
         guard annotate.confirm(preview.filter { !$0.key.hasPrefix("_") }, arguments: arguments, for: edition) else { throw Self.staleAnnotation }
     }
     static let staleAnnotation = LocalCommandError(message: "The annotation changed. Choose where to send it again.", kind: "annotate", code: "stale")

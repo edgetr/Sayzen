@@ -171,6 +171,7 @@ extension WebCoordinator {
 
     func stopComputer() {
         let turn = computer.active?.operation
+        computer.clearDrawings()
         computer.cancel()
         if let turn {
             if conversation?.currentTurn == turn { conversation?.dismiss() }

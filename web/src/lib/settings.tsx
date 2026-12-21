@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { AgentId } from "./agents";
 import { invoke } from "./bridge";
 import { resolveLanguage, setLanguage } from "./i18n";
 import { nameBindingKeys } from "./useBindingKeys";
@@ -65,7 +66,7 @@ export type Settings = {
   /** Per meeting service: "always" or "never"; absent is "ask". */
   meeting_apps?: Record<string, "always" | "never">;
   /** The agent that runs when none is named; null is the first one connected. */
-  default_agent: "claude" | "codex" | "t3" | null;
+  default_agent: AgentId | null;
   /** What happens to a finished task's work, by default and per repository (GitWorkspace.FinishRule). */
   agent_finish_default: FinishRule;
   agent_finish_rules: Record<string, FinishRule>;
@@ -96,7 +97,7 @@ export type SettingsIntent =
   | { type: "set_meeting_policy"; service: string; policy: "ask" | "always" | "never" }
   | { type: "set_pulse_minutes"; minutes: number }
   | { type: "set_pulse_runner"; runner: "sayzen" | "claude" | "codex" }
-  | { type: "set_default_agent"; agent: "claude" | "codex" | "t3" | null }
+  | { type: "set_default_agent"; agent: AgentId | null }
   | { type: "set_agent_finish_rule"; rule: FinishRule; repository?: string }
   | { type: "clear_agent_finish_rule"; repository: string }
   | { type: "set_assistant_silence_minutes"; minutes: number }

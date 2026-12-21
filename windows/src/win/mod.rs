@@ -264,7 +264,7 @@ pub fn run() -> anyhow::Result<()> {
         let _context = runtime.enter();
         crate::engine::assistant::start(&engine);
         crate::engine::library::start_project_schedule(&engine);
-        // T3 Code threads that went on while Sayzen was closed, and worktrees tasks left behind.
+        // Recover worktrees tasks left behind.
         crate::engine::agents::start(&engine);
     }
 

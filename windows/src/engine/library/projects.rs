@@ -17,7 +17,7 @@ pub struct Found {
 }
 
 /// A project folder an agent has worked in, with when. `name` is set instead of a path when only the project's name
-/// is known: a T3 Code or Codex worktree that has since been removed.
+/// is known: a Codex worktree that has since been removed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Known {
     pub path: PathBuf,
@@ -332,7 +332,7 @@ fn is_noise(word: &str) -> bool {
     TECHNICAL_WORDS.contains(&lower.as_str()) || version.is_match(&lower)
 }
 
-/// Commit-hash and generated-id fragments, as in worktree folders ("t3-02d201d1").
+/// Commit-hash and generated-id fragments, as in worktree folders ("wt-02d201d1").
 fn is_hash_like(word: &str) -> bool {
     word.chars().count() >= 6 && word.chars().all(|c| c.is_ascii_hexdigit())
         && word.chars().any(|c| c.is_ascii_digit()) && word.chars().any(|c| c.is_ascii_alphabetic())
@@ -380,8 +380,8 @@ pub fn toml_name(text: &str, tables: &[&str]) -> Option<String> {
     None
 }
 
-/// Every project Claude Code, Codex and T3 Code have worked in, from their own records: Claude Code's sessions,
-/// Codex's trusted projects and recent sessions, and T3 Code's worktrees, each worktree folded into its main
+/// Projects from Claude Code's sessions and Codex's trusted projects and recent sessions.
+/// Each worktree is folded into its main
 /// repository. A removed worktree still names its project. `temporary_roots` defaults to the system's temporary folder.
 pub fn agent_projects(home: &Path, codex_home: Option<PathBuf>, temporary_roots: Option<Vec<PathBuf>>) -> Vec<Known> {
     let mut candidates = claude_candidates(home);
@@ -390,7 +390,6 @@ pub fn agent_projects(home: &Path, codex_home: Option<PathBuf>, temporary_roots:
         candidates.extend(codex_trusted_projects(&text).into_iter().map(|path| (path, 0)));
     }
     candidates.extend(codex_session_projects(&codex.join("sessions"), 300, 65_536));
-    candidates.extend(t3_worktrees(&home.join(".t3").join("worktrees"), 200));
 
     let mut known: Vec<Known> = Vec::new();
     let mut kept: Vec<(PathBuf, i64)> = Vec::new();
@@ -409,7 +408,7 @@ pub fn agent_projects(home: &Path, codex_home: Option<PathBuf>, temporary_roots:
     }
     // Chats without a project live in the agents' own folders: not projects.
     let documents = home.join("Documents");
-    let mut excluded = vec![documents.join("Codex"), documents.join("Claude"), documents.join("T3 Code")];
+    let mut excluded = vec![documents.join("Codex"), documents.join("Claude")];
     excluded.extend(temporary_roots.unwrap_or_else(|| vec![std::env::temp_dir()]));
     let mut entries: Vec<(PathBuf, i64)> = Vec::new();
     let mut worktree_roots: Vec<(PathBuf, i64)> = Vec::new();
@@ -478,34 +477,10 @@ pub fn claude_worktree_repository(path: &Path) -> Option<PathBuf> {
     (index > 0).then(|| PathBuf::from(&text[..index]))
 }
 
-/// The project a T3 Code worktree (`~\.t3\worktrees\<project>\<id>`) or a Codex worktree
-/// (`~\.codex\worktrees\<id>\<project>`) is for, from its path.
+/// The project named by a Codex worktree path.
 pub fn worktree_project_name(path: &Path, home: &Path) -> Option<String> {
-    for (prefix, index) in [([".t3", "worktrees"], 0), ([".codex", "worktrees"], 1)] {
-        let base = home.join(prefix[0]).join(prefix[1]);
-        if let Some(below) = strip_prefix_folded(path, &base) {
-            return below.components().nth(index).map(|c| c.as_os_str().to_string_lossy().into_owned());
-        }
-    }
-    None
-}
-
-/// T3 Code's worktrees: one folder per project, holding one folder per worktree.
-pub fn t3_worktrees(folder: &Path, limit: usize) -> Vec<(PathBuf, i64)> {
-    let mut result = Vec::new();
-    let mut projects = list_directory(folder).unwrap_or_default();
-    projects.sort();
-    for project in projects.iter().filter(|p| !skips(p)) {
-        let project_path = folder.join(project);
-        if !is_local_directory(&project_path) { continue; }
-        let mut worktrees = list_directory(&project_path).unwrap_or_default();
-        worktrees.sort();
-        for worktree in worktrees.iter().filter(|w| !w.starts_with('.')) {
-            let path = project_path.join(worktree);
-            if result.len() < limit && is_local_directory(&path) { result.push((path.clone(), last_modified_ms(&path, &[]))); }
-        }
-    }
-    result
+    let base = home.join(".codex").join("worktrees");
+    strip_prefix_folded(path, &base)?.components().nth(1).map(|c| c.as_os_str().to_string_lossy().into_owned())
 }
 
 /// Claude Code's projects: each folder under `~\.claude\projects` holds its sessions, whose lines name the folder
@@ -611,7 +586,7 @@ mod tests {
     #[test]
     fn names_come_from_manifests_and_folders() {
         assert_eq!(spoken_name("glide-web"), Some("glide web".into()));
-        assert_eq!(spoken_name("t3-02d201d1"), None);
+        assert_eq!(spoken_name("wt-02d201d1"), None);
         assert_eq!(spoken_name("v2.1"), None);
         assert_eq!(spoken_name("@acme/FitLink"), Some("FitLink".into()));
         assert_eq!(heading_name("# Volplane — project and agent guide\ntext"), Some("Volplane".into()));
@@ -644,11 +619,10 @@ mod tests {
         let sessions = home.0.join(".claude").join("projects").join("x");
         std::fs::create_dir_all(&sessions).unwrap();
         std::fs::write(sessions.join("a.jsonl"), format!("{{\"cwd\": {}}}\n", serde_json::to_string(&repo.to_string_lossy()).unwrap())).unwrap();
-        let gone = home.0.join(".t3").join("worktrees").join("Carvis").join("t3-1234abcd");
-        std::fs::create_dir_all(&gone).unwrap();
+        let gone = home.0.join(".codex").join("worktrees").join("1234abcd").join("Carvis");
+        assert_eq!(worktree_project_name(&gone, &home.0).as_deref(), Some("Carvis"));
         let known = agent_projects(&home.0, None, Some(vec![]));
         assert!(known.iter().any(|k| k.path == repo));
-        // The worktree still exists, so it is kept as a path; the main repository can't be found from it.
         assert!(known.iter().all(|k| k.name.is_none()));
         let found: Vec<String> = Scanner::new(home.0.clone(), known).scan().into_iter().map(|f| f.name).collect();
         assert!(found.contains(&"Sayzen".into()));

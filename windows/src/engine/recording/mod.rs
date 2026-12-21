@@ -780,7 +780,7 @@ pub(crate) async fn toggle_recording(engine: &Arc<Engine>, mode: Mode, follow_up
     let follow_up = follow_up || continuation.is_some();
     if let Some(notice) = continuation {
         let mut model = engine.recording.model.lock().unwrap();
-        if matches!(notice["agent"].as_str(), Some("claude" | "codex" | "t3")) {
+        if matches!(notice["agent"].as_str(), Some("claude" | "codex")) {
             model.continuing_agent = Some(notice.clone());
             if let Some(session) = notice["sessionId"].as_str().and_then(|s|Uuid::parse_str(s).ok()) { model.conversation_id = session; }
             model.mode = Mode::Assistant; model.phase = Phase::Answer;

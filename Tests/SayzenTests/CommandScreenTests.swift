@@ -279,6 +279,65 @@ private final class CaptureGate: @unchecked Sendable {
 /// stream parser, two window approvals for the image, a change, readback and a new spoken turn.
 /// Only generated audio, a URLProtocol responder and the fixture window are involved.
 @MainActor final class ComputerVoicePipelineTests: XCTestCase {
+    func testSpokenDrawingAndNumberedFollowUpAcrossProviderTransports() async throws {
+        typealias Wire = RetainedToolProviderTests
+        for provider in LLMProvider.allCases {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [RetainedProviderProtocol.self]
+            let session = URLSession(configuration: configuration)
+            let pipeline = try ScreenFixture(session: session)
+            let fixture = SampleComputerSession()
+            let conversation = AssistantConversation(host: pipeline, timing: .init(settle: .zero), listens: false)
+            defer {
+                conversation.dismiss()
+                pipeline.close()
+                fixture.close()
+                session.invalidateAndCancel()
+                RetainedProviderProtocol.handler = nil
+            }
+            pipeline.conversation = conversation
+            pipeline.model.preferences.assistantOrchestratorProvider = provider.rawValue
+            pipeline.model.computer = fixture.session
+            conversation.computerFocus = { fixture.session.focus(fixture.app.pid) }
+            var shown = [ScreenDrawing]()
+            fixture.session.presentDrawing = { drawing, _, _ in shown.append(drawing) }
+            var round = 0
+            RetainedProviderProtocol.handler = { request in
+                let body = try Wire.body(request)
+                let definitions = CommandToolContext.json(body["tools"] ?? [])
+                XCTAssertTrue(definitions.contains("marks"))
+                let args: String
+                round += 1
+                switch round {
+                case 1: args = #"{"action":"observe"}"#
+                case 2: args = #"{"action":"draw","marks":[{"kind":"circle","id":"c1","label":"private-first"},{"kind":"arrow","id":"c2","label":"private-second"}]}"#
+                case 3: return try Wire.response(provider, text: "Marked both.")
+                case 4:
+                    XCTAssertFalse(CommandToolContext.json(body["messages"] ?? []).contains("private-"))
+                    args = #"{"action":"explain","value":"2"}"#
+                case 5:
+                    XCTAssertTrue(CommandToolContext.json(body["messages"] ?? []).contains("c2 AXButton"))
+                    args = #"{"action":"draw","marks":[{"kind":"box","id":"c2","label":"private-detail"}]}"#
+                case 6: return try Wire.response(provider, text: "Expanded.")
+                default: throw URLError(.badServerResponse)
+                }
+                return try Wire.response(provider, tools: [("draw-\(round)", ComputerTool.name, args)])
+            }
+            for (index, question) in ["Explain this window.", "Explain two, please."].enumerated() {
+                pipeline.question = question
+                conversation.speechStarted()
+                conversation.receive(.init(samples: [0.1], start: 0, end: 1))
+                try await pipeline.wait { conversation.turns.count == index + 1 }
+                XCTAssertEqual(conversation.turns.last?.reply, ComputerTool.privateReply)
+            }
+            XCTAssertEqual(round, 6)
+            XCTAssertEqual(fixture.cards.count, 2)
+            XCTAssertEqual(shown.map { $0.items.compactMap(\.number) }, [[1, 2], [2]])
+            XCTAssertEqual(shown.last?.items.first?.label, "private-detail")
+            XCTAssertEqual(fixture.captures, 0)
+        }
+    }
+
     func testEndConversationAfterVerifiedEditStopsListeningAndClosesAccessBeforeWrapUp() async throws {
         typealias Wire = RetainedToolProviderTests
         let cases = LLMProvider.allCases.map { ($0, false) } + [(.anthropic, true)]

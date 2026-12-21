@@ -199,6 +199,7 @@ extension WebCoordinator: AutonomyHost {
         }
         // Home's chat has the person at the window to answer approvals in the island; Sayzen's own work hasn't.
         let attended = kind == .typed
+        if attended, name == AssistantTasks.name { arguments["_homeTurn"] = turn.uuidString }
         if !attended, Self.unattendedRefuses(name, arguments: arguments) { return "Error: " + (MCPRuntimeError.unattended.errorDescription ?? "") }
         if attended { attendedTurns.insert(turn) } else { mcp.unattendedOperations.insert(turn) }
         defer {
@@ -261,7 +262,7 @@ extension WebCoordinator: AutonomyHost {
                     "outcome": item.status == "failed" ? "failed" : "done", "at": formatter.string(from: at), "read": true]
         }
         value["feed"] = completed + (value["feed"] as? [[String: Any]] ?? [])
-        value["chat"] = homeChat.map(Self.chatPayload) ?? NSNull()
+        value["chat"] = homeChat.map(chatPayload) ?? NSNull()
         value["voice"] = conversation.flatMap { $0.dismissed ? nil : ["phase": $0.phase.rawValue, "thinking": $0.thinking, "reply": $0.reply,
                                                                        "heard": $0.heard.suffix(3).map(\.text).joined(separator: " ")] } ?? NSNull()
         value["speaking"] = speech.isSpeaking
@@ -272,12 +273,13 @@ extension WebCoordinator: AutonomyHost {
         return value
     }
 
-    static func chatPayload(_ chat: AssistantConversation) -> [String: Any] {
+    func chatPayload(_ chat: AssistantConversation) -> [String: Any] {
         var turns: [[String: Any]] = chat.turns.suffix(40).map { ["said": $0.said, "reply": $0.reply, "actions": $0.actions] }
         if chat.thinking {
             turns.append(["said": chat.currentSaid, "reply": chat.reply, "pending": true,
                           "steps": chat.steps.map { ["id": $0.id, "name": $0.name, "status": $0.status, "arguments": $0.arguments] }])
         }
+        if !turns.isEmpty { turns[turns.count - 1]["results"] = assistantTasks.homeResults(for: chat.currentTurn) }
         return ["id": chat.id.uuidString, "turns": turns, "thinking": chat.thinking, "error": chat.failure as Any? ?? NSNull()]
     }
 

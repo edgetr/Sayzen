@@ -15,6 +15,7 @@ struct ComputerSnapshot: Sendable {
     var pointsAtFontSize = false
     var changeVerified: Bool? = nil
     var highlightReference: ComputerAX?
+    var calloutID: String?
 }
 
 /// Only the driver retains a reference to the actual control, the value and the approved selection.

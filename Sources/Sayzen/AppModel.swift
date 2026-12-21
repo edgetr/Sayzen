@@ -115,9 +115,9 @@ import ServiceManagement
         return try await ChatCompletionClient(provider: request.provider, session: providerSession).run(apiKey: request.apiKey, model: request.model, system: system, messages: messages, tools: [], onText: { _ in }, onTool: { _ in }, executeTool: { _, _ in "Error: No tools are available during image analysis." })
     }
 
-    private func computerTurn(_ current: UUID, conversation: UUID, focus: ComputerFocus?, request: CommandImageSession.ProviderRequest) -> ComputerTurn? {
+    private func computerTurn(_ current: UUID, conversation: UUID, focus: ComputerFocus?, speech: String, request: CommandImageSession.ProviderRequest) -> ComputerTurn? {
         ComputerTurn(session: computer, operation: current, conversation: conversation, focus: focus,
-                     provider: request.provider.displayName) { [weak self] image, question in
+                     provider: request.provider.displayName, speech: speech) { [weak self] image, question in
             guard let self else { throw CancellationError() }
             return try await self.describePicture(request, image, question)
         }
@@ -686,7 +686,7 @@ import ServiceManagement
             }
         }
     }
-    func toggleRecording(mode: VoiceMode, followUp: Bool = false) {
+    func toggleRecording(mode: VoiceMode, followUp: Bool = false, drawingSource: UUID? = nil) {
         if phase == .listening { stopRecording(); return }
         guard !(isModelPreparationOperation && phase == .preparing) else { return }
         let interrupted = mode == .assistant && interruptCommandApprovalIfOwned()
@@ -700,7 +700,8 @@ import ServiceManagement
         let agentContinuation = mode == .assistant && followUp ? continuingAgentTask : nil
         let previousAgentTask = mode == .assistant && followUp ? conversationAgentTask : nil
         let checkpoint: CommandCheckpoint? = mode == .assistant && followUp && self.mode == .assistant && phase == .answer ? CommandCheckpoint(transcript: transcript, answer: answer, target: target, selection: sessionSelection, image: commandImages.checkpoint(), web: commandWebContext, tools: turnTools, handoff: agentHandoff, answerRawContent: agentAnswerRawContent, agentImage: agentAcceptedImage, conversationTask: conversationAgentTask, continuation: continuingAgentTask) : agentContinuation == nil ? nil : noticeContinuationCheckpoint
-        beginOperation(); self.mode = mode; phase = .preparing
+        let drawing = mode == .assistant && agentContinuation == nil ? (drawingSource ?? (followUp ? conversationID : nil)) : nil
+        beginOperation(continuingDrawing: drawing); self.mode = mode; phase = .preparing
         recordingUsesCommandIsland = mode == .assistant && followUp
         followUpCheckpoint = checkpoint
         continuingAgentTask = agentContinuation
@@ -1024,7 +1025,7 @@ import ServiceManagement
                         await clipboardImage?.value
                         if let screenImage { await ScreenContext.wait(for: screenImage, upTo: screenWait) }
                         guard self.operation == current, !Task.isCancelled else { return }
-                        let computer = focus != nil && screenImage == nil ? self.computerTurn(current, conversation: self.conversationID, focus: focus,
+                        let computer = focus != nil && screenImage == nil ? self.computerTurn(current, conversation: self.conversationID, focus: focus, speech: raw,
                                                          request: .init(provider: provider, model: llmModel, apiKey: key)) : nil
                         try await self.generate(prompt: input, system: prompt, key: key, model: llmModel, provider: provider, current: current, computer: computer)
                     } else {
@@ -1246,9 +1247,10 @@ import ServiceManagement
             return result
         } catch { return "Error: \(error.localizedDescription)" }
     }
-    private func beginOperation() {
+    private func beginOperation(continuingDrawing: UUID? = nil) {
         finishVoice(.cancelled)
         recordingDurationPolicy.cancel(); pendingDurationSuccess = nil; durationHistoryEntryID = nil
+        computer?.cancel(keepingDrawingFor: continuingDrawing)
         onOperationBegan?()
         sessionComputerFocus = nil
         work?.cancel(); retryWork?.cancel(); pasteTask?.cancel(); operation = UUID(); cleanupVoiceCapture(); sessionKey = ""; retryingHistoryID = nil
@@ -1266,9 +1268,16 @@ import ServiceManagement
         agentHandoff = nil; agentAnswerRawContent = nil; agentAcceptedImage = nil; continuingAgentTask = nil; conversationAgentTask = nil; noticeContinuationCheckpoint = nil
         toolStartTimes.removeAll()
     }
-    func cancel() {
+    /// A drawing can remain visible while a follow-up records or runs. Escape
+    /// must stop that request immediately, even before it invokes a tool.
+    func escapeWithDrawing() {
+        if phase.isBusy { cancel() }
+        else { computer?.clearDrawings() }
+    }
+
+    func cancel(continuingDrawing: UUID? = nil) {
         let cancellingModelSetup = isModelPreparationOperation && phase == .preparing
-        beginOperation(); phase = .idle; audioLevel = 0; audioWaveform = Array(repeating: 0, count: 10); errorMessage = nil
+        beginOperation(continuingDrawing: continuingDrawing); phase = .idle; audioLevel = 0; audioWaveform = Array(repeating: 0, count: 10); errorMessage = nil
         if cancellingModelSetup { whisperSetupStatus = modelReady ? "\(SpeechModelCatalog.label(preferences.whisperModel)) · runs locally" : "\(SpeechModelCatalog.engineName(preferences.whisperModel)) preparation cancelled" }
         commandImages.reset()
         commandHighlightedText = ""; sessionSelection = ""
@@ -1434,7 +1443,10 @@ import ServiceManagement
     private func discardVoice(_ outcome: RecordingSessionLifecycle.Outcome) {
         let checkpoint = followUpCheckpoint
         finishVoice(outcome)
-        beginOperation(); errorMessage = nil
+        // A short press or the first tap of a double-tap restores the prior
+        // answer. Keep its drawing for the same handoff as its transcript.
+        beginOperation(continuingDrawing: checkpoint == nil ? nil : conversationID)
+        errorMessage = nil
         if let checkpoint {
             transcript = checkpoint.transcript; answer = checkpoint.answer; target = checkpoint.target
             sessionSelection = checkpoint.selection; commandWebContext = checkpoint.web; turnTools = checkpoint.tools
@@ -1580,7 +1592,7 @@ import ServiceManagement
         let text: @Sendable (String) async -> Void = { fragment in await onText(fragment) }
         let tool: @Sendable ([String: Any]) async -> Void = { event in await onTool(event) }
         let computer = taskModel ? nil : voiceTurn.flatMap { turn in
-            computerTurn(turn.operation, conversation: turn.conversation, focus: turn.focus,
+            computerTurn(turn.operation, conversation: turn.conversation, focus: turn.focus, speech: messages.last?["content"] as? String ?? "",
                          request: .init(provider: provider, model: model, apiKey: key))
         }
         defer { computer?.finish(keepGuide: !Task.isCancelled) }
@@ -1905,10 +1917,10 @@ import ServiceManagement
             } else { _ = await AVCaptureDevice.requestAccess(for: .audio) }
         }
     }
+    private let accessGuide = MacAccessGuide()
     func requestAccessibility() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        guard allowsSystemIntegration else { return }
+        if accessGuide.open() { _ = ShortcutNotice.take() }
     }
     /// The loaded model stays in memory for the whole session (Large v3 Turbo: about 260 MB in Sayzen on the Neural
     /// Engine, about 540 MB with its encoder on the GPU). Only critical memory pressure releases it, and only between

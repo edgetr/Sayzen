@@ -87,13 +87,10 @@
       "making_image": "Making an image",
       "using_tool": "Using a tool",
       "finished": "Finished",
-      "working_in_t3": "Working in T3 Code",
-      "waiting_in_t3": "Waiting for you in T3 Code",
       "followup_received": "Follow-up sent"
     },
     "empty_title": "No tasks yet",
     "none_finished_title": "Nothing finished yet",
-    "empty_body": "Try “Ask Claude Code to fix the failing test”.",
-    "stop_in": "Stop in {app}"
+    "empty_body": "Try “Ask Claude Code to fix the failing test”."
   }
 }

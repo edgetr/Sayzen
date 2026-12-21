@@ -3,6 +3,10 @@ use crate::engine::tests::engine;
 use chrono::TimeZone;
 use std::sync::atomic::AtomicUsize;
 
+async fn task_tool(engine: &Arc<Engine>, args: &Value) -> CommandResult {
+    run_task_tool(engine, args, Uuid::new_v4()).await
+}
+
 fn at(v: &str) -> chrono::DateTime<Utc> {
     date(&json!(v)).unwrap()
 }
@@ -785,15 +789,45 @@ async fn old_finished_tasks_make_room_and_stopped_tasks_reach_history() {
 
 #[tokio::test]
 async fn personal_task_answer_is_shown_but_not_retained() {
- let (_,e,dir)=engine();
- let item=task_tool(&e,&json!({"op":"start","title":"Private","instruction":"Read note"})).await.unwrap();
- let id=Uuid::parse_str(item["id"].as_str().unwrap()).unwrap();
- stop(&e,id).await.unwrap();
- let revision={let mut s=e.assistant.state.lock().unwrap();let t=s.tasks.iter_mut().find(|t|t.id==id).unwrap();t.reply="Private answer".into();t.personal=true;t.revision};
- record_task(&e,id,revision);
- assert_eq!(first(&e).reply,"Private answer");
- assert!(history(&e).iter().any(|entry|entry.answer==word(&e,"personal_result")));
- assert!(!digest(&e).contains("Private answer"));
- assert!(!super::super::recording::commands::personal(&e,"mcp__unknown__tool"));
- std::fs::remove_dir_all(dir).unwrap();
+    let (_, e, dir) = engine();
+    let operation = Uuid::new_v4();
+    e.assistant.state.lock().unwrap().chat = Some(Chat {
+        id: Uuid::new_v4(),
+        turns: vec![json!({"said":"Read note","reply":"Looking it up."})],
+        pending: VecDeque::new(),
+        thinking: false,
+        error: None,
+        operation,
+        handle: None,
+    });
+    let args = json!({"op":"start","title":"Private","instruction":"Read note"});
+    let item = run_task_tool(&e, &args, operation).await.unwrap();
+    let id = Uuid::parse_str(item["id"].as_str().unwrap()).unwrap();
+    stop(&e, id).await.unwrap();
+    let revision = {
+        let mut s = e.assistant.state.lock().unwrap();
+        let t = s.tasks.iter_mut().find(|t| t.id == id).unwrap();
+        t.status = "completed".into();
+        t.reply = "Private answer".into();
+        t.personal = true;
+        t.revision
+    };
+    record_task(&e, id, revision);
+    assert_eq!(first(&e).reply, "Private answer");
+    let home = payload(&e);
+    assert_eq!(home["chat"]["turns"][0]["results"][0]["reply"], "Private answer");
+    assert!(!home["feed"].to_string().contains("Private answer"));
+    assert!(history(&e).iter().any(|entry| entry.answer == word(&e, "personal_result")));
+    assert!(!digest(&e).contains("Private answer"));
+    assert!(!super::super::recording::commands::personal(&e, "mcp__unknown__tool"));
+    {
+        let mut s = e.assistant.state.lock().unwrap();
+        let chat = s.chat.as_mut().unwrap();
+        assert!(chat.turns[0].get("results").is_none());
+        chat.operation = Uuid::new_v4();
+    }
+    assert!(!payload(&e).to_string().contains("Private answer"));
+    expire_personal_results(&e);
+    assert_eq!(first(&e).reply, word(&e, "personal_result"));
+    std::fs::remove_dir_all(dir).unwrap();
 }

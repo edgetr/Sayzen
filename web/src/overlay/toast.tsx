@@ -101,6 +101,10 @@ function Toasts() {
     if (accent) root.dataset.accent = accent;
     if (glass) applyGlassLook(glass, root);
   }), []);
+  useEffect(() => listen("toast-dismiss", id => {
+    const notice = list.current.find(item => item.id === id && !item.leaving);
+    if (notice) retire(new Set([notice.key]));
+  }), [retire]);
   useEffect(() => listen("toast-show", value => {
     const notice = parse(value);
     if (!notice) return;

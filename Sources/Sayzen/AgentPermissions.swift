@@ -6,7 +6,6 @@ enum AgentPermissionMode {
     static let claude = ["auto", "manual", "acceptEdits", "plan", "bypass"]
     static let codex = ["ask", "approveForMe", "full"]
 
-    /// T3 Code has none here: its threads ask in T3 Code, by T3 Code's own settings.
     static func modes(for agent: String) -> [String] { agent == "claude" ? claude : agent == "codex" ? codex : [] }
 
     /// The mode for this agent: the one chosen in Sayzen, else the older full/project switch, else the CLI's default.

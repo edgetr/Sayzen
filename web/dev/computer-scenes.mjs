@@ -110,7 +110,7 @@ async function skippedAccessibility() {
   await next.click();
   await page.getByRole("heading", { name: "Dictation still needs setup." }).waitFor();
   await button("Open Sayzen").click();
-  const open = button("Open Accessibility");
+  const open = button("Set up shortcuts");
   await open.waitFor();
   assert.equal(await fn.count(), 0);
   assert(!(await commands(page)).some(command => command.startsWith("request_") || command.startsWith("computer_")));
@@ -134,7 +134,7 @@ async function skippedAccessibility() {
     await custom.getByText(/Press to dictate/).waitFor();
     assert.equal(await custom.getByText("Fn", { exact: true }).count(), 0);
     assert.equal(await custom.getByRole("button", { name: "Restart Sayzen" }).count(), 0);
-    if (step) await custom.getByText("Allow Accessibility to type your words into other apps.").waitFor();
+    if (step) await custom.getByText("Let Sayzen type your words into other apps.").waitFor();
     await custom.close();
   }
 }
@@ -213,7 +213,11 @@ async function settings() {
   const toggle = computerSwitch(page);
   await toggle.waitFor();
   assert.equal(await toggle.getAttribute("aria-checked"), "false");
+  assert.equal(await page.getByText("Draw on my screen", { exact: true }).count(), 0);
   await toggle.press("Space");
+  await page.getByText("Draw on my screen", { exact: true }).waitFor();
+  await page.getByText(/Tell me more about 2/).waitFor();
+  await page.getByText(/Open this sketch in Excalidraw/).waitFor();
   await page.getByText("“Actually, 16 points.”").waitFor();
   await page.getByText(/English Format › Font menu/).waitFor();
   const sample = JSON.parse(fs.readFileSync(new URL("../../i18n/en/menu.json", import.meta.url), "utf8")).computer.sample_text;
@@ -235,7 +239,7 @@ async function settings() {
   assert.equal(await page.evaluate(() => window.__mock.state.settings.commands_see_screen), false);
   await page.close();
 
-  for (const [query, explanation] of [["keys=0", "Anthropic needs an API key"], ["computer=denied", "Allow Accessibility for Sayzen"]]) {
+  for (const [query, explanation] of [["keys=0", "Anthropic needs an API key"], ["computer=denied", "Let Sayzen use other apps"]]) {
     const blocked = await app(`screen=settings/assistant&${query}`);
     await blocked.getByText(explanation, { exact: true }).waitFor();
     assert(await computerSwitch(blocked).isDisabled());
@@ -243,13 +247,40 @@ async function settings() {
     assert(!(await commands(blocked)).includes("computer_set_enabled"));
     if (query === "computer=denied") {
       // A permission can change after the prompt dismisses, with no new focus event.
-      await blocked.getByRole("button", { name: "Allow Accessibility" }).click();
-      await blocked.getByRole("button", { name: "Open System Settings Accessibility" }).waitFor();
+      await blocked.getByRole("button", { name: "Show me how", exact: true }).click();
+      assert.deepEqual((await commands(blocked)).filter(name => name.startsWith("request_")), ["request_accessibility_permission"]);
       await blocked.getByText(explanation, { exact: true }).waitFor({ state: "detached" });
       assert(await computerSwitch(blocked).isEnabled(), "recovered permission still requires separate opt-in");
       assert.equal(await computerSwitch(blocked).getAttribute("aria-checked"), "false");
     }
     await blocked.close();
+  }
+  const stale = await app("screen=settings/assistant&computer=denied&access=stale");
+  await stale.getByText("Already allowed?").click();
+  await stale.getByRole("button", { name: "Check again" }).click();
+  await stale.getByText(/Sayzen still can’t control apps/).waitFor();
+  assert(!(await commands(stale)).includes("request_accessibility_permission"));
+  assert(await computerSwitch(stale).isDisabled());
+  await shot(stale, "already-allowed");
+  await stale.evaluate(() => {
+    window.__mock.state.permissions.accessibility = true;
+    window.__mock.emit("mac-access-changed", null);
+  });
+  await stale.getByText("Already allowed?").waitFor({ state: "detached" });
+  assert(await computerSwitch(stale).isEnabled());
+  assert.equal(await computerSwitch(stale).getAttribute("aria-checked"), "false");
+  await stale.close();
+  for (const section of ["privacy", "dictation"]) {
+    const page = await app(`screen=settings/${section}&computer=denied&access=stale`);
+    const guide = page.getByRole("button", { name: "Show me how", exact: true });
+    await guide.click();
+    assert.deepEqual((await commands(page)).filter(name => name.startsWith("request_")), ["request_accessibility_permission"]);
+    await page.evaluate(() => {
+      window.__mock.state.permissions.accessibility = true;
+      window.__mock.emit("mac-access-changed", null);
+    });
+    await guide.waitFor({ state: "detached" });
+    await page.close();
   }
   const missing = await app("screen=settings/assistant&computer=on&shortcuts=none");
   await missing.getByText(/Click Talk above the sample/).waitFor();
@@ -358,6 +389,28 @@ async function island(theme, notchHeight) {
   await scroll();
   await page.locator('[data-choice="allow_once"]:enabled').waitFor();
   await close("size");
+  await box.waitFor({ state: "detached" });
+
+  await apply({ computer: { app: "Excalidraw", background: false, phase: "waiting", requestId: "drawing" } });
+  const drawing = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 500; canvas.height = 310;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white"; ctx.fillRect(0, 0, 500, 310);
+    ctx.strokeStyle = "#087f5b"; ctx.strokeRect(180, 125, 140, 60);
+    ctx.fillStyle = "black"; ctx.font = "16px sans-serif"; ctx.fillText("Draft", 230, 160);
+    return canvas.toDataURL("image/jpeg");
+  });
+  await ask("drawing", { action: "excalidraw", marks: [{ kind: "box", label: "Draft", x: 344, y: 372, w: 312, h: 256 }] },
+    { thumbnailDataUri: drawing }, words.computer.share_drawing);
+  await page.getByText("Draw this in Excalidraw?", { exact: true }).waitFor();
+  await box.getByRole("img", { name: /Preview of the shapes/ }).waitFor();
+  assert.match(await box.innerText(), /Anyone with the room link/);
+  assert.match(await box.innerText(), /Draft/);
+  await shot(page,theme + "-drawing");
+  await scroll();
+  await page.locator('[data-choice="allow_once"]:enabled').waitFor();
+  await close("drawing");
   await box.waitFor({ state: "detached" });
 
   await apply(state("waiting", "bad"));

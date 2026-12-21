@@ -28,7 +28,7 @@
       "picture": "Copy a screenshot, then ask about it.",
       "enter": "End with “enter” to finish, when asking or dictating.",
       "paste": "Press Return to paste the answer into your text box, or copy it if there isn’t one.",
-      "agents": "Longer jobs go to Claude Code, Codex or T3 Code and keep running in the background."
+      "agents": "Longer jobs go to Claude Code or Codex and keep running in the background."
     },
     "open_agents": "See agents"
   },

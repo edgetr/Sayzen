@@ -128,7 +128,7 @@ struct ToastNotice {
     }
     /// The shortcut listener cannot run without Accessibility, so a shortcut press never reaches Sayzen.
     static var shortcutsOff: ToastNotice {
-        ToastNotice(kind: "shortcuts_off", variant: "error", actions: ["open_system_settings", "dismiss"], durationMs: 12_000, id: "shortcuts-off")
+        ToastNotice(kind: "shortcuts_off", actions: ["open_system_settings", "dismiss"], durationMs: 12_000, id: "shortcuts-off")
     }
     /// A word the person corrected in dictated text went into the Dictionary; Undo takes it out again.
     /// `spelling` is "yes" when only its capitals changed, so the wording doesn't repeat the word.
@@ -187,6 +187,11 @@ private final class NotificationWebPanel: NSPanel {
         if shown.count > 32, let oldest = shown.keys.first(where: { $0 != notice.id }) { shown.removeValue(forKey: oldest) }
         if !panel.isVisible { position(); panel.orderFrontRegardless() }
         surface.emit("toast-show", notice.payload)
+    }
+    func dismissShortcutReminder() {
+        let id = ToastNotice.shortcutsOff.id
+        pending.removeAll { $0.id == id }
+        if shown.removeValue(forKey: id) != nil { surface.emit("toast-dismiss", id) }
     }
     /// Commands from the toast page only.
     func invoke(_ name: String, args: [String: Any]) throws -> Any? {

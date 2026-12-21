@@ -1,4 +1,4 @@
-//! The agents' side of the programs Sayzen owns (Claude Code, Codex, git, gh and `t3`): the platform starts each one
+//! The agents' side of the programs Sayzen owns (Claude Code, Codex, git and gh): the platform starts each one
 //! through the one launcher (`crate::engine::process`, a job object that ends its whole tree and no console window on
 //! Windows); this module talks to it. Stderr is drained and dropped: it can carry sign-in links, tokens or private tool
 //! output, and never becomes a log (`AgentCLITransport.swift`, `LocalProcess` in MacActions.swift).

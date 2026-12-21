@@ -106,6 +106,55 @@ actor ComputerDriver {
         return ComputerSnapshot(text: excerpt, window: try identify(), highlight: nil)
     }
 
+    /// Limit “this” to the smallest exposed target under the pointer at speech start.
+    func atPointer(_ point: CGPoint) throws -> ComputerSnapshot {
+        guard !background, !busy else { throw ComputerDriverError.stale }
+        invalidate()
+        let scene = try scan()
+        guard scene.window.frame.contains(point) else { throw ComputerError.target }
+        let candidates = scene.nodes.filter {
+            let frame = $0.control.frame
+            return frame.contains(point) && frame.width * frame.height < scene.window.frame.width * scene.window.frame.height * 0.8
+                && $0.control.actions(background: false).contains("point")
+        }
+        let smallest = candidates.min {
+            $0.control.frame.width * $0.control.frame.height < $1.control.frame.width * $1.control.frame.height
+        }
+        return snapshot(Scene(window: scene.window, nodes: smallest.map { [$0] } ?? []))
+    }
+
+    func drawing(_ marks: [ScreenDrawing.Mark], number: Int?) throws -> ScreenDrawing {
+        guard !background, !busy else { throw ComputerDriverError.stale }
+        let scene = try scan()
+        let items = try marks.enumerated().map { index, mark -> ScreenDrawing.Item in
+            guard let id = mark.id, let node = offered[id], scene.nodes.contains(node) else { throw ComputerDriverError.stale }
+            _ = try node.control.validate("point", input: "", background: false)
+            try recheck(node)
+            let rect = node.control.frame.intersection(scene.window.frame)
+            guard !rect.isEmpty else { throw ComputerDriverError.stale }
+            return .init(kind: mark.kind, label: mark.label,
+                         rect: rect.offsetBy(dx: -scene.window.frame.minX, dy: -scene.window.frame.minY),
+                         number: number ?? index + 1, control: node.reference)
+        }
+        invalidate()
+        return ScreenDrawing(items: items, sketch: false)
+    }
+
+    func revisit(_ target: DrawingReference.Target) throws -> ComputerSnapshot {
+        guard !background, !busy, let control = target.control else { throw ComputerError.drawingExpired }
+        invalidate()
+        let scene = try scan()
+        let matches = scene.nodes.filter { $0.reference == control }
+        guard matches.count == 1, let node = matches.first,
+              node.control.frame.intersection(scene.window.frame) == target.rect.offsetBy(dx: scene.window.frame.minX, dy: scene.window.frame.minY)
+        else { throw ComputerError.drawingExpired }
+        _ = try node.control.validate("point", input: "", background: false)
+        try recheck(node)
+        var result = snapshot(Scene(window: scene.window, nodes: [node]))
+        result.calloutID = offered.keys.first
+        return result
+    }
+
     func prepare(action: String, id: String, value: String = "", query: String = "") throws -> ComputerPlan {
         pending = nil
         guard !busy, let target = offered[id] else { throw ComputerDriverError.stale }

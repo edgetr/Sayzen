@@ -78,7 +78,6 @@ pub static CATALOG: &[CatalogEntry] = &[
     // On Windows the Codex app and ChatGPT are one package (`OpenAI.Codex`, ChatGPT.exe), so neither its exe nor its package
     // tells a coding session from a chat: only the website counts.
     entry(Category::Code, &[], &["chatgpt.com/codex"]),
-    entry(Category::Code, &["t3 code (beta).exe", "t3 code (nightly).exe"], &[]),
     entry(Category::Code, &["opencode.exe"], &[]),
     entry(Category::Code, &["code.exe", "code - insiders.exe"], &["vscode.dev"]),
     entry(Category::Code, &["zed.exe"], &[]),

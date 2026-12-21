@@ -1,3 +1,4 @@
+import ApplicationServices
 import XCTest
 @testable import Sayzen
 
@@ -13,6 +14,21 @@ actor SampleComputerDriver: ComputerOperating {
     func observe(query: String) -> ComputerSnapshot {
         reads += 1
         return .init(text: "c1 AXTextArea private-data", window: window, highlight: nil)
+    }
+    func atPointer(_ point: CGPoint) -> ComputerSnapshot { observe(query: "pointer") }
+    func drawing(_ marks: [ScreenDrawing.Mark], number: Int?) throws -> ScreenDrawing {
+        let items = try marks.enumerated().map { index, mark in
+            guard mark.id == "c1" || mark.id == "c2" else { throw ComputerDriverError.stale }
+            return ScreenDrawing.Item(kind: mark.kind, label: mark.label,
+                                      rect: CGRect(x: mark.id == "c1" ? 45 : 360, y: 50, width: 100, height: 40),
+                                      number: number ?? index + 1, control: ComputerAX(AXUIElementCreateApplication(42)))
+        }
+        return ScreenDrawing(items: items, sketch: false)
+    }
+    func revisit(_ target: DrawingReference.Target) throws -> ComputerSnapshot {
+        reads += 1
+        let id = target.rect.minX == 360 ? "c2" : "c1"
+        return .init(text: id + " AXButton", window: window, highlight: nil, calloutID: id)
     }
     func prepare(action: String, id: String, value: String, query: String) throws -> ComputerPlan {
         guard id == "c1" else { throw ComputerDriverError.stale }
@@ -80,9 +96,9 @@ actor SampleComputerDriver: ComputerOperating {
         _ = try await mcp.invoke("respond_mcp_tool_approval", args: ["requestId": id, "decision": decision])
     }
 
-    func turn(_ conversation: UUID = UUID(), operation: UUID = UUID()) -> ComputerTurn {
+    func turn(_ conversation: UUID = UUID(), operation: UUID = UUID(), speech: String = "") -> ComputerTurn {
         ComputerTurn(session: session, operation: operation, conversation: conversation,
-                     focus: session.focus(app.pid), provider: "Fixture") { [weak self] picture, query in
+                     focus: session.focus(app.pid), provider: "Fixture", speech: speech) { [weak self] picture, query in
             guard let self else { throw CancellationError() }
             XCTAssertEqual(picture.data, self.picture.data)
             XCTAssertEqual(query, "Where is Zoom?")

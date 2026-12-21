@@ -66,6 +66,9 @@ enum SayzenVersion {
         settings = Self.defaultSettings
         if let previous = saved["settings"] as? [String: Any] {
             settings.merge(previous) { _, new in new }
+            if let agent = settings["default_agent"] as? String, !AgentKind.ids.contains(agent) {
+                settings["default_agent"] = NSNull()
+            }
             var hotkeys = Self.defaultSettings["hotkeys"] as? [String: Any] ?? [:]
             if let previousHotkeys = previous["hotkeys"] as? [String: Any] { hotkeys.merge(previousHotkeys) { _, new in new } }
             for (slot, former) in Self.formerCommandDefaults where (hotkeys[slot] as? NSDictionary)?.isEqual(to: former) == true {

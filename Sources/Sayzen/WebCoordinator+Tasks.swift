@@ -72,7 +72,11 @@ extension WebCoordinator {
                 id = parsed
             } else { id = nil }
             let old = id.flatMap { id in assistantTasks.items.first { $0.id == id } }
-            let item = try assistantTasks.submit(title: args["title"] as? String ?? old?.title ?? MenuStrings(language: assistantTasks.language())["assistant_tasks.task"], prompt: args["instruction"] as? String ?? "", id: id)
+            let item = try assistantTasks.submit(
+                title: args["title"] as? String ?? old?.title ?? MenuStrings(language: assistantTasks.language())["assistant_tasks.task"],
+                prompt: args["instruction"] as? String ?? "", id: id,
+                homeTurn: (args["_homeTurn"] as? String).flatMap(UUID.init(uuidString:))
+            )
             return WebSurface.json(item.contextPayload)
         case "read", "stop":
             guard let raw = args["task_id"] as? String, let id = UUID(uuidString: raw), let item = assistantTasks.items.first(where: { $0.id == id }) else { throw LocalCommandError(message: MenuStrings(language: assistantTasks.language())["assistant_tasks.choose"]) }

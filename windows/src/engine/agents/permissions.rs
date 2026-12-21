@@ -7,7 +7,6 @@ use std::path::Path;
 pub const CLAUDE_MODES: [&str; 5] = ["auto", "manual", "acceptEdits", "plan", "bypass"];
 pub const CODEX_MODES: [&str; 3] = ["ask", "approveForMe", "full"];
 
-/// T3 Code has none here: its threads ask in T3 Code, by T3 Code's own settings.
 pub fn modes(agent: &str) -> &'static [&'static str] {
     match agent { "claude" => &CLAUDE_MODES, "codex" => &CODEX_MODES, _ => &[] }
 }
@@ -390,7 +389,7 @@ mod tests {
         assert_eq!(resolve("codex", &none, &empty), "approveForMe");
         let chosen = json!({"permissionMode": "ask"}).as_object().cloned().unwrap();
         assert_eq!(resolve("codex", &chosen, &full), "ask", "a choice in Sayzen wins");
-        assert_eq!(resolve("t3", &chosen, &full), "");
+        assert_eq!(resolve("unknown", &chosen, &full), "");
         for dir in [full, cautious, empty] { std::fs::remove_dir_all(dir).unwrap(); }
         assert!(!asks("claude", "bypass") && asks("claude", "acceptEdits") && !asks("codex", "full") && asks("codex", "approveForMe"));
         assert_eq!(claude_flag("manual"), "default");

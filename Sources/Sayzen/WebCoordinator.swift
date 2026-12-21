@@ -397,6 +397,13 @@ private final class VoiceWebPanel: NSPanel {
         if model.allowsSystemIntegration { backend.startProjectNameSchedule() }
         // The PATH the person's terminal has, read once in the background, for finding Claude Code, Codex and MCP tools.
         if model.allowsSystemIntegration { Task { await LoginShellPath.load() } }
+        hotkeys.onAccessChanged = { [weak self] allowed in
+            if allowed {
+                ShortcutNotice.restored()
+                self?.toast.dismissShortcutReminder()
+            }
+            self?.main.emit("mac-access-changed")
+        }
         hotkeys.onStart = { [weak self] mode, persistent in
             guard let self else { return }
             // While annotating, the dictation key is the pen and the Commands keys rest.
@@ -451,6 +458,7 @@ private final class VoiceWebPanel: NSPanel {
         hotkeys.onCancel = { [weak self] in
             guard let self, self.allowsSessionKey(53) else { return }
             if self.computer.active != nil { self.stopComputer(); return }
+            if self.computer.guide.drawingVisible { self.model.escapeWithDrawing(); return }
             if self.practice != nil && !self.conversationOnScreen && self.model.phase == .idle { self.closePractice(); return }
             if self.islandConfirmation, let request = self.islandKeys.declines { self.command.emit("island-decline", ["requestId": request]) }
             // Esc while annotating discards the recording, keeping nothing; on a result, it closes it.
@@ -466,7 +474,6 @@ private final class VoiceWebPanel: NSPanel {
         model.onInsertion = { [weak self] text, target in self?.backend.observeInsertion(text, target: target) }
         model.onOperationBegan = { [weak self] in
             guard let self else { return }
-            self.computer.cancel()
             self.backend.correctionLearning.cancelObservation()
             self.islandNotices.setAvailability(voiceBusy: true, surfaceReady: self.command.isReady)
             self.pendingCommandEvents.removeAll()
@@ -494,8 +501,8 @@ private final class VoiceWebPanel: NSPanel {
         launchCheckTask = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(4)) } catch { return }
             guard let self, !self.shuttingDown, self.model.allowsSystemIntegration, self.backend.completedOnboarding,
-                  !self.hotkeys.isAvailable(.pushToTalk), !self.hotkeys.isAvailable(.persistent),
-                  !AXIsProcessTrusted() else { return }
+                  self.hotkeys.hasDictationShortcut, !self.hotkeys.isAvailable(.pushToTalk), !self.hotkeys.isAvailable(.persistent),
+                  !AXIsProcessTrusted(), ShortcutNotice.take() else { return }
             self.toast.present(.shortcutsOff)
         }
         coreAudioFallback = Task { [weak self] in
@@ -683,7 +690,10 @@ private final class VoiceWebPanel: NSPanel {
     private func startRecording(mode: VoiceMode, persistent: Bool, followUp: Bool = false) {
         let interrupted = computer.commandSource(listening: conversation?.isListening == true ? conversation?.id : nil,
                                                  thinking: conversation?.thinking == true, followUp: followUp)
-        if mode == .dictation, computer.active != nil || practice != nil { stopComputer() }
+        if mode == .dictation {
+            computer.clearDrawings()
+            if computer.active != nil || practice != nil { stopComputer() }
+        }
         loadBackgroundSurfaces()
         // The person is about to speak: Sayzen stops talking.
         speech.stop()
@@ -702,7 +712,7 @@ private final class VoiceWebPanel: NSPanel {
             model.prepareAgentContinuation(notice); continues = true; presentedNoticeID = nil
         }
         islandNotices.setAvailability(voiceBusy: true, surfaceReady: command.isReady)
-        model.toggleRecording(mode: mode, followUp: continues)
+        model.toggleRecording(mode: mode, followUp: continues, drawingSource: interrupted)
         if mode == .assistant, let interrupted, let current = UUID(uuidString: model.currentConversationID) {
             computer.continueFrom(interrupted, in: current)
         }
@@ -849,7 +859,7 @@ private final class VoiceWebPanel: NSPanel {
         if requested == "light" || requested == "dark" { return requested }
         return NSApplication.shared.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? "dark" : "light"
     }
-    /// The installed Claude, Codex or T3 Code app's own icon, read at runtime so Sayzen ships no one else's artwork.
+    /// The installed Claude or Codex app's own icon, read at runtime so Sayzen ships no one else's artwork.
     private func agentIconURL(_ agent: String) -> String? {
         for bundle in AgentKind.appBundles(agent) {
             if let key = assets.applicationIcon(bundleIdentifier: bundle), let url = LocalAssetRegistry.url(for: key) { return url.absoluteString }
@@ -869,6 +879,7 @@ private final class VoiceWebPanel: NSPanel {
         computer.retain(command: continuing ? model.currentConversationID : nil,
                         voice: conversation?.isActive == true ? conversation?.id : nil)
         if listeningConditions.screenLocked || listeningConditions.screensAsleep {
+            computer.clearDrawings()
             if computer.active != nil || practice != nil { stopComputer() }
             conversation?.stopListening(); speech.stop()
         }
@@ -1001,7 +1012,7 @@ private final class VoiceWebPanel: NSPanel {
     private var conversationOnScreen: Bool { conversation.map { !$0.dismissed } ?? false }
     /// The Assistant's tasks the island shows (`AssistantTasks.shown`).
     private var islandTasks: [AssistantTasks.Item] { assistantTasks.shown(sessionOnScreen: conversation.map { !$0.dismissed && $0.kind == .voice } ?? false) }
-    /// While Claude Code, Codex or T3 Code work in the background, the island stays at the notch as a small marker.
+    /// While Claude Code or Codex work in the background, the island stays at the notch as a small marker.
     private var showsAgentsMinimized: Bool {
         !agents.workingTaskSummaries.isEmpty || assistantTasks.active ||
             lastTaskCompletion.map { Date().timeIntervalSince($0) < 12 } == true || markerExpanded && !islandTasks.isEmpty
@@ -1227,6 +1238,8 @@ private final class VoiceWebPanel: NSPanel {
             if model.allowsSystemIntegration { hotkeys.refreshListener() }
             var usage = FnKeyUsage.payload(raw: model.allowsSystemIntegration ? FnKeyUsage.currentRawValue() : nil,
                                       hotkeys: backend.settings["hotkeys"] as? [String: Any] ?? [:], listenerReady: hotkeys.isListening)
+            usage["accessibility"] = AXIsProcessTrusted()
+            usage["input_monitoring"] = CGPreflightListenEventAccess()
             usage["push_to_talk_ready"] = hotkeys.isAvailable(.pushToTalk)
             usage["persistent_ready"] = hotkeys.isAvailable(.persistent)
             usage["command_ready"] = hotkeys.isAvailable(.command)
@@ -1365,7 +1378,7 @@ extension WebCoordinator: ConversationHost {
         stopMicrophoneMonitor()
         // A correction spoken by switching to hands-free still belongs to the same document.
         let previousCommand = model.mode == .assistant && model.phase == .answer ? UUID(uuidString: model.currentConversationID) : nil
-        if model.phase == .answer || model.phase == .error { model.cancel() }
+        if model.phase == .answer || model.phase == .error { model.cancel(continuingDrawing: previousCommand) }
         let timing = AssistantConversation.Timing(silence: .seconds(60 * max(1, backend.settings["assistant_silence_minutes"] as? Double ?? 2)))
         let started = AssistantConversation(host: self, timing: timing)
         if let previousCommand { computer.continueFrom(previousCommand, in: started.id) }
@@ -1376,7 +1389,10 @@ extension WebCoordinator: ConversationHost {
             // A paused conversation can still be transcribing its last words. Its
             // Stop belongs to that turn, never to a newer held Command.
             if let owner = self.computer.active?.operation, owner == started.currentTurn { self.computer.cancel() }
-            if started.isListening { self.speech.stop() }
+            if started.isListening {
+                self.computer.clearDrawings()
+                self.speech.stop()
+            }
             if self.pendingReplySpeech?.turn == started.currentTurn { self.pendingReplySpeech = nil }
         }
         started.onVoiceInterruption = { [weak self, weak started] in

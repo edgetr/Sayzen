@@ -8,10 +8,6 @@ import { applyGlassLook } from "@/lib/glass";
 
 export type Phase = "idle" | "preparing" | "listening" | "transcribing" | "thinking" | "answer" | "error";
 export type AgentSummary = { taskId: string; agent: string; agentName: string; title: string; project: string; startedAtMs?: number; iconUrl?: string;
-  /** T3 Code is waiting for the person in T3 Code (a permission or a question), where it is answered. */
-  waitingInApp?: boolean;
-  /** False when Sayzen can't stop the task (a T3 Code thread): it is opened instead. */
-  canStop?: boolean;
   /** The agent's own step list, reduced to the step it is on out of how many. */
   progress?: { current: number; done: number; total: number } | null;
   billing?: Billing | null };

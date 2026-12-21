@@ -29,7 +29,7 @@ export function Chat({ chat, approvalWaiting }: { chat: ChatState; approvalWaiti
   const last = chat.turns.at(-1);
   // Each new turn, and each piece of a reply as it streams, keeps the latest words in view.
   // Only the card scrolls: the page stays where the person is reading.
-  useEffect(() => { const box = scroller.current; if (box) box.scrollTop = box.scrollHeight; }, [chat.turns.length, last?.reply.length, last?.steps?.length]);
+  useEffect(() => { const box = scroller.current; if (box) box.scrollTop = box.scrollHeight; }, [chat.turns.length, last?.reply.length, last?.steps?.length, last?.results?.length]);
 
   return (
     <Card padded={false} className="overflow-hidden">
@@ -51,6 +51,12 @@ export function Chat({ chat, approvalWaiting }: { chat: ChatState; approvalWaiti
                 {turn.reply ? <Prose text={turn.reply} /> : turn.pending ? (
                   <span className="sz-shimmer text-[14px]">{approvalWaiting ? t("chat.approval") : t("chat.thinking")}</span>
                 ) : null}
+                {turn.results?.map(result => (
+                  <div key={result.id} className="mt-3" data-selectable>
+                    <h3 className="mb-1 text-[13px] font-medium text-muted">{result.title}</h3>
+                    <Prose text={result.reply} />
+                  </div>
+                ))}
               </div>
             </li>
             );

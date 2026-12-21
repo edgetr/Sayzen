@@ -145,7 +145,7 @@ import XCTest
     private static let vocabulary: [VocabularyEntry] = {
         let words = ["Volplane", "Sayzen", "FitLink", "Edgetr", "Gökay", "Ada Yılmaz", "Kadıköy", "Moda", "WhisperKit", "Sparkle", "Convex", "Vercel",
                      "Tailwind", "i18next", "Funnel Display", "Geist Mono", "ensō", "Ultramarine", "Graphite", "Rose", "Iris", "Clay", "notch island",
-                     "Istanbul", "Beşiktaş", "Üsküdar", "TestFlight", "Xcode", "SwiftPM", "Codex", "Claude Code", "T3 Code", "OpenRouter", "Haiku",
+                     "Istanbul", "Beşiktaş", "Üsküdar", "TestFlight", "Xcode", "SwiftPM", "Codex", "Claude Code", "OpenRouter", "Haiku",
                      "Sonnet", "Opus", "Fable", "Liquid Glass", "Icon Composer", "Sofia Sans"]
         return words.map { VocabularyEntry(spoken: $0.lowercased(), written: $0) }
     }()

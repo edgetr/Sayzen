@@ -12,6 +12,8 @@ export type FnKeyUsage = {
   conflict: boolean;
   /** Whether the global shortcut listener runs (it needs Accessibility). */
   listener_ready: boolean;
+  accessibility?: boolean;
+  input_monitoring?: boolean;
   /** Registered shortcuts can still work through Carbon without the listener. */
   push_to_talk_ready?: boolean;
   persistent_ready?: boolean;
@@ -36,7 +38,8 @@ export function useFnKeyUsage() {
     window.addEventListener("focus", check);
     document.addEventListener("visibilitychange", onVisible);
     const stop = listen("settings-changed", check);
-    return () => { window.removeEventListener("focus", check); document.removeEventListener("visibilitychange", onVisible); stop(); };
+    const access = listen("mac-access-changed", check);
+    return () => { window.removeEventListener("focus", check); document.removeEventListener("visibilitychange", onVisible); stop(); access(); };
   }, [check]);
   return { usage, check };
 }

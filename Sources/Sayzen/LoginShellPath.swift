@@ -4,7 +4,7 @@ import os
 
 /// The PATH the person's terminal has. An app opened from the Dock or at login gets only the system's short PATH,
 /// so `claude`, `codex`, `node` or `uvx` installed through npm, bun, Homebrew or a version manager are invisible to
-/// it. Like T3 Code and other apps that drive local CLIs, Sayzen asks the person's login shell once
+/// it. Sayzen asks the person's login shell once
 /// (`$SHELL -ilc`, the way Terminal starts it) and adds what `launchctl` holds, then looks for the agents and runs
 /// them and MCP servers with that PATH, so they find the same programs they would in Terminal.
 enum LoginShellPath {

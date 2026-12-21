@@ -233,7 +233,7 @@ mod tests {
         let config = format!("projectlessWorkspaceRoot = \"/top\"\n[ \"desktop\" ]\r\nother = 1\nprojectlessWorkspaceRoot = '{root}' # mine\n");
         assert_eq!(configured_codex_root(&config).as_deref(), Some(root));
         assert_eq!(configured_codex_root("[desktop]\nprojectlessWorkspaceRoot = \"relative\"\n"), None);
-        assert!(is_worktree_storage_path(r"C:\Users\me\.sayzen\worktrees\app\1") && is_worktree_storage_path("/u/.t3/worktrees/x") && !is_worktree_storage_path("/u/worktrees"));
+        assert!(is_worktree_storage_path(r"C:\Users\me\.sayzen\worktrees\app\1") && is_worktree_storage_path("/u/.codex/worktrees/x") && !is_worktree_storage_path("/u/worktrees"));
     }
 
     #[test]
