@@ -13,6 +13,8 @@ import Foundation
         var reply = ""
         var revision = 0
         var operation = UUID()
+        /// The Home turn that requested this revision. Never part of a model message or saved task.
+        var homeTurn: UUID?
         var history: [[String: Any]] = []
         var tools: [[String: Any]] = []
         var agentID: String?
@@ -80,7 +82,7 @@ import Foundation
         }
     }
 
-    @discardableResult func submit(title: String, prompt: String, id: UUID? = nil) throws -> Item {
+    @discardableResult func submit(title: String, prompt: String, id: UUID? = nil, homeTurn: UUID? = nil) throws -> Item {
         guard !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, prompt.count <= 65_536,
               !title.isEmpty, title.count <= 120 else { throw LocalCommandError(message: words["assistant_tasks.instruction"]) }
         let index: Int
@@ -108,6 +110,7 @@ import Foundation
             items.append(Item(id: UUID(), number: number, session: session, title: title, prompt: prompt, personalResultNotice: words["assistant_tasks.personal_result"]))
             index = items.count - 1
         }
+        items[index].homeTurn = homeTurn
         let result = items[index]
         changed?(); pump()
         return result
@@ -136,9 +139,21 @@ import Foundation
         items[index].history = history
     }
 
+    /// The island can show a private answer while History and Activity keep only a notice.
+    /// Give the requesting chat the same live answer, without adding it to its conversation history.
+    func homeResults(for turn: UUID?) -> [[String: String]] {
+        guard let turn else { return [] }
+        return items.compactMap { item in
+            guard item.homeTurn == turn, item.status == "completed", item.usedPersonalTools,
+                  !item.reply.isEmpty else { return nil }
+            return ["id": item.id.uuidString, "title": item.title, "reply": item.reply]
+        }
+    }
+
     func expirePersonalResults() {
         for index in items.indices where !items[index].active && items[index].usedPersonalTools {
             items[index].reply = items[index].retainedReply
+            items[index].homeTurn = nil
         }
         changed?()
     }
