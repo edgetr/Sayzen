@@ -213,7 +213,11 @@ async function settings() {
   const toggle = computerSwitch(page);
   await toggle.waitFor();
   assert.equal(await toggle.getAttribute("aria-checked"), "false");
+  assert.equal(await page.getByText("Draw on my screen", { exact: true }).count(), 0);
   await toggle.press("Space");
+  await page.getByText("Draw on my screen", { exact: true }).waitFor();
+  await page.getByText(/Tell me more about 2/).waitFor();
+  await page.getByText(/Copy for Excalidraw/).waitFor();
   await page.getByText("“Actually, 16 points.”").waitFor();
   await page.getByText(/English Format › Font menu/).waitFor();
   const sample = JSON.parse(fs.readFileSync(new URL("../../i18n/en/menu.json", import.meta.url), "utf8")).computer.sample_text;

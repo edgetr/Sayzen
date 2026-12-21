@@ -128,7 +128,80 @@ enum ComputerPicture {
         }
     }
 
+    private var controls: NSPanel?
+    var drawingVisible: Bool { controls?.isVisible == true }
+    var onDismiss: () -> Void = {}
+
+    private nonisolated static func visible(_ drawing: ScreenDrawing, window: ComputerWindow, pid: pid_t) async -> Bool {
+        guard AXIsProcessTrusted(), let expected = window.identity, expected.belongs(to: pid),
+              let focus = try? ComputerAX(AXUIElementCreateApplication(pid)).attributes(["AXFocusedWindow"]),
+              ComputerAX(focus["AXFocusedWindow"]) == expected,
+              let attrs = try? expected.attributes(["AXPosition", "AXSize", "AXMinimized", "AXSheets", "AXTitle"]),
+              ComputerAX.frame(attrs) == window.frame, attrs["AXMinimized"] as? Bool != true,
+              (attrs["AXTitle"] as? String ?? "").utf8.elementsEqual(window.title.utf8),
+              (attrs["AXSheets"] as? [AnyObject] ?? []).isEmpty else { return false }
+        for item in drawing.items {
+            guard let control = item.control else { continue }
+            guard !Task.isCancelled,
+                  let current = try? control.attributes(["AXPosition", "AXSize", "AXHidden"]),
+                  current["AXHidden"] as? Bool != true, let frame = ComputerAX.frame(current),
+                  frame.intersection(window.frame) == item.rect.offsetBy(dx: window.frame.minX, dy: window.frame.minY)
+            else { return false }
+        }
+        return true
+    }
+
+    func show(_ drawing: ScreenDrawing, window: ComputerWindow, pid: pid_t) throws {
+        hide()
+        guard let primary = NSScreen.screens.first, window.identity != nil,
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { throw ComputerError.changed }
+        let frame = Self.appKitFrame(window.frame, primaryHeight: primary.frame.height)
+        let plan = try DrawingLayout(drawing, size: frame.size)
+        let toolbar = Self.appKitFrame(plan.toolbar, primaryHeight: frame.height).offsetBy(dx: frame.minX, dy: frame.minY)
+        guard NSScreen.screens.contains(where: { $0.frame.contains(toolbar) }) else { throw ComputerError.changed }
+        func panelFor(_ rect: CGRect, _ view: NSView) -> NSPanel {
+            let panel = NSPanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            panel.isOpaque = false
+            panel.backgroundColor = .clear
+            panel.hasShadow = false
+            panel.level = .floating
+            panel.sharingType = .none
+            panel.collectionBehavior = [.transient, .fullScreenAuxiliary, .ignoresCycle]
+            panel.contentView = view
+            return panel
+        }
+        let view = DrawingView(plan: plan, frame: CGRect(origin: .zero, size: frame.size))
+        view.dismissSketch = { [weak self] in self?.onDismiss() }
+        let ink = panelFor(frame, view)
+        ink.ignoresMouseEvents = !drawing.sketch
+        let buttons = DrawingControls(plan: plan)
+        let bar = panelFor(toolbar, buttons)
+        buttons.dismiss = { [weak self] in self?.onDismiss() }
+        buttons.canCopy = { [weak self, weak ink] in
+            self?.panel === ink && ink?.isVisible == true && AXIsProcessTrusted()
+                && NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+        }
+        panel = ink
+        controls = bar
+        ink.orderFrontRegardless()
+        bar.orderFrontRegardless()
+        monitor = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]) { [weak self] _ in
+            self?.onDismiss()
+        }
+        removal = Task { [weak self] in
+            let deadline = ContinuousClock.now + .seconds(90)
+            while ContinuousClock.now < deadline {
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+                      await Self.visible(drawing, window: window, pid: pid) else { break }
+            }
+            if !Task.isCancelled { self?.onDismiss() }
+        }
+    }
+
     func hide() {
+        controls?.orderOut(nil)
+        controls = nil
         if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
         removal?.cancel()
         removal = nil

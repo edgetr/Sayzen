@@ -17,7 +17,17 @@
     "shortcut": "Check Sayzen’s access in Privacy settings to use fn and modifier shortcuts.",
     "listener": "Sayzen couldn’t start listening for shortcuts. Check Privacy settings in Sayzen."
   },
+  "drawing": {
+    "title": "Sayzen drawing",
+    "copy": "Copy for Excalidraw",
+    "paste": "Paste on the Excalidraw canvas to edit the shapes.",
+    "close": "Clear drawing",
+    "copied": "Copied · Paste with ⌘V",
+    "failed": "Couldn’t copy"
+  },
   "computer": {
+    "drawing": "I couldn’t fit that drawing here. Try a larger window or ask for fewer details.",
+    "drawingExpired": "I lost track of that spot. Ask me to mark the window again.",
     "title": "Computer use",
     "paused": "Turn off Computer use in Settings › Assistant before enabling automatic screenshots.",
     "private_reply": "Window details and the reply were used for this request only.",

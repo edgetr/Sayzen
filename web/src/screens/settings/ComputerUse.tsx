@@ -115,6 +115,16 @@ export function ComputerUse() {
           </div>
         </SettingRow>
       )}
+      {data.enabled && (
+        <SettingRow title={t("computer.drawing")} description={t("computer.drawing_note")}>
+          <div className="space-y-1 border-l-2 border-line-strong pl-3 text-[13px] leading-5 text-ink" data-selectable>
+            <p>{t("computer.circle")}</p>
+            <p>{t("computer.explain")}</p>
+            <p>{t("computer.sketch")}</p>
+          </div>
+          <p className="mt-2 text-[13px] leading-5 text-muted">{t("computer.copy")}</p>
+        </SettingRow>
+      )}
       {data.enabled && !data.screen && (
         <SettingRow title={t("computer.pictures")} description={t("computer.pictures_note")} control={allow("screen_recording")} />
       )}

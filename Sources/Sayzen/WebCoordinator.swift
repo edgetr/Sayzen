@@ -458,6 +458,7 @@ private final class VoiceWebPanel: NSPanel {
         hotkeys.onCancel = { [weak self] in
             guard let self, self.allowsSessionKey(53) else { return }
             if self.computer.active != nil { self.stopComputer(); return }
+            if self.computer.guide.drawingVisible { self.computer.clearDrawings(); return }
             if self.practice != nil && !self.conversationOnScreen && self.model.phase == .idle { self.closePractice(); return }
             if self.islandConfirmation, let request = self.islandKeys.declines { self.command.emit("island-decline", ["requestId": request]) }
             // Esc while annotating discards the recording, keeping nothing; on a result, it closes it.
@@ -690,7 +691,10 @@ private final class VoiceWebPanel: NSPanel {
     private func startRecording(mode: VoiceMode, persistent: Bool, followUp: Bool = false) {
         let interrupted = computer.commandSource(listening: conversation?.isListening == true ? conversation?.id : nil,
                                                  thinking: conversation?.thinking == true, followUp: followUp)
-        if mode == .dictation, computer.active != nil || practice != nil { stopComputer() }
+        if mode == .dictation {
+            computer.clearDrawings()
+            if computer.active != nil || practice != nil { stopComputer() }
+        }
         loadBackgroundSurfaces()
         // The person is about to speak: Sayzen stops talking.
         speech.stop()
@@ -876,6 +880,7 @@ private final class VoiceWebPanel: NSPanel {
         computer.retain(command: continuing ? model.currentConversationID : nil,
                         voice: conversation?.isActive == true ? conversation?.id : nil)
         if listeningConditions.screenLocked || listeningConditions.screensAsleep {
+            computer.clearDrawings()
             if computer.active != nil || practice != nil { stopComputer() }
             conversation?.stopListening(); speech.stop()
         }
@@ -1385,7 +1390,10 @@ extension WebCoordinator: ConversationHost {
             // A paused conversation can still be transcribing its last words. Its
             // Stop belongs to that turn, never to a newer held Command.
             if let owner = self.computer.active?.operation, owner == started.currentTurn { self.computer.cancel() }
-            if started.isListening { self.speech.stop() }
+            if started.isListening {
+                self.computer.clearDrawings()
+                self.speech.stop()
+            }
             if self.pendingReplySpeech?.turn == started.currentTurn { self.pendingReplySpeech = nil }
         }
         started.onVoiceInterruption = { [weak self, weak started] in

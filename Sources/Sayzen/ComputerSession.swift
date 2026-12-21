@@ -3,8 +3,11 @@ import AppKit
 protocol ComputerOperating: Actor {
     func identify() throws -> ComputerWindow
     func observe(query: String) throws -> ComputerSnapshot
+    func atPointer(_ point: CGPoint) throws -> ComputerSnapshot
     func prepare(action: String, id: String, value: String, query: String) throws -> ComputerPlan
     func perform(_ plan: ComputerPlan) async throws -> ComputerSnapshot
+    func drawing(_ marks: [ScreenDrawing.Mark], number: Int?) throws -> ScreenDrawing
+    func revisit(_ target: DrawingReference.Target) throws -> ComputerSnapshot
     func checkWindow() throws -> ComputerWindow
 }
 extension ComputerDriver: ComputerOperating {}
@@ -15,6 +18,7 @@ struct ComputerFocus {
     let foreground: pid_t?
     let practice: ComputerPractice?
     let window: Task<ComputerAX?, Never>?
+    var pointer: CGPoint?
 
     /// A hands-free utterance can last long enough for a document switch before transcription.
     /// Take only the window reference when speech begins. Never wait for AX on the audio path.
@@ -50,7 +54,11 @@ struct ComputerFocus {
     }
     var attended: (UUID) -> Bool = { _ in false }
     var changed: () -> Void = {}
-    var guide = ComputerGuide()
+    let guide = ComputerGuide()
+    lazy var presentDrawing: (ScreenDrawing, ComputerWindow, pid_t) throws -> Void = { [weak self] drawing, window, pid in
+        guard let self else { throw ComputerError.interrupted }
+        try self.guide.show(drawing, window: window, pid: pid)
+    }
     var resolve = ComputerTarget.resolve
     var makeDriver: (ComputerTarget, ComputerPermit) -> any ComputerOperating = { target, permit in
         ComputerDriver(pid: target.pid, background: target.background, live: { permit.live })
@@ -64,7 +72,8 @@ struct ComputerFocus {
     func focus(_ foreground: pid_t?, window: Task<ComputerAX?, Never>? = nil, sample: ComputerPractice? = nil) -> ComputerFocus? {
         guard enabled else { return nil }
         return ComputerFocus(revision: revision, foreground: foreground, practice: sample ?? practice,
-                             window: window ?? (observeInput ? foreground.map(ComputerFocus.window(at:)) : nil))
+                             window: window ?? (observeInput ? foreground.map(ComputerFocus.window(at:)) : nil),
+                             pointer: observeInput ? CGEvent(source: nil)?.location : nil)
     }
 
     /// A correction must return to the *same window*, including when two documents have
@@ -74,6 +83,7 @@ struct ComputerFocus {
         let window: ComputerAX?
         let title: String
         var formatting: String?
+        var drawing: DrawingReference?
     }
     private var previous = [UUID: Destination]()
 
@@ -102,6 +112,15 @@ struct ComputerFocus {
         return target
     }
 
+    func drawing(_ conversation: UUID) -> DrawingReference? {
+        guard let reference = previous[conversation]?.drawing, reference.expires > .now else { return nil }
+        return reference
+    }
+
+    func setDrawing(_ drawing: DrawingReference?, for conversation: UUID) {
+        previous[conversation]?.drawing = drawing
+    }
+
     func recordFormatting(_ conversation: UUID, action: String?) {
         previous[conversation]?.formatting = action
     }
@@ -109,6 +128,10 @@ struct ComputerFocus {
     /// Only the kind of action crosses modes, never text read from the screen.
     func followUpHint(_ conversation: UUID) -> String {
         guard let last = previous[conversation] else { return "" }
+        if let reference = drawing(conversation) {
+            return " The active drawing has callouts " + reference.targets.map { String($0.number) }.joined(separator: ", ")
+                + ". For a numbered follow-up call explain directly with the number as value."
+        }
         if last.app.background {
             return " For a correction to the same background task, observe with background true. The app may be omitted for that correction."
         }
@@ -134,7 +157,15 @@ struct ComputerFocus {
         previous = previous.filter { $0.key == voice || $0.key.uuidString == command }
     }
 
-    init(runtime: MCPRuntime) { self.runtime = runtime }
+    init(runtime: MCPRuntime) {
+        self.runtime = runtime
+        guide.onDismiss = { [weak self] in self?.clearDrawings() }
+    }
+
+    func clearDrawings() {
+        for id in previous.keys { previous[id]?.drawing = nil }
+        guide.hide()
+    }
 
     func claim(_ turn: ComputerTurn) throws {
         guard active == nil || active === turn else { throw ComputerError.blocked }
@@ -157,6 +188,7 @@ struct ComputerFocus {
     }
 
     func invalidate() {
+        clearDrawings()
         revision = UUID()
         cancel()
     }
@@ -197,6 +229,8 @@ struct ComputerFocus {
         if let verifiedSize { return words["computer.verified_size", values: ["size": String(verifiedSize)]] }
         return reply
     }
+    private var drawn = false
+    private var expanding: Int?
     private var calls = 0
     var used: Bool { calls > 0 }
     var instructions: String {
@@ -276,25 +310,46 @@ struct ComputerFocus {
             guard calls <= 16 else { throw ComputerError.limit }
             let request = try ComputerRequest(arguments)
             try check()
+            guard !drawn, expanding == nil || request.action == "draw" else { throw ComputerError.invalid }
+            if request.action == "clear_drawing" {
+                guard calls == 1 else { throw ComputerError.invalid }
+                try session.claim(self)
+                session.clearDrawings()
+                drawn = true
+                return "Drawing cleared."
+            }
+            if request.action == "explain", session.drawing(conversation) == nil { throw ComputerError.drawingExpired }
             if driver == nil {
-                guard request.action == "observe" else { throw ComputerError.invalid }
+                guard ["observe", "illustrate", "sketch", "explain"].contains(request.action) else { throw ComputerError.invalid }
                 try await open(request, arguments: arguments)
             }
             try check()
             guard let target, let driver, target.matches(request) else { throw ComputerError.target }
             session.guide.hide()
+            if ["draw", "illustrate", "sketch", "explain"].contains(request.action) {
+                guard !target.background, focus.practice == nil, lastChangeVerified == nil else { throw ComputerError.invalid }
+                return try await draw(request, driver: driver, app: target, arguments: arguments)
+            }
             if request.action == "vision" {
                 return try await inspectImage(driver, request: request, arguments: arguments)
             }
             let result: ComputerSnapshot
             if ["observe", "verify"].contains(request.action) {
                 show(request.action == "observe" ? "observing" : "verifying")
-                result = try await driver.observe(query: request.query)
+                if request.action == "observe", request.query == "pointer" {
+                    guard !target.background, let point = focus.pointer, approved?.frame.contains(point) == true else {
+                        throw ComputerError.target
+                    }
+                    result = try await driver.atPointer(point)
+                } else {
+                    result = try await driver.observe(query: request.query)
+                }
                 needsVerification = false
             } else {
                 let plan = try await driver.prepare(action: request.action, id: request.id, value: request.value, query: request.query)
                 try check()
                 if request.action != "point" {
+                    session.clearDrawings()
                     try await ask(plan.detail, arguments: arguments)
                 }
                 show(request.action == "point" ? "guiding" : "acting")
@@ -361,10 +416,13 @@ struct ComputerFocus {
         guard session.matchesPrevious(conversation, app: app, window: window),
               focus.practice?.matches(app, window) != false else { throw ComputerError.changed }
         approved = window
-        try await ask(words["computer.read", values: ["provider": provider]], arguments: arguments)
+        // A blank sketch uses only local geometry. No observation, screenshot or further action follows it.
+        if request.action != "sketch" {
+            try await ask(words["computer.read", values: ["provider": provider]], arguments: arguments)
+        }
         guard try await driver.identify() == window else { throw ComputerError.changed }
         try check()
-        session.remember(conversation, app: app, window: window)
+        if request.action != "sketch" { session.remember(conversation, app: app, window: window) }
     }
 
     private func show(_ phase: String) {
@@ -396,7 +454,71 @@ struct ComputerFocus {
         try check()
     }
 
-    private func inspectImage(_ driver: any ComputerOperating, request: ComputerRequest, arguments: [String: Any]) async throws -> String {
+    private func draw(_ request: ComputerRequest, driver: any ComputerOperating, app: ComputerTarget,
+                      arguments: [String: Any]) async throws -> String {
+        guard let window = approved, try await driver.identify() == window else { throw ComputerError.changed }
+        try check()
+        let size = window.frame.size
+        guard (380...12_000).contains(size.width), (260...12_000).contains(size.height),
+              size.width * size.height <= 48_000_000 else { throw ComputerError.drawing }
+        let area = CGRect(origin: .zero, size: size)
+        let drawing: ScreenDrawing
+        switch request.action {
+        case "sketch":
+            drawing = try .scaled(request.marks, in: area.insetBy(dx: 36, dy: 48), sketch: true)
+        case "draw":
+            guard expanding == nil || request.marks.count == 1 else { throw ComputerError.drawing }
+            drawing = try await driver.drawing(request.marks, number: expanding)
+        default:
+            var region: CGRect?
+            if request.action == "explain" {
+                guard calls == 1, let number = Int(request.value), let map = session.drawing(conversation) else {
+                    throw ComputerError.drawingExpired
+                }
+                let target = try map.target(number, window: window)
+                expanding = number
+                if target.control != nil {
+                    let fresh = try await driver.revisit(target)
+                    try check()
+                    return Self.observation("Callout \(number). Use draw with just this fresh id and a more detailed label. " + fresh.text)
+                }
+                region = target.rect.applying(.init(scaleX: 1000 / size.width, y: 1000 / size.height))
+            }
+            var question = ScreenDrawing.picturePrompt(request.query, area: region)
+            if region == nil, request.query == "pointer" {
+                guard let point = focus.pointer, window.frame.contains(point) else { throw ComputerError.target }
+                let x = Int(1000 * (point.x - window.frame.minX) / size.width)
+                let y = Int(1000 * (point.y - window.frame.minY) / size.height)
+                question += " Circle the object under the pointer at x \(x), y \(y) in thousandths. Return only one target."
+            }
+            let answer = try await inspectImage(driver, request: request, arguments: arguments, question: question)
+            let marks = try ScreenDrawing.fromPicture(answer)
+            guard expanding == nil || marks.count == 1 else { throw ComputerError.drawing }
+            if let region, let located = marks.first?.bounds, !region.intersects(located) { throw ComputerError.drawingExpired }
+            if region == nil, request.query == "pointer", let point = focus.pointer {
+                let local = CGPoint(x: 1000 * (point.x - window.frame.minX) / size.width,
+                                    y: 1000 * (point.y - window.frame.minY) / size.height)
+                guard marks.count == 1, marks.first?.bounds?.insetBy(dx: -5, dy: -5).contains(local) == true else {
+                    throw ComputerError.drawingExpired
+                }
+            }
+            drawing = try .scaled(marks, in: area, sketch: false, number: expanding)
+        }
+        try check()
+        guard try await driver.identify() == window else { throw ComputerError.changed }
+        try check()
+        show("guiding")
+        try session.presentDrawing(drawing, window, app.pid)
+        if expanding == nil {
+            session.setDrawing(drawing.sketch ? nil : DrawingReference(drawing, frame: window.frame), for: conversation)
+        }
+        drawn = true
+        return drawing.sketch ? "Sketch displayed. Copy for Excalidraw is available. No document changed."
+            : "Showing callouts " + drawing.items.compactMap { $0.number.map(String.init) }.joined(separator: ", ") + ". No document changed."
+    }
+
+    private func inspectImage(_ driver: any ComputerOperating, request: ComputerRequest, arguments: [String: Any],
+                              question: String? = nil) async throws -> String {
         guard let target, images < 2 else { throw ComputerError.limit }
         guard session.screenAllowed() else { throw ComputerError.image }
         images += 1
@@ -413,14 +535,14 @@ struct ComputerFocus {
         try check()
         show("looking")
         let answer: String
-        do { answer = try await vision(picture, request.query) }
+        do { answer = try await vision(picture, question ?? request.query) }
         catch is CancellationError { throw CancellationError() }
         catch { throw ComputerError.vision }
         try check()
         guard try await driver.checkWindow() == window else { throw ComputerError.changed }
         try check()
         needsVerification = false
-        return Self.observation(answer)
+        return question == nil ? Self.observation(answer) : answer
     }
 
     static func focusAllowed(_ front: pid_t?, app: ComputerTarget, waiting: Bool) -> Bool {
