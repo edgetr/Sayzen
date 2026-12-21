@@ -8,7 +8,7 @@ final class AgentModelCatalogTests: XCTestCase {
             XCTAssertEqual(AgentModelLabel.display(value, agent: "codex"), label, value)
         }
         let claude = AgentModelCatalog(agent: "claude")
-        XCTAssertEqual(claude.resolve(configuredModel: " OpUs ", configuredReasoning: nil).model, "claude-opus-5-5", "a configured alias is normalized")
+        XCTAssertEqual(claude.resolve(configuredModel: " OpUs ", configuredReasoning: nil).model, "claude-opus-5-6", "a configured alias is normalized")
         XCTAssertEqual(claude.resolve(configuredModel: "opus", configuredReasoning: nil, taskModel: " OPUS ").model, " OPUS ", "an explicit task model stays literal")
         XCTAssertEqual(AgentModelCatalog(agent: "codex").resolve(configuredModel: "OpUs", configuredReasoning: nil).model, "OpUs")
         let codex = AgentModelCatalog(agent: "codex", models: [.init(value: "gpt-6.1-sol", label: "Provider's exact label", reasoningLevels: ["high"])])

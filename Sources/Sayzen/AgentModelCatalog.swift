@@ -108,8 +108,8 @@ struct AgentModelCatalog: Sendable {
         value.utf8.map { (65...90).contains($0) ? $0 + 32 : $0 }
     }
     private static func byteEqual(_ left: String, _ right: String) -> Bool { left.utf8.elementsEqual(right.utf8) }
-    private static let claudeModels = ["opus", "sonnet", "haiku", "fable"].map {
-        Model(value: "claude-\($0)-\($0 == "fable" ? "5-1" : "5-5")",
-              label: "Claude \($0.capitalized) \($0 == "fable" ? "5.1" : "5.5")", reasoningLevels: [])
+    private static let claudeModels = [("opus", "5.6"), ("sonnet", "5.6"), ("haiku", "5.5"), ("fable", "5.1")].map { family, version in
+        Model(value: "claude-\(family)-\(version.replacingOccurrences(of: ".", with: "-"))",
+              label: "Claude \(family.capitalized) \(version)", reasoningLevels: [])
     }
 }
