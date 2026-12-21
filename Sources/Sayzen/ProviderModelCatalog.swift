@@ -36,8 +36,8 @@ enum ModelCatalogBuilder {
     // Picker order. The fallback IDs are used until the provider's model list has been fetched once.
     static let anthropicFamilies = [
         Family(key: "fable", fallbackID: "claude-fable-5-1", fallbackLabel: "Fable 5.1"),
-        Family(key: "opus", fallbackID: "claude-opus-5-5", fallbackLabel: "Opus 5.5"),
-        Family(key: "sonnet", fallbackID: "claude-sonnet-5-5", fallbackLabel: "Sonnet 5.5"),
+        Family(key: "opus", fallbackID: "claude-opus-5-6", fallbackLabel: "Opus 5.6"),
+        Family(key: "sonnet", fallbackID: "claude-sonnet-5-6", fallbackLabel: "Sonnet 5.6"),
         Family(key: "haiku", fallbackID: "claude-haiku-5-5", fallbackLabel: "Haiku 5.5"),
     ]
     static let openAIFamilies = [
@@ -50,7 +50,7 @@ enum ModelCatalogBuilder {
     static let openRouterPopularCount = 3
     /// Offered after the free router until OpenRouter's usage rankings are known (they need the user's key).
     static let openRouterRecommended = [
-        ModelChoice(value: "anthropic/claude-sonnet-5.5", label: "Anthropic: Claude Sonnet 5.5", modelID: "anthropic/claude-sonnet-5.5"),
+        ModelChoice(value: "anthropic/claude-sonnet-5.6", label: "Anthropic: Claude Sonnet 5.6", modelID: "anthropic/claude-sonnet-5.6"),
         ModelChoice(value: "google/gemini-3.5-flash", label: "Google: Gemini 3.5 Flash", modelID: "google/gemini-3.5-flash"),
         ModelChoice(value: "deepseek/deepseek-v4.1-flash", label: "DeepSeek: DeepSeek V4.1 Flash", modelID: "deepseek/deepseek-v4.1-flash"),
     ]

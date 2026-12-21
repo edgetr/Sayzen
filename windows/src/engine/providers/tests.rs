@@ -104,7 +104,7 @@ async fn provider_settings_are_validated_and_kept_in_the_frontend_state() {
     assert_eq!((saved["openai_reasoning"].as_str(), saved["anthropic_reasoning"].as_str()), (Some("high"), Some("xhigh")));
     // A legacy Turkish choice is any language, which Whisper detects.
     assert_eq!((saved["language"].as_str(), saved["whisper_model"].as_str()), (Some("auto"), Some("small")));
-    assert_eq!(engine.assistant_model(true).2, "claude-opus-5-5");
+    assert_eq!(engine.assistant_model(true).2, "claude-opus-5-6");
     assert!(platform.events.lock().unwrap().iter().any(|(_, event, payload)| event == "settings-changed" && payload["selected_languages"] == json!(["any"])));
 
     let file: Value = serde_json::from_slice(&std::fs::read(dir.join("frontend-state.json")).unwrap()).unwrap();

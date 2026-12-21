@@ -165,9 +165,9 @@ async fn a_claude_task_streams_its_plan_usage_and_answer() {
     let listed = engine.invoke("get_agent_tasks", json!({}), Surface::Main).await.unwrap();
     assert_eq!(listed[0]["progress"], json!({"current": 2, "done": 1, "total": 3}));
     let options = engine.invoke("get_agent_task_run_options", json!({"taskId": id}), Surface::Main).await.unwrap();
-    assert_eq!(options["models"][0]["label"], "Claude Opus 5.5");
-    let changed = engine.invoke("set_agent_task_run", json!({"taskId": id, "model": "claude-sonnet-5-5", "reasoning": "HIGH"}), Surface::Main).await.unwrap();
-    assert_eq!((changed["model"].as_str(), changed["reasoning"].as_str()), (Some("claude-sonnet-5-5"), Some("high")));
+    assert_eq!(options["models"][0]["label"], "Claude Opus 5.6");
+    let changed = engine.invoke("set_agent_task_run", json!({"taskId": id, "model": "claude-sonnet-5-6", "reasoning": "HIGH"}), Surface::Main).await.unwrap();
+    assert_eq!((changed["model"].as_str(), changed["reasoning"].as_str()), (Some("claude-sonnet-5-6"), Some("high")));
     assert_eq!(engine.invoke("set_agent_task_run", json!({"taskId": id, "model": "gpt-9"}), Surface::Main).await.unwrap_err().code, "invalid_request");
     engine.invoke("open_agent_task", json!({"taskId": id}), Surface::Main).await.unwrap();
     assert_eq!(platform.opened.lock().unwrap().last().map(String::as_str), Some(folder.as_str()), "opened in Explorer");

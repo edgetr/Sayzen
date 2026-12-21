@@ -39,7 +39,11 @@ const CLAUDE_FAMILIES: [&str; 4] = ["opus", "sonnet", "haiku", "fable"];
 
 fn claude_models() -> Vec<AgentModel> {
     CLAUDE_FAMILIES.iter().map(|family| {
-        let version = if *family == "fable" { ("5-1", "5.1") } else { ("5-5", "5.5") };
+        let version = match *family {
+            "fable" => ("5-1", "5.1"),
+            "haiku" => ("5-5", "5.5"),
+            _ => ("5-6", "5.6"),
+        };
         let mut name = family.to_string();
         name[..1].make_ascii_uppercase();
         AgentModel { value: format!("claude-{family}-{}", version.0), label: format!("Claude {name} {}", version.1), reasoning_levels: vec![] }
@@ -164,7 +168,7 @@ mod tests {
     fn claude_aliases_name_the_current_model_and_keep_unknown_ones() {
         let catalog = AgentModelCatalog::new("claude", None);
         let selection = catalog.resolve(Some(" Opus "), Some("HIGH"), None, None);
-        assert_eq!(selection.model.as_deref(), Some("claude-opus-5-5"));
+        assert_eq!(selection.model.as_deref(), Some("claude-opus-5-6"));
         assert_eq!(selection.reasoning.as_deref(), Some("high"));
         let custom = catalog.resolve(Some("claude-sonnet-5-5"), None, Some("claude-sonnet-4-5-20250929[1m]"), Some("bogus"));
         assert_eq!(custom.models.last().unwrap().label, "Claude Sonnet 4.5 (1m)");

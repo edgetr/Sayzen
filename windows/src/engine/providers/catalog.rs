@@ -55,8 +55,8 @@ impl Family {
 // Picker order. The fallback IDs are used until the provider's model list has been fetched once.
 const ANTHROPIC_FAMILIES: [Family; 4] = [
     Family { key: "fable", fallback_id: "claude-fable-5-1", fallback_label: "Fable 5.1" },
-    Family { key: "opus", fallback_id: "claude-opus-5-5", fallback_label: "Opus 5.5" },
-    Family { key: "sonnet", fallback_id: "claude-sonnet-5-5", fallback_label: "Sonnet 5.5" },
+    Family { key: "opus", fallback_id: "claude-opus-5-6", fallback_label: "Opus 5.6" },
+    Family { key: "sonnet", fallback_id: "claude-sonnet-5-6", fallback_label: "Sonnet 5.6" },
     Family { key: "haiku", fallback_id: "claude-haiku-5-5", fallback_label: "Haiku 5.5" },
 ];
 const OPENAI_FAMILIES: [Family; 4] = [
@@ -73,7 +73,7 @@ fn free_router() -> ModelChoice { ModelChoice::new(FREE_ROUTER_ID, "Free models 
 /// Offered after the free router until OpenRouter's usage rankings are known (they need the person's key).
 fn openrouter_recommended() -> Vec<ModelChoice> {
     vec![
-        ModelChoice::pinned("anthropic/claude-sonnet-5.5", "Anthropic: Claude Sonnet 5.5"),
+        ModelChoice::pinned("anthropic/claude-sonnet-5.6", "Anthropic: Claude Sonnet 5.6"),
         ModelChoice::pinned("google/gemini-3.5-flash", "Google: Gemini 3.5 Flash"),
         ModelChoice::pinned("deepseek/deepseek-v4.1-flash", "DeepSeek: DeepSeek V4.1 Flash"),
     ]
