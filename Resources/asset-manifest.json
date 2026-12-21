@@ -15,9 +15,9 @@
       "role": "Finder, Dock and application icon",
       "path": "Resources/AppIcon.icns",
       "bundle_path": "Contents/Resources/AppIcon.icns",
-      "bytes": 1707480,
-      "sha256": "5792eaaa3de5a0a2e448351da93e8423f8a6230dfb12c3b51ab9b2c9b974fe86",
-      "source": "Drawn by scripts/design/icon.py: Icon Composer documents assets/brand/sayzen-brush/Sayzen.icon and Sayzen-small.icon, rendered by ictool at design generation 27 (copy of assets/brand/sayzen-brush/Sayzen.icns)",
+      "bytes": 1639340,
+      "sha256": "b29cea122a4e1b9882adf2f1cdac1b7fd887bc8d572c7788da28227688dfe8c4",
+      "source": "Drawn by scripts/design/icon.py: Icon Composer document assets/brand/sayzen-brush/Sayzen.icon, rendered by ictool at design generation 27 (copy of assets/brand/sayzen-brush/Sayzen.icns)",
       "consumers": [
         "Resources/Info.plist:CFBundleIconFile"
       ]

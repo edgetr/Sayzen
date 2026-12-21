@@ -7,7 +7,7 @@ import Foundation
 struct ConnectionEntry: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         /// Sayzen's own tools ("system:calendar"), on while they're enabled.
-        case mac(tools: [String])
+        case mac(tools: [String], bundleID: String)
         case google(GoogleService)
         /// A remote MCP server that signs in with OAuth.
         case remote(URL)
@@ -29,9 +29,9 @@ enum ConnectionCatalog {
     /// Sayzen can sign in without being registered with the service first. Slack, GitHub, Box and Asana didn't, and
     /// are left out until Sayzen has a client registered with each.
     static let entries: [ConnectionEntry] = [
-        .init(id: "apple-calendar", name: "Calendar", kind: .mac(tools: ["system:calendar"]), category: .mail, site: "https://support.apple.com/guide/calendar"),
-        .init(id: "apple-reminders", name: "Reminders", kind: .mac(tools: ["system:reminders"]), category: .mail, site: "https://support.apple.com/guide/reminders"),
-        .init(id: "apple-mail", name: "Mail", kind: .mac(tools: ["system:mail"]), category: .mail, site: "https://support.apple.com/guide/mail"),
+        .init(id: "apple-calendar", name: "Calendar", kind: .mac(tools: ["system:calendar"], bundleID: "com.apple.iCal"), category: .mail, site: "https://support.apple.com/guide/calendar"),
+        .init(id: "apple-reminders", name: "Reminders", kind: .mac(tools: ["system:reminders"], bundleID: "com.apple.reminders"), category: .mail, site: "https://support.apple.com/guide/reminders"),
+        .init(id: "apple-mail", name: "Mail", kind: .mac(tools: ["system:mail"], bundleID: "com.apple.mail"), category: .mail, site: "https://support.apple.com/guide/mail"),
         .init(id: "gmail", name: "Gmail", kind: .google(.gmail), category: .mail, site: "https://mail.google.com"),
         .init(id: "google-calendar", name: "Google Calendar", kind: .google(.calendar), category: .mail, site: "https://calendar.google.com"),
         .init(id: "google-drive", name: "Google Drive", kind: .google(.drive), category: .files, site: "https://drive.google.com"),

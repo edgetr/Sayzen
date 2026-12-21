@@ -1073,7 +1073,7 @@ private actor MCPConnection {
         }
         // Apple's Calendar, Reminders and Mail are Sayzen's own tools, listed as connections.
         var connectionOf: [String:String] = [:]
-        for entry in ConnectionCatalog.entries { if case .mac(let keys) = entry.kind { for key in keys { connectionOf[key] = entry.id } } }
+        for entry in ConnectionCatalog.entries { if case .mac(let keys, _) = entry.kind { for key in keys { connectionOf[key] = entry.id } } }
         for (key,value) in builtins where value.listedInSettings { listedTools.append(["server_id":value.server,"server_name":value.server,"name":value.name,"title":value.title,"description":value.description,"inputSchema":value.schema,"enabled":builtinEnabled[key] != false,"available":true,"user_toggleable":true,"connection":connectionOf[key] as Any? ?? NSNull()]) }
         return ["servers":listed,"tools":listedTools,"allow_all_tools":allowAllTools,"tool_options":toolOptions.raw,"connection_order":connectionOrder]
     }

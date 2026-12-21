@@ -69,12 +69,13 @@ extension WebCoordinator {
         case "refresh_connection":
             // Trying a failed connection again: its tools are listed anew, and a failure comes back worded.
             guard let server = mcp.connectionServerID(try key()) else { throw LocalCommandError(message: "This connection isn't set up.", code: "connection_unknown") }
-            _ = try await mcp.invoke("refresh_mcp_server_tools", args: ["id": server]); return await connectionsPayload()
+            _ = try await mcp.invoke("refresh_mcp_server_tools", args: ["id": server])
+            return await connectionsPayload(retrying: server)
         case "disconnect": try await disconnect(try key()); return await connectionsPayload()
         case "set_connection_enabled":
             guard let enabled = args["enabled"] as? Bool else { throw LocalCommandError(message: "On or off?") }
             let id = try key()
-            if !id.hasPrefix("server:"), let entry = ConnectionCatalog.entry(id), case .mac(let tools) = entry.kind { try mcp.setBuiltinsEnabled(tools, enabled) }
+            if !id.hasPrefix("server:"), let entry = ConnectionCatalog.entry(id), case .mac(let tools, _) = entry.kind { try mcp.setBuiltinsEnabled(tools, enabled) }
             else if let server = mcp.connectionServerID(id) { try await mcp.setServerEnabled(server, enabled) }
             else { throw LocalCommandError(message: "This connection isn't set up.", code: "connection_unknown") }
             return await connectionsPayload()
@@ -89,7 +90,7 @@ extension WebCoordinator {
     }
 
     /// Everything the page shows: the catalog with each entry's state, the person's own servers, and the order.
-    func connectionsPayload() async -> [String: Any] {
+    func connectionsPayload(retrying: String? = nil) async -> [String: Any] {
         let listing: [String: Any], configurationError: String?
         do { listing = try mcp.listing(); configurationError = nil } catch { listing = [:]; configurationError = error.localizedDescription }
         let servers = listing["servers"] as? [[String: Any]] ?? [], tools = listing["tools"] as? [[String: Any]] ?? []
@@ -99,10 +100,12 @@ extension WebCoordinator {
         for entry in ConnectionCatalog.entries {
             var item: [String: Any] = ["id": entry.id, "name": entry.name, "category": entry.category.rawValue, "site": entry.site, "connecting": connecting[entry.id] != nil]
             switch entry.kind {
-            case .mac(let keys):
+            case .mac(let keys, let bundleID):
+                item["icon_url"] = assets.applicationIcon(bundleIdentifier: bundleID).flatMap(LocalAssetRegistry.url(for:))?.absoluteString
                 let on = keys.allSatisfy(mcp.builtinIsEnabled)
                 let access: EKAuthorizationStatus? = entry.id == "apple-calendar" ? EKEventStore.authorizationStatus(for: .event) : entry.id == "apple-reminders" ? EKEventStore.authorizationStatus(for: .reminder) : nil
-                let blocked = access == .denied || access == .restricted || access == .writeOnly
+                let blocked = access != nil && access != .fullAccess
+                item["can_request_access"] = access == .notDetermined
                 item["kind"] = "mac"; item["connected"] = true; item["enabled"] = on
                 item["status"] = !on ? "disabled" : blocked ? "needs_access" : "enabled"
                 item["tools"] = tools.filter { $0["connection"] as? String == entry.id }
@@ -114,6 +117,14 @@ extension WebCoordinator {
                 if let server = servers.first(where: { $0["connection"] as? String == entry.id }), let id = server["id"] as? String {
                     item["connected"] = true; item["server"] = server; item["enabled"] = server["enabled"] as? Bool ?? true
                     item["status"] = server["status"] ?? "enabled"; item["approval"] = server["tool_approval"] ?? [:]
+                    if case .google = entry.kind, server["status"] as? String == "enabled", connecting[entry.id] == nil {
+                        switch await connectionVault.googleStatus(id, retry: retrying == id) {
+                        case .ready: break
+                        case .checking: item["status"] = "checking"
+                        case .signIn: item["status"] = "sign_in"
+                        case .failed(let code): item["status"] = "error"; item["check_error"] = code
+                        }
+                    }
                     item["account"] = await connectionVault.grant(id)?.account ?? NSNull()
                     item["tools"] = tools.filter { $0["server_id"] as? String == id }
                 } else { item["connected"] = false }
@@ -135,7 +146,7 @@ extension WebCoordinator {
     func connect(_ id: String) async throws {
         guard let entry = ConnectionCatalog.entry(id) else { throw LocalCommandError(message: "Sayzen doesn't know this connection.", code: "connection_unknown") }
         switch entry.kind {
-        case .mac(let keys):
+        case .mac(let keys, _):
             try mcp.setBuiltinsEnabled(keys, true)
             var order = mcp.connectionOrder; if !order.contains(id) { order.append(id); try mcp.setConnectionOrder(order) }
             // Ask for access now, while the person is looking, rather than in the middle of a pulse.
@@ -203,7 +214,7 @@ extension WebCoordinator {
 
     func disconnect(_ id: String) async throws {
         connecting[id]?.cancel()
-        if !id.hasPrefix("server:"), let entry = ConnectionCatalog.entry(id), case .mac(let keys) = entry.kind { try mcp.setBuiltinsEnabled(keys, false); return }
+        if !id.hasPrefix("server:"), let entry = ConnectionCatalog.entry(id), case .mac(let keys, _) = entry.kind { try mcp.setBuiltinsEnabled(keys, false); return }
         guard let server = try await mcp.removeConnectionServer(id) else { return }
         forgetSignIn(server)
     }
