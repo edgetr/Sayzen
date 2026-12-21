@@ -22,7 +22,9 @@ enum ComputerTool {
         command+a, command+f, or with selected text command+b, command+i, command+u). Never guess control ids or screen coordinates. \
         For visual questions Accessibility cannot answer, vision with a specific query requests a picture of that window. \
         Only for the front window, use these drawing actions:
-        draw after observe: marks is an array of 1–6 {kind: circle|box|arrow, id: fresh pointable control id, label: short explanation}. \
+        draw after observe: marks is an array of 1–6 {kind: circle|box|arrow|text, id: fresh pointable control id, label: one short line up to 140 characters}. \
+        For text, Sayzen points from your explanation to the control. \
+        For multiple targets, observe once without a query. Every new observation invalidates all earlier IDs. \
         Sayzen adds numbers and connectors. Never put numbers in labels. No coordinates. For "circle this" observe with query "pointer" \
         for the control under the pointer when speech began. If that finds nothing, illustrate with query "pointer".
         illustrate locates targets and renders the final drawing using one approved picture. Pass the spoken request as \

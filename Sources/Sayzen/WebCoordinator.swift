@@ -458,7 +458,7 @@ private final class VoiceWebPanel: NSPanel {
         hotkeys.onCancel = { [weak self] in
             guard let self, self.allowsSessionKey(53) else { return }
             if self.computer.active != nil { self.stopComputer(); return }
-            if self.computer.guide.drawingVisible { self.computer.clearDrawings(); return }
+            if self.computer.guide.drawingVisible { self.model.escapeWithDrawing(); return }
             if self.practice != nil && !self.conversationOnScreen && self.model.phase == .idle { self.closePractice(); return }
             if self.islandConfirmation, let request = self.islandKeys.declines { self.command.emit("island-decline", ["requestId": request]) }
             // Esc while annotating discards the recording, keeping nothing; on a result, it closes it.

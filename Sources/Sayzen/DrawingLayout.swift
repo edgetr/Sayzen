@@ -9,6 +9,7 @@ struct DrawingLayout {
         var text = ""
         var size: CGFloat = 14
         var underline = false
+        var showsOnHoverOf: Int?
 
         // Keep the hover target and backing tight even if the model supplied
         // an entire row for a single word.
@@ -16,8 +17,10 @@ struct DrawingLayout {
             guard shape == .text else { return rect }
             let measured = (text as NSString).size(withAttributes: [.font: DrawingLayout.font(size)])
             let width = min(rect.width, ceil(measured.width) + 2)
+            // The text frame inside a shape is only six points from its stroke.
+            let padding = min(8, (rect.width - width) / 2 + 4)
             return CGRect(x: rect.midX - width / 2, y: rect.minY, width: width, height: rect.height)
-                .insetBy(dx: -8, dy: -4)
+                .insetBy(dx: -padding, dy: -4)
         }
 
         var end: CGPoint { CGPoint(x: rect.origin.x + rect.size.width, y: rect.origin.y + rect.size.height) }
@@ -28,7 +31,12 @@ struct DrawingLayout {
     // Leave editor coordinates intact. On the desktop, a sketch lives beside
     // the work. A surrounding model-generated page frame adds no information.
     static func overlay(_ drawing: ScreenDrawing, size: CGSize) throws -> Self {
-        guard drawing.sketch else { return try Self(drawing, size: size) }
+        if !drawing.sketch {
+            do { return try Self(drawing, size: size) }
+            catch ComputerError.drawing where drawing.items.count > 1 {
+                return try numberedOverlay(drawing, size: size)
+            }
+        }
         if drawing.items.count == 1, let answer = drawing.items.first, answer.kind == .text {
             let lines = wrap(answer.label, width: min(360, size.width - 88), font: 17)
             guard lines.height + 44 <= size.height else { throw ComputerError.drawing }
@@ -50,15 +58,28 @@ struct DrawingLayout {
         guard !bounds.isNull else { throw ComputerError.drawing }
         let horizontal = bounds.width > 2 * bounds.height && page == nil
         let width = horizontal ? min(size.width - 80, max(500, size.width * 0.6)) : min(size.width - 64, max(260, size.width * 0.24))
-        let scale = min(1, width / max(1, bounds.width), (size.height - 100) / max(1, bounds.height))
+        let limit = min(1, (size.width - 80) / max(1, bounds.width), (size.height - 100) / max(1, bounds.height))
+        var scale = min(limit, width / max(1, bounds.width))
+        guard scale > 0 else { throw ComputerError.drawing }
+        // Stay at the edge and use only as much room as the labels need.
+        while true {
+            do {
+                return try placedSketch(items, page: page, bounds: bounds, size: size, horizontal: horizontal, scale: scale)
+            } catch ComputerError.drawing where scale < limit {
+                scale = min(limit, scale * 1.5)
+            }
+        }
+    }
+
+    private static func placedSketch(_ items: [ScreenDrawing.Item], page: ScreenDrawing.Item?, bounds: CGRect,
+                                     size: CGSize, horizontal: Bool, scale: CGFloat) throws -> Self {
         // Give stacked form rows enough height to stay legible. Keep diagrams
         // proportional so circles and arrow endpoints retain their geometry.
         let form = !horizontal && !items.contains { $0.kind == .arrow || $0.kind == .circle }
         let scaleY = form ? min((size.height - 100) / max(1, bounds.height), max(0.85, scale)) : scale
         let origin = CGPoint(x: horizontal ? (size.width - bounds.width * scale) / 2 : 20,
                              y: horizontal ? size.height - bounds.height * scaleY - 22 : (size.height - bounds.height * scaleY) / 2)
-        // Fit the text once, after scaling its full container. A previously
-        // measured single line would lose the space needed to wrap.
+        // Fit the text after scaling its full container.
         func placed(_ rect: CGRect) -> CGRect {
             CGRect(x: origin.x + (rect.origin.x - bounds.minX) * scale,
                    y: origin.y + (rect.origin.y - bounds.minY) * scaleY,
@@ -90,6 +111,29 @@ struct DrawingLayout {
         return plan
     }
 
+    // When the explanations cannot all fit, keep every number in place.
+    // Hovering a number reveals its explanation on the opposite side of the
+    // window. Nothing intercepts a click or covers the pointer.
+    private static func numberedOverlay(_ drawing: ScreenDrawing, size: CGSize) throws -> Self {
+        let numbers = drawing.items.map { ScreenDrawing.Item(kind: $0.kind, label: "", rect: $0.rect, number: $0.number) }
+        var plan = try Self(.init(items: numbers, sketch: false, detail: drawing.detail), size: size)
+        let badges = plan.parts.indices.filter { plan.parts[$0].shape == .caption }
+        let width = min(360, size.width - 44)
+        for (item, index) in zip(drawing.items, badges) where !item.label.isEmpty {
+            let badge = plan.parts[index]
+            let above = badge.rect.midY > plan.closeFrame.minY / 2
+            let room = above ? badge.rect.minY - 20 : plan.closeFrame.minY - badge.rect.maxY - 18
+            let label = "\(badge.text). \(item.label)"
+            let lines = try fit(label, in: CGRect(x: 0, y: 0, width: width, height: room - 14), maxSize: 15)
+            let w = lines.width + 24, h = lines.rect.height + 14
+            let x = min(max(10, badge.rect.midX - w / 2), size.width - w - 10)
+            let y = above ? 10 : plan.closeFrame.minY - h - 8
+            plan.parts.append(.init(shape: .caption, rect: CGRect(x: x, y: y, width: w, height: h),
+                                    text: lines.text, size: lines.font, showsOnHoverOf: index))
+        }
+        return plan
+    }
+
     init(_ drawing: ScreenDrawing, size: CGSize) throws {
         closeFrame = CGRect(x: floor((size.width - 30) / 2), y: size.height - 40, width: 30, height: 30).integral
         if drawing.sketch {
@@ -104,13 +148,17 @@ struct DrawingLayout {
                 if !item.label.isEmpty {
                     var frame = box
                     if item.kind == .arrow {
-                        let x = min(max(24, box.midX - 80), size.width - 184)
-                        let y = box.midY > 80 ? box.midY - 46 : box.midY + 6
-                        frame = CGRect(x: x, y: y, width: 160, height: 40)
+                        // Leave room for two lines beside a vertical arrow or
+                        // above a horizontal one, including the text insets.
+                        let vertical = box.height > box.width
+                        let x = vertical ? (box.midX + 176 <= size.width ? box.midX + 8 : box.midX - 168) : box.midX - 80
+                        let y = vertical ? box.midY - 28 : (box.midY > 68 ? box.midY - 62 : box.midY + 6)
+                        frame = CGRect(x: min(max(8, x), size.width - 168), y: min(max(8, y), size.height - 64),
+                                       width: 160, height: 56)
                     }
                     let inset = item.kind == .text ? 0.0 : 6.0
                     let available = frame.insetBy(dx: inset, dy: inset)
-                    let (rect, text, font) = try Self.fit(item.label, in: available, maxSize: item.kind == .text ? 21 : 16)
+                    let (rect, text, font, _) = try Self.fit(item.label, in: available, maxSize: item.kind == .text ? 21 : 16)
                     var label = rect
                     if item.kind == .box {
                         // A model may label the entire form as well as the fields inside it.
@@ -221,11 +269,12 @@ struct DrawingLayout {
         return (lines.joined(separator: "\n"), lines.map(measure).max() ?? 0, CGFloat(lines.count) * ceil(size * 1.32))
     }
 
-    private static func fit(_ text: String, in box: CGRect, maxSize: Int) throws -> (CGRect, String, CGFloat) {
+    private static func fit(_ text: String, in box: CGRect, maxSize: Int) throws -> (rect: CGRect, text: String, font: CGFloat, width: CGFloat) {
         for size in stride(from: maxSize, through: 11, by: -1) {
             let result = wrap(text, width: box.width, font: CGFloat(size))
             if result.height <= box.height, result.width <= box.width {
-                return (CGRect(x: box.minX, y: box.midY - result.height / 2, width: box.width, height: result.height), result.text, CGFloat(size))
+                let rect = CGRect(x: box.minX, y: box.midY - result.height / 2, width: box.width, height: result.height)
+                return (rect, result.text, CGFloat(size), result.width)
             }
         }
         throw ComputerError.drawing
@@ -238,6 +287,7 @@ struct DrawingLayout {
     // label as the pointer approaches, without moving the target or connector.
     private var labelBounds = [Int: CGRect]()
     private var hiddenLabels = Set<Int>()
+    private var hoverLabels = [Int: Int]()
     private let ink: NSColor
     let layoutPlan: DrawingLayout
 
@@ -245,6 +295,11 @@ struct DrawingLayout {
         layoutPlan = plan
         self.ink = ink
         for (index, part) in plan.parts.enumerated() where part.shape == .text || part.shape == .caption {
+            if let badge = part.showsOnHoverOf {
+                hoverLabels[badge] = index
+                hiddenLabels.insert(index)
+                continue
+            }
             labelBounds[index] = part.labelBounds
         }
         super.init(frame: frame)
@@ -252,10 +307,15 @@ struct DrawingLayout {
 
     func reveal(at point: CGPoint) {
         for (index, rect) in labelBounds {
-            let inside = rect.insetBy(dx: -6, dy: -6).contains(point)
+            // Only expand a number under the pointer, never two adjacent ones.
+            let inside = hoverLabels[index] == nil ? rect.insetBy(dx: -6, dy: -6).contains(point) : rect.contains(point)
             guard inside != hiddenLabels.contains(index) else { continue }
             if inside { hiddenLabels.insert(index) } else { hiddenLabels.remove(index) }
             setNeedsDisplay(rect.insetBy(dx: -12, dy: -12))
+            if let detail = hoverLabels[index] {
+                if inside { hiddenLabels.remove(detail) } else { hiddenLabels.insert(detail) }
+                setNeedsDisplay(layoutPlan.parts[detail].rect.insetBy(dx: -12, dy: -12))
+            }
         }
     }
 

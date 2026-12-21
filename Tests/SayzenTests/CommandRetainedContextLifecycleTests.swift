@@ -102,6 +102,14 @@ import XCTest
             ["kind": "box", "x": 50, "y": 50, "w": 400, "h": 300]
         ]])
         sketch.finish(keepGuide: true)
+        // The first tap starts a follow-up. The second discards that
+        // recording before the coordinator creates a hands-free session.
+        fixture.advance()
+        model.toggleRecording(mode: .assistant, followUp: true)
+        try await wait { model.phase == .listening }
+        model.cancelShortcutRecording()
+        XCTAssertEqual(model.phase, .answer)
+        XCTAssertNotNil(controls.session.currentSketch(id))
         model.cancel(continuingDrawing: id)
         let voice = UUID()
         controls.session.continueFrom(id, in: voice)
@@ -109,6 +117,33 @@ import XCTest
         XCTAssertNil(controls.session.currentSketch(id))
         model.cancel()
         XCTAssertNil(controls.session.currentSketch(voice))
+    }
+
+    func testOneEscapeStopsRecordingOverADrawing() async throws {
+        let fixture = try RetainedContextLifecycleFixture(), controls = SampleComputerSession()
+        defer { fixture.close(); controls.close() }
+        let model = try XCTUnwrap(fixture.model)
+        model.computer = controls.session
+        fixture.question = "Draw a box"
+        fixture.response = "Here it is"
+        try await record(fixture, followUp: false)
+        try await wait { model.phase == .answer }
+        let id = try XCTUnwrap(UUID(uuidString: model.currentConversationID))
+        let marks = try ScreenDrawing.parse([["kind": "box", "x": 50, "y": 50, "w": 400, "h": 300]], source: .sketch)
+        controls.session.rememberSketch(marks, for: id)
+        model.escapeWithDrawing()
+        XCTAssertEqual(model.phase, .answer)
+        XCTAssertNil(controls.session.currentSketch(id))
+
+        controls.session.rememberSketch(marks, for: id)
+        fixture.advance()
+        model.toggleRecording(mode: .assistant, followUp: true)
+        try await wait { model.phase == .listening }
+        XCTAssertNotNil(controls.session.currentSketch(id))
+        model.escapeWithDrawing()
+        XCTAssertEqual(model.phase, .idle)
+        XCTAssertFalse(model.voiceSession.capturing)
+        XCTAssertNil(controls.session.currentSketch(id))
     }
 
     private func record(_ fixture: RetainedContextLifecycleFixture, followUp: Bool) async throws {

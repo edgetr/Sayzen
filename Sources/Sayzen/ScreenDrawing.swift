@@ -54,11 +54,13 @@ struct ScreenDrawing {
             let label = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard label.count <= 140, kind != .text || !label.isEmpty else { throw ComputerError.drawing }
             if source == .controls {
-                guard Set(row.keys).isSubset(of: ["kind", "id", "label"]), kind != .text,
+                guard Set(row.keys).isSubset(of: ["kind", "id", "label"]),
                       let id = row["id"] as? String, !id.isEmpty, id.utf8.count <= 128, ids.insert(id).inserted else {
                     throw ComputerError.drawing
                 }
-                return Mark(kind: kind, label: label, id: id, bounds: nil)
+                // An explanation may arrive as text attached to a fresh control ID.
+                // Point from the label to that control and leave its contents visible.
+                return Mark(kind: kind == .text ? .arrow : kind, label: label, id: id, bounds: nil)
             }
             // Models sometimes name shapes in a diagram. A sketch never references
             // a live control, so discard those names before rendering or exporting.

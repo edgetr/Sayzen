@@ -261,6 +261,7 @@ struct ComputerFocus {
     }
     private var drawn = false
     private var refreshedDrawing = false
+    private var controlReads = 0
     private var expanding: Int?
     private var calloutID: String?
     private var pictureAnswer: String?
@@ -397,6 +398,7 @@ struct ComputerFocus {
                 } else {
                     result = try await driver.observe(query: request.query)
                 }
+                controlReads += 1
                 needsVerification = false
             } else {
                 let plan = try await driver.prepare(action: request.action, id: request.id, value: request.value, query: request.query)
@@ -559,16 +561,20 @@ struct ComputerFocus {
             guard expanding == nil || request.marks.count == 1 else { throw ComputerError.drawing }
             do {
                 drawing = try await driver.drawing(request.marks, number: expanding)
-            } catch ComputerDriverError.stale where lastChangeVerified == true && !refreshedDrawing {
-                // Edits replace control IDs. Refresh just once in the approved window.
+            } catch ComputerDriverError.stale where !refreshedDrawing && expanding == nil {
+                // An edit or looking up multiple targets separately can invalidate
+                // earlier IDs. Refresh them together once in the approved window.
                 // From here only the final annotation can run, never another edit.
+                let separateLookups = lastChangeVerified == nil && controlReads > 1 && request.marks.count > 1
+                guard lastChangeVerified == true || separateLookups else { throw ComputerDriverError.stale }
                 try check()
                 guard try await driver.identify() == window else { throw ComputerError.changed }
                 refreshedDrawing = true
                 let current = try await driver.observe(query: "")
                 guard current.window == window, try await driver.identify() == window else { throw ComputerError.changed }
                 try check()
-                return "The edit succeeded. The previous ID expired. Call draw once with a fresh ID below. Never repeat the edit.\n"
+                let status = lastChangeVerified == true ? "The edit succeeded. Never repeat it. " : ""
+                return status + "Previous IDs expired. Call draw once using only the fresh IDs below for all requested targets.\n"
                     + Self.observation(current.text)
             }
         default:

@@ -1268,6 +1268,13 @@ import ServiceManagement
         agentHandoff = nil; agentAnswerRawContent = nil; agentAcceptedImage = nil; continuingAgentTask = nil; conversationAgentTask = nil; noticeContinuationCheckpoint = nil
         toolStartTimes.removeAll()
     }
+    /// A drawing can remain visible while a follow-up records or runs. Escape
+    /// must stop that request immediately, even before it invokes a tool.
+    func escapeWithDrawing() {
+        if phase.isBusy { cancel() }
+        else { computer?.clearDrawings() }
+    }
+
     func cancel(continuingDrawing: UUID? = nil) {
         let cancellingModelSetup = isModelPreparationOperation && phase == .preparing
         beginOperation(continuingDrawing: continuingDrawing); phase = .idle; audioLevel = 0; audioWaveform = Array(repeating: 0, count: 10); errorMessage = nil
@@ -1436,7 +1443,10 @@ import ServiceManagement
     private func discardVoice(_ outcome: RecordingSessionLifecycle.Outcome) {
         let checkpoint = followUpCheckpoint
         finishVoice(outcome)
-        beginOperation(); errorMessage = nil
+        // A short press or the first tap of a double-tap restores the prior
+        // answer. Keep its drawing for the same handoff as its transcript.
+        beginOperation(continuingDrawing: checkpoint == nil ? nil : conversationID)
+        errorMessage = nil
         if let checkpoint {
             transcript = checkpoint.transcript; answer = checkpoint.answer; target = checkpoint.target
             sessionSelection = checkpoint.selection; commandWebContext = checkpoint.web; turnTools = checkpoint.tools

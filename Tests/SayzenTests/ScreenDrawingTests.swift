@@ -18,6 +18,9 @@ import XCTest
             ["action": "draw", "marks": sketch], ["action": "sketch", "marks": marks],
             ["action": "draw", "marks": marks, "background": true], ["action": "observe", "marks": marks],
             ["action": "draw", "marks": [["kind": "box", "id": "c1", "label": "text\u{202E}"]]],
+            ["action": "draw", "marks": [["kind": "text", "id": "c1", "label": " "]]],
+            ["action": "draw", "marks": [["kind": "text", "label": "Export"]]],
+            ["action": "draw", "marks": [["kind": "text", "id": "c1", "label": "Export", "x": 10]]],
             ["action": "sketch", "marks": [["kind": "box", "x": true, "y": 12, "w": 5, "h": 20]]],
             ["action": "sketch", "marks": [["kind": "arrow", "x": 4, "y": 0, "w": -5, "h": 20]]],
             ["action": "sketch", "marks": [["kind": "box", "x": 2, "y": 0, "w": 999, "h": 10]]],
@@ -45,8 +48,11 @@ import XCTest
         XCTAssertFalse(second.instructions.contains("Search this window"))
         let detail = await second.route(ComputerTool.name, ["action": "explain", "value": "2"])
         XCTAssertTrue(detail?.contains("c2 AXButton") == true)
-        _ = await second.route(ComputerTool.name, ["action": "draw", "marks": [marks[1]]])
+        let label = "Search finds projects by name."
+        _ = await second.route(ComputerTool.name, ["action": "draw", "marks": [["id": "c2", "kind": "text", "label": label]]])
         XCTAssertEqual(shown.last?.items.compactMap(\.number), [2])
+        XCTAssertEqual(shown.last?.items.first?.kind, .arrow)
+        XCTAssertEqual(shown.last?.items.first?.label, label)
         XCTAssertEqual(fixture.cards.count, 2)
         XCTAssertEqual(fixture.captures, 0)
         let edits = await fixture.driver.edits
@@ -266,6 +272,33 @@ import XCTest
         XCTAssertTrue(CGRect(origin: .zero, size: size).contains(compact.closeFrame))
     }
 
+    func testMultiRowDiagramMakesRoomForLabelsWithoutCoveringBoxStrokes() throws {
+        let size = CGSize(width: 1080, height: 680)
+        let boxes = ["Capture request", "Review changes", "Send response", "Check result"].enumerated().map { i, text in
+            ScreenDrawing.Item(kind: .box, label: text, rect: CGRect(x: 80 + i % 2 * 620, y: 80 + i / 2 * 420, width: 240, height: 80))
+        }
+        let arrows = [
+            ScreenDrawing.Item(kind: .arrow, label: "Send encrypted scene updates", rect: CGRect(x: 320, y: 120, width: 380, height: 0)),
+            ScreenDrawing.Item(kind: .arrow, label: "HTTPS JSON request payload", rect: CGRect(x: 200, y: 160, width: 0, height: 340))
+        ]
+        let diagram = ScreenDrawing(items: boxes + arrows, sketch: true)
+        let plan = try DrawingLayout.overlay(diagram, size: size)
+        let frames = plan.parts.filter { $0.shape == .box }.map(\.rect)
+        let labels = plan.parts.filter { $0.shape == .text }
+        XCTAssertEqual(frames.count, 4)
+        XCTAssertEqual(labels.count, 6)
+        for (frame, label) in zip(frames, labels) {
+            XCTAssertTrue(frame.insetBy(dx: 1, dy: 1).contains(label.labelBounds))
+        }
+        for label in labels.suffix(2) {
+            XCTAssertTrue(label.text.contains("\n"))
+            XCTAssertTrue(CGRect(origin: .zero, size: size).contains(label.labelBounds))
+            XCTAssertFalse(frames.contains { $0.intersects(label.labelBounds) })
+        }
+        let exported = try DrawingLayout(diagram, size: size).editorElements()
+        XCTAssertEqual(exported.filter { $0["type"] as? String == "text" }.count, 6)
+    }
+
     func testSketchKeepsAGroupThatDoesNotEncloseTheEntireDrawing() throws {
         let sketch = ScreenDrawing(items: [
             .init(kind: .box, label: "", rect: CGRect(x: 40, y: 40, width: 240, height: 220)),
@@ -400,6 +433,29 @@ import XCTest
         XCTAssertEqual(fixture.cards.count, 2)
     }
 
+    func testSeparateLookupsCanRefreshAllDrawingIDsOnlyOnce() async {
+        for retry in [marks, [marks[0], ["kind": "circle", "id": "expired"]]] {
+            let fixture = SampleComputerSession()
+            defer { fixture.close() }
+            var shown = [Int]()
+            fixture.session.presentDrawing = { drawing, _, _ in shown = drawing.items.compactMap(\.number) }
+            let turn = fixture.turn()
+            for query in ["Open", "Search"] {
+                _ = await turn.route(ComputerTool.name, ["action": "observe", "query": query])
+            }
+            let stale = [["kind": "circle", "id": "expired"], marks[1]]
+            let refresh = await turn.route(ComputerTool.name, ["action": "draw", "marks": stale])
+            XCTAssertTrue(refresh?.contains("c1 AXTextArea") == true)
+            XCTAssertFalse(refresh?.contains("edit succeeded") == true)
+            XCTAssertTrue(shown.isEmpty)
+            _ = await turn.route(ComputerTool.name, ["action": "draw", "marks": retry])
+            XCTAssertEqual(shown, retry == marks ? [1, 2] : [])
+            let reads = await fixture.driver.reads
+            XCTAssertEqual(reads, 3)
+            XCTAssertEqual(fixture.cards.count, 1)
+        }
+    }
+
     func testStaleFinalAnnotationCanRefreshOnceWithoutReplayingTheEdit() async {
         for finish in ["draw", "type"] {
             let fixture = SampleComputerSession()
@@ -421,6 +477,39 @@ import XCTest
             XCTAssertEqual(edits, 1)
             XCTAssertEqual(shown, finish == "draw")
             XCTAssertEqual(fixture.cards.count, 2)
+        }
+    }
+
+    func testCrowdedWindowKeepsAllNumbersAndRevealsCaptionsOnHover() throws {
+        _ = NSApplication.shared
+        let size = CGSize(width: 426, height: 286)
+        let items = (0..<6).map { i in
+            ScreenDrawing.Item(kind: .circle, label: String(repeating: "Project settings ", count: 7),
+                               rect: CGRect(x: 24 + 62 * i, y: 112, width: 36, height: 28), number: i + 1)
+        }
+        let plan = try DrawingLayout.overlay(.init(items: items, sketch: false), size: size)
+        let details = plan.parts.filter { $0.showsOnHoverOf != nil }
+        XCTAssertEqual(details.count, items.count)
+        let view = DrawingView(plan: plan, frame: CGRect(origin: .zero, size: size))
+        let panel = ComputerGuide.overlayPanel(view.frame, view)
+        defer { panel.orderOut(nil) }
+        func image() throws -> Data? {
+            let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: rep)
+            return rep.tiffRepresentation
+        }
+        let before = try XCTUnwrap(image())
+        for (i, detail) in details.enumerated() {
+            let badge = plan.parts[try XCTUnwrap(detail.showsOnHoverOf)]
+            XCTAssertEqual(badge.text, String(i + 1))
+            XCTAssertEqual(detail.text.replacingOccurrences(of: "\n", with: " "), "\(i + 1). " + items[i].label.trimmingCharacters(in: .whitespaces))
+            XCTAssertTrue(view.bounds.contains(detail.rect))
+            XCTAssertFalse(detail.rect.intersects(badge.rect))
+            XCTAssertFalse(detail.rect.intersects(plan.closeFrame))
+            view.reveal(at: CGPoint(x: badge.rect.midX, y: badge.rect.midY))
+            XCTAssertNotEqual(try image(), before)
+            view.reveal(at: .zero)
+            XCTAssertEqual(try image(), before)
         }
     }
 
