@@ -43,9 +43,9 @@ private final class AgentRunRetirementWaiter {
     }
 }
 
-/// Local agent service (Claude Code, Codex, T3 Code). Commands and events use plain dictionaries, as the web pages
+/// Local agent service for Claude Code and Codex. Commands and events use plain dictionaries, as the web pages
 /// exchange them; neither a provider key nor a CLI credential is stored here. Claude Code and Codex run as child
-/// processes here; T3 Code tasks are threads in the T3 Code app, driven through its `t3` command (`T3CodeAgent.swift`).
+/// processes here.
 @MainActor
 final class AgentRuntime {
     typealias TransportFactory = () -> any AgentCLITransport
@@ -91,6 +91,8 @@ final class AgentRuntime {
     private var projectCatalogLocalWorkOwner: UUID?
     private var config: [String: [String: Any]] = [:]
     private var tasks: [[String: Any]] = []
+    // Keep older agents' records on disk, outside the queue and every task action.
+    private var inactiveTasks: [[String: Any]] = []
     private var agents: [String: [String: Any]] = [:]
     /// Quiet runs under way (the pulse or a schedule in a connected agent), stopped on quit.
     var quietTasks: [UUID: () -> Void] = [:]
@@ -117,13 +119,7 @@ final class AgentRuntime {
     private var executionRevisions: [String: UUID] = [:]
     private struct ExecutionOptions { var model: String?; var reasoning: String? }
     private var executionOptions: [String: ExecutionOptions] = [:]
-    private let t3Runner: T3Code.Runner
-    private let t3PollInterval: Duration
-    /// The reading loop of each T3 Code task that is running.
-    private var t3Watchers: [String: Task<Void, Never>] = [:]
-    /// T3 Code tasks with a follow-up on its way.
-    private var t3Sending = Set<String>()
-    /// Opens links (a T3 Code thread, a download page); tests replace it.
+    /// Opens the download page. Tests replace it.
     var urlOpener: (URL) -> Bool = { NSWorkspace.shared.open($0) }
     /// Settings Sayzen keeps elsewhere, read when a task starts, asks or finishes.
     var preferredAgent: () -> String? = { nil }
@@ -157,15 +153,13 @@ final class AgentRuntime {
          catalogClock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }, catalogQueryTimeout: Duration = .seconds(8),
          catalogCandidateLoader: (@Sendable (Bool, URL?) throws -> [AgentProjectCatalog.Candidate])? = nil,
          projectWorkspaceRoots: AgentProjectWorkspaceRoots? = nil,
-         retirementSleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-         t3Runner: T3Code.Runner? = nil, t3PollInterval: Duration = T3Code.pollInterval) {
+         retirementSleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.directory = directory
         let tasksURL = directory.appendingPathComponent("tasks.json")
         // Another runtime on this folder (a test's, or one being replaced) may still have rows on their way to the
         // file: they are written before it is read here.
         AgentTaskFile.settle(tasksURL)
         taskFile = AgentTaskFile(url: tasksURL)
-        self.t3Runner = t3Runner ?? T3Code.processRunner; self.t3PollInterval = t3PollInterval
         cliHome = executableOverrides == nil ? FileManager.default.homeDirectoryForCurrentUser : directory
         cliHomeIsPersons = executableOverrides == nil
         self.retirementSleep = retirementSleep
@@ -188,18 +182,19 @@ final class AgentRuntime {
             if FileManager.default.fileExists(atPath: tasksURL.path) {
                 guard let value = try readJSON(tasksURL) as? [[String: Any]], value.count <= 1000 else { throw failure("storage", "Agent tasks could not be read.") }
                 tasks = value.filter { row in Self.ids.contains(row["agent"] as? String ?? "") && Self.validTaskID(row["id"] as? String ?? "") }
+                inactiveTasks = value.filter { row in
+                    guard let agent = row["agent"] as? String, !Self.ids.contains(agent) else { return false }
+                    return Self.validTaskID(row["id"] as? String ?? "")
+                }
                 var recovered = false
                 for index in tasks.indices where isRunning(tasks[index]) || tasks[index]["status"] as? String == "queued" {
-                    // A T3 Code thread kept running in T3 Code while Sayzen was closed: it is followed again.
-                    if Self.followsInT3(tasks[index]) { continue }
                     tasks[index]["status"] = "interrupted"; tasks[index]["activity"] = NSNull(); recovered = true
                 }
                 if recovered { try persistTasks(tasks) }
                 // The first save of a launch would otherwise put every row into JSON on the main actor.
-                else { taskFile.prepare(tasks) }
+                else { taskFile.prepare(storedTasks(tasks)) }
             }
         } catch { storageFailure = true }
-        if tasks.contains(where: Self.followsInT3) { Task { [weak self] in self?.resumeT3Tasks() } }
     }
 
     func invoke(_ command: String, args: [String: Any] = [:]) async throws -> Any? {
@@ -269,8 +264,6 @@ final class AgentRuntime {
             eventSink?("agent-task-deleted", ["id": id]); return nil
         case "open_agent_task":
             let id = try taskID(args["taskId"])
-            // A T3 Code thread opens in T3 Code, which keeps it: Sayzen still follows it and can send it follow-ups.
-            if tasks[try taskIndex(id)]["agent"] as? String == "t3" { try await openT3(tasks[try taskIndex(id)]); return nil }
             guard let raw = tasks[try taskIndex(id)]["openUrl"] as? String, let url = URL(string: raw), ["codex", "claude"].contains(url.scheme ?? "") else { throw failure("not_resumable", "This task has no app link yet.") }
             // After the launch's recovery and sweep, and not while its work is being delivered or its worktree made: the
             // app would open a folder about to change. A queued task opens once it has started.
@@ -412,13 +405,6 @@ final class AgentRuntime {
             throw failure("task_running", "Stop the running task before changing its model or reasoning.")
         }
         if let imageFlag = arguments["attach_image"], !(imageFlag is NSNull), CFGetTypeID(imageFlag as CFTypeRef) != CFBooleanGetTypeID() { throw failure("invalid_request", "attach_image must be true or false.") }
-        if id == "t3" {
-            // T3 Code picks the provider and model for its threads, and its command takes no picture.
-            preview["model"] = NSNull(); preview["modelLabel"] = NSNull(); preview["reasoning"] = NSNull()
-            if arguments["attach_image"] as? Bool == true {
-                throw failure("invalid_request", "T3 Code tasks can't take a picture from Sayzen, so nothing was sent. Ask again without the picture, or use Claude Code or Codex.")
-            }
-        }
         return preview
     }
 
@@ -458,9 +444,6 @@ final class AgentRuntime {
         let id = arguments["_queuedID"] as? String ?? preview["taskId"] as? String ?? UUID().uuidString
         let stopRevision = stopRevisions[id, default: 0]
         guard !stopping.contains(id) else { throw failure("task_running", "The task is still finishing. Try again in a moment.") }
-        if agent == "t3" {
-            return try await runT3Task(preview, arguments: arguments, sessionID: sessionID, executable: executable, input: input, id: id, stopRevision: stopRevision)
-        }
         if op == "reply", let index = tasks.firstIndex(where: { $0["id"] as? String == id }), tasks[index]["openedInAppAtMs"] as? Double != nil {
             return handoff(preview, id: id, refused: "openInApp")
         }
@@ -690,265 +673,12 @@ final class AgentRuntime {
         return result
     }
 
-    // MARK: T3 Code
-
-    /// A T3 Code task whose thread is still running in T3 Code (it goes on there while Sayzen is closed).
-    private static func followsInT3(_ row: [String: Any]) -> Bool {
-        row["agent"] as? String == "t3" && row["threadId"] is String && ["starting", "working"].contains(row["status"] as? String ?? "")
-    }
-
-    /// Starts a T3 Code thread, or follows one up. T3 Code owns the thread's worktree and branch, its provider and
-    /// model, and its permission requests; Sayzen keeps the task row and reads the thread until its run ends.
-    private func runT3Task(_ preview: [String: Any], arguments: [String: Any], sessionID: UUID?, executable: URL,
-                           input: String, id: String, stopRevision: UInt64) async throws -> [String: Any] {
-        let op = preview["op"] as? String ?? "start", revision = configurationRevision
-        let prior = tasks.first { $0["id"] as? String == id }
-        if op == "reply", arguments["_queuedID"] == nil, let prior {
-            if prior["status"] as? String == "queued" { throw failure("task_running", "That task hasn't started yet: it starts when one of the running tasks finishes.") }
-            // Still running in T3 Code: the thread takes the follow-up as its next turn.
-            if isRunning(prior) {
-                guard let thread = prior["threadId"] as? String, let owner = generations[id] else { throw failure("task_running", "That task is still starting. Try again in a moment.") }
-                // One follow-up at a time: its slot is held until it has arrived.
-                guard !t3Sending.contains(id) else { throw failure("task_running", "A follow-up to this task is still on its way. Try again in a moment.") }
-                t3Sending.insert(id)
-                defer { t3Sending.remove(id) }
-                // Its slot stays held while the follow-up travels: if the task ends meanwhile, no queued task takes it
-                // before the follow-up is followed.
-                reservedStarts.insert(id)
-                defer { reservedStarts.remove(id); startNextQueued() }
-                let run = try await T3Code.send(t3Runner, executable: executable, thread: thread, message: input)
-                guard !closed, let current = tasks.firstIndex(where: { $0["id"] as? String == id }) else { throw failure("task_not_found", "That agent task no longer exists.") }
-                tasks[current]["replySummary"] = preview["brief"]; tasks[current]["updatedAtMs"] = now()
-                if let sessionID { tasks[current]["sessionId"] = sessionID.uuidString }
-                if generations[id] == owner, isRunning(tasks[current]) {
-                    if let run { tasks[current]["t3RunId"] = run; tasks[current]["t3RunSeen"] = false }
-                    tasks[current]["activity"] = ["code": "followup_received"]
-                    try persistTasks(tasks); emitTask(id)
-                } else {
-                    // It ended while the follow-up was on its way: T3 Code runs the follow-up, so it is followed again.
-                    try followT3(id, executable: executable, run: run)
-                }
-                return handoff(preview, id: id)
-            }
-        }
-        // A follow-up to a task that ended goes to its thread; a new task gets one.
-        let existingThread = op == "reply" ? prior?["threadId"] as? String : nil
-        // A follow-up to a finished task goes to its thread too: one at a time, like those to a running one.
-        if existingThread != nil {
-            guard !t3Sending.contains(id) else { throw failure("task_running", "A follow-up to this task is still on its way. Try again in a moment.") }
-            t3Sending.insert(id)
-        }
-        defer { if existingThread != nil { t3Sending.remove(id) } }
-        let projectlessFolder = (preview["_projectlessRoot"] as? String).map { URL(fileURLWithPath: $0, isDirectory: true) } ?? projectlessRoot("t3")
-        let plannedFolder = preview["folder"] as? String ?? prior?["project"] as? String ?? projectlessFolder.appendingPathComponent(id, isDirectory: true).path
-        let projectless = existingThread == nil && preview["folder"] == nil
-        // Three tasks at a time, as for the other agents.
-        if occupied.subtracting([id]).count >= Self.maximumRunning {
-            return try queue(preview, arguments: arguments, sessionID: sessionID, id: id, agent: "t3", folder: plannedFolder)
-        }
-        reservedStarts.insert(id)
-        defer { reservedStarts.remove(id); startNextQueued() }
-        if arguments["_queuedID"] != nil {
-            guard stopRevisions[id, default: 0] == stopRevision, let current = tasks.first(where: { $0["id"] as? String == id }),
-                  current["discarded"] as? Bool != true, current["status"] as? String == "starting" else {
-                throw failure("task_running", "The task was stopped or removed meanwhile, so it wasn't started.")
-            }
-        }
-        var row: [String: Any] = ["id": id, "agent": "t3", "title": preview["title"] ?? "Task", "project": prior?["project"] ?? plannedFolder, "status": "starting",
-                                  "createdAtMs": prior?["createdAtMs"] ?? now(), "updatedAtMs": now(), "runStartedAtMs": now(), "canOpen": prior?["canOpen"] ?? false,
-                                  "model": NSNull(), "reasoning": NSNull(), "activity": ["code": "thinking"]]
-        for key in ["threadId", "openUrl", "pullRequest", "t3Branch", "t3Worktree", "sessionId"] { if let value = prior?[key] { row[key] = value } }
-        if let sessionID { row["sessionId"] = sessionID.uuidString }
-        if op == "reply" { row["replySummary"] = preview["brief"] }
-        try replaceTask(row)
-        let owner = arguments["_queuedID"] != nil ? (generations[id] ?? UUID()) : UUID()
-        generations[id] = owner
-        // From here the row itself, now starting, holds the slot.
-        reservedStarts.remove(id)
-        // Stopped, discarded or closed while the folder was looked at or the project added: nothing reaches T3 Code.
-        let stillWanted: @MainActor () throws -> Void = { [weak self] in
-            try Task.checkCancellation()
-            guard let self, !self.closed, self.generations[id] == owner, self.stopRevisions[id, default: 0] == stopRevision,
-                  let current = self.tasks.first(where: { $0["id"] as? String == id }), self.isRunning(current), current["discarded"] as? Bool != true else {
-                throw self?.failure("task_running", "The task was stopped before T3 Code started it.") ?? CancellationError()
-            }
-            // Disconnected, switched off or changed in Settings meanwhile: what was approved no longer holds.
-            let settings = self.configuration("t3")
-            guard self.configurationRevision == revision, settings["connected"] as? Bool == true, settings["enabled"] as? Bool != false,
-                  self.executable("t3")?.path == executable.path else {
-                throw self.failure("changed", "Agent settings changed before T3 Code started the task. Ask again.")
-            }
-        }
-        do {
-            let launched: (thread: String, run: String?)
-            var branch: String?
-            if let existingThread {
-                try stillWanted()
-                launched = (existingThread, try await T3Code.send(t3Runner, executable: executable, thread: existingThread, message: input))
-            } else {
-                var folder = plannedFolder
-                if projectless { try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]) }
-                else { folder = try validFolder(folder).path }
-                // With task worktrees on, T3 Code makes the worktree and branch from the branch the checkout is on.
-                let repository = projectless ? nil : await GitWorkspace.repository(containing: folder)
-                var worktree: (base: String, branch: String)?
-                if usesWorktrees(), let repository {
-                    let name = GitWorkspace.branchName(title: preview["title"] as? String ?? "Task", id: id)
-                    worktree = (GitWorkspace.currentBranch(at: repository) ?? "HEAD", name); branch = name
-                }
-                // A folder T3 Code doesn't know is added as a project: its repository, or the folder for tasks without one.
-                let root = repository ?? (projectless ? projectlessFolder.path : folder)
-                launched = try await T3Code.launch(t3Runner, executable: executable, project: folder, addRoot: root, title: preview["title"] as? String ?? "Task",
-                                                   message: T3Code.brief(input, workFolder: projectless ? folder : nil), worktree: worktree, stillWanted: stillWanted)
-            }
-            try Task.checkCancellation()
-            guard !closed, generations[id] == owner, stopRevisions[id, default: 0] == stopRevision,
-                  let current = tasks.firstIndex(where: { $0["id"] as? String == id }), isRunning(tasks[current]) else {
-                // Stopped here (or Sayzen closed) while T3 Code was starting it: T3 Code has it now.
-                if let current = tasks.firstIndex(where: { $0["id"] as? String == id }), !isRunning(tasks[current]) {
-                    tasks[current]["threadId"] = launched.thread; tasks[current]["canOpen"] = true
-                    tasks[current]["finalText"] = "Stopped here, but T3 Code had already started it: stop it in T3 Code."
-                    try? persistTasks(tasks); emitTask(id)
-                }
-                throw failure("task_running", "The task was stopped while T3 Code was starting it. T3 Code has it now: stop it there.")
-            }
-            tasks[current]["threadId"] = launched.thread; tasks[current]["canOpen"] = true
-            tasks[current]["openUrl"] = T3Code.threadLink(environmentID: T3Code.environmentID(home: cliHome), threadID: launched.thread)?.absoluteString ?? NSNull()
-            tasks[current]["t3RunId"] = launched.run as Any? ?? NSNull(); tasks[current]["t3RunSeen"] = false
-            if let branch { tasks[current]["t3Branch"] = branch }
-            tasks[current]["status"] = "working"; tasks[current]["activity"] = ["code": "working_in_t3"]; tasks[current]["updatedAtMs"] = now()
-            try persistTasks(tasks); emitTask(id)
-            watchT3(id, owner: owner, executable: executable)
-            return handoff(preview, id: id)
-        } catch {
-            if generations[id] == owner {
-                complete(id, owner: owner, answer: (error as? AgentRuntimeError)?.errorDescription ?? "T3 Code could not start the task.",
-                         error: error is CancellationError ? "interrupted" : "agent")
-            }
-            throw error
-        }
-    }
-
     /// The task's last run was delivered and its worktree kept for files Git ignores (`Outcome.keepsWorktree`): the
     /// worktree stays the task's, and nothing delivers that run again. A follow-up's run (a new `runStartedAtMs`) is
     /// recovered as any other.
     nonisolated static func deliveredAndKept(_ row: [String: Any]) -> Bool {
         guard let kept = row["worktreeKeptForRun"] as? Double else { return false }
         return kept == (row["runStartedAtMs"] ?? row["createdAtMs"]) as? Double
-    }
-
-    /// Follows a thread again whose task had ended, now that a follow-up runs in it.
-    private func followT3(_ id: String, executable: URL, run: String?) throws {
-        guard let index = tasks.firstIndex(where: { $0["id"] as? String == id }) else { return }
-        tasks[index]["status"] = "working"; tasks[index]["runStartedAtMs"] = now(); tasks[index]["updatedAtMs"] = now()
-        tasks[index].removeValue(forKey: "finishedAtMs"); tasks[index].removeValue(forKey: "errorKind")
-        tasks[index]["t3RunId"] = run as Any? ?? NSNull(); tasks[index]["t3RunSeen"] = false; tasks[index]["activity"] = ["code": "followup_received"]
-        let owner = UUID(); generations[id] = owner
-        try persistTasks(tasks); emitTask(id)
-        watchT3(id, owner: owner, executable: executable)
-    }
-
-    /// Reads the thread every few seconds until its run ends, then finishes the task with what T3 Code's agent said.
-    private func watchT3(_ id: String, owner: UUID, executable: URL) {
-        t3Watchers.removeValue(forKey: id)?.cancel()
-        let interval = t3PollInterval
-        t3Watchers[id] = Task { [weak self] in
-            var failures = 0, idle = 0
-            while true {
-                do { try await Task.sleep(for: interval) } catch { return }
-                guard let self, !self.closed, self.generations[id] == owner,
-                      let row = self.tasks.first(where: { $0["id"] as? String == id }), self.isRunning(row), let thread = row["threadId"] as? String else { return }
-                var shown: T3Code.Thread
-                do { shown = try await T3Code.show(self.t3Runner, executable: executable, thread: thread); failures = 0 }
-                catch {
-                    if Task.isCancelled { return }
-                    failures += 1
-                    guard failures >= T3Code.failureLimit else { continue }
-                    self.complete(id, owner: owner, answer: (error as? AgentRuntimeError)?.code == "app_not_running"
-                                  ? "T3 Code closed before the task finished. Open T3 Code to see where it got to."
-                                  : "Sayzen lost touch with this task in T3 Code. Open it there to see where it got to.", error: "agent")
-                    return
-                }
-                guard !Task.isCancelled, self.generations[id] == owner else { return }
-                // Finished, but its answer is further back than the latest messages (the thread went on in T3 Code while
-                // Sayzen was closed): read further back once, so the answer isn't lost.
-                if let current = self.tasks.first(where: { $0["id"] as? String == id }) {
-                    let progress = shown.progress(run: current["t3RunId"] as? String, seen: current["t3RunSeen"] as? Bool ?? false)
-                    if case .finished = progress.phase, shown.answer(run: progress.run) == nil,
-                       let more = try? await T3Code.show(self.t3Runner, executable: executable, thread: thread, messages: 400),
-                       !Task.isCancelled, self.generations[id] == owner { shown = more }
-                }
-                // Read first: a task that finished while Sayzen was closed keeps its result, however long ago it began.
-                if self.applyT3(shown, task: id, owner: owner, idle: &idle) { return }
-                // Like the other agents' tasks, one is followed for two hours at most.
-                if let current = self.tasks.first(where: { $0["id"] as? String == id }),
-                   self.now() - self.number(current["runStartedAtMs"] ?? current["createdAtMs"]) > 7_200_000 {
-                    self.complete(id, owner: owner, answer: "Sayzen stopped following this task after 2 hours. It may still be running in T3 Code.", error: "timedOut"); return
-                }
-            }
-        }
-    }
-
-    /// Brings one reading of the thread into the task row. True when the task has ended.
-    private func applyT3(_ thread: T3Code.Thread, task id: String, owner: UUID, idle: inout Int) -> Bool {
-        guard let index = tasks.firstIndex(where: { $0["id"] as? String == id }), isRunning(tasks[index]) else { return true }
-        let progress = thread.progress(run: tasks[index]["t3RunId"] as? String, seen: tasks[index]["t3RunSeen"] as? Bool ?? false)
-        var row = tasks[index]
-        row["t3RunId"] = progress.run as Any? ?? NSNull(); row["t3RunSeen"] = progress.seen
-        if let url = thread.pullRequest { row["pullRequest"] = url }
-        if let branch = thread.branch, !branch.isEmpty { row["t3Branch"] = branch }
-        if let path = thread.worktreePath, !path.isEmpty { row["t3Worktree"] = path }
-        let said = thread.answer(run: progress.run)
-        if let said { row["pendingText"] = said }
-        switch progress.phase {
-        case .finished(let error):
-            tasks[index] = row
-            complete(id, owner: owner, answer: said ?? (error == nil ? "T3 Code finished without a final message."
-                : error == "interrupted" ? "The task was stopped in T3 Code." : "The task failed in T3 Code."), error: error)
-            return true
-        case .idle:
-            idle += 1
-            if idle >= T3Code.idleLimit {
-                tasks[index] = row
-                complete(id, owner: owner, answer: said ?? "T3 Code shows no run for this task. Open it in T3 Code to see it.", error: progress.seen ? nil : "agent")
-                return true
-            }
-        case .working(let waiting):
-            idle = 0
-            let followUp = (row["activity"] as? [String: Any])?["code"] as? String == "followup_received" && !progress.seen
-            row["activity"] = ["code": waiting ? "waiting_in_t3" : followUp ? "followup_received" : "working_in_t3"]
-        }
-        guard !NSDictionary(dictionary: row).isEqual(to: tasks[index]) else { return false }
-        row["updatedAtMs"] = now()
-        tasks[index] = row
-        try? persistTasksSoon(tasks); emitTask(id)
-        return false
-    }
-
-    /// Opens the task's thread in T3 Code: by its link, or else T3 Code on the task's folder.
-    private func openT3(_ row: [String: Any]) async throws {
-        guard let thread = row["threadId"] as? String else { throw failure("not_resumable", "This task has no T3 Code thread yet.") }
-        if let link = T3Code.threadLink(environmentID: T3Code.environmentID(home: cliHome), threadID: thread), urlOpener(link) { return }
-        if let executable = executable("t3"), let folder = row["t3Worktree"] as? String ?? row["project"] as? String, folder.hasPrefix("/"),
-           let result = try? await t3Runner(executable, ["app", folder], nil), result.status == 0 { return }
-        throw failure("open_in_app", "T3 Code could not open this task.")
-    }
-
-    /// After a launch, the T3 Code threads that were running are followed again.
-    private func resumeT3Tasks() {
-        guard !closed else { return }
-        var changed = false
-        for row in tasks where Self.followsInT3(row) {
-            guard let id = row["id"] as? String, generations[id] == nil, let index = tasks.firstIndex(where: { $0["id"] as? String == id }) else { continue }
-            guard let executable = executable("t3") else {
-                tasks[index]["status"] = "interrupted"; tasks[index]["activity"] = NSNull(); changed = true
-                tasks[index]["finalText"] = "T3 Code isn't installed any more, so Sayzen can't follow this task."
-                continue
-            }
-            let owner = UUID(); generations[id] = owner
-            watchT3(id, owner: owner, executable: executable)
-        }
-        if changed { try? persistTasks(tasks); for row in tasks { if let id = row["id"] as? String { emitTask(id) } } }
     }
 
     private func receive(_ message: [String: Any], task id: String, owner: UUID) {
@@ -1111,7 +841,6 @@ final class AgentRuntime {
         starting.remove(id); startupMessages.removeValue(forKey: id)
         executionOptions.removeValue(forKey: id)
         deadlines.removeValue(forKey: id)?.cancel()
-        t3Watchers.removeValue(forKey: id)?.cancel()
         if let channel = channels.removeValue(forKey: id) {
             channel.close()
             let work = Task { [weak self] in
@@ -1231,11 +960,6 @@ final class AgentRuntime {
     /// Stops a task and throws its work away: its worktree, its branch, and its pull request if one was opened.
     private func discardTask(_ id: String) async throws {
         let index = try taskIndex(id)
-        // T3 Code owns a thread's branch and worktree: it is thrown away there.
-        if tasks[index]["agent"] as? String == "t3", tasks[index]["threadId"] is String {
-            try? await openT3(tasks[index])
-            throw failure("discard_in_app", "T3 Code owns this task's branch and worktree, so Sayzen can't discard it. It opened the task in T3 Code: discard it there.")
-        }
         tasks[index]["discarded"] = true
         queuedStarts.removeAll { $0.id == id }
         if tasks[index]["status"] as? String == "queued" { tasks[index]["status"] = "interrupted" }
@@ -1321,10 +1045,6 @@ final class AgentRuntime {
         if let url = row["pullRequest"] as? String { value["pull_request"] = url }
         if let delivery = row["delivery"] as? [String: Any], let detail = delivery["detail"] as? String { value["delivery"] = detail }
         if let worktree = Self.worktree(row) { value["branch"] = worktree.branch }
-        if let branch = row["t3Branch"] as? String { value["branch"] = branch }
-        if row["agent"] as? String == "t3", isRunning(row) {
-            value["doing"] = (row["activity"] as? [String: Any])?["code"] as? String == "waiting_in_t3" ? "waiting for the user in T3 Code" : "working in T3 Code"
-        }
         if row["discarded"] as? Bool == true { value["discarded"] = true }
         return value
     }
@@ -1344,9 +1064,6 @@ final class AgentRuntime {
     /// The task a discard would remove, resolved before it is approved.
     func discardTarget(_ arguments: [String: Any]) throws -> (id: String, title: String) {
         let id = try targetTask(arguments, preferRunning: true, required: true)
-        if tasks[try taskIndex(id)]["agent"] as? String == "t3", tasks[try taskIndex(id)]["threadId"] is String {
-            throw failure("discard_in_app", "T3 Code owns this task's branch and worktree, so Sayzen can't discard it: open it in T3 Code and discard it there.")
-        }
         return (id, tasks[try taskIndex(id)]["title"] as? String ?? "Task")
     }
 
@@ -1380,11 +1097,6 @@ final class AgentRuntime {
             queuedStarts.removeAll { $0.id == id }
             tasks[index]["status"] = "interrupted"; tasks[index]["finalText"] = "Stopped before it started."; tasks[index]["updatedAtMs"] = now()
             try persistTasks(tasks); emitTask(id); return
-        }
-        // T3 Code has no command that stops a thread: it is opened there, and the person stops it in T3 Code.
-        if tasks[index]["agent"] as? String == "t3", isRunning(tasks[index]), tasks[index]["threadId"] is String {
-            try? await openT3(tasks[index])
-            throw failure("stop_in_app", "Sayzen can't stop T3 Code tasks. It opened the task in T3 Code: stop it there.")
         }
         // A published result can still own a draining process and a pending
         // follow-up. Stop revokes that follow-up even after its row is terminal.
@@ -1459,6 +1171,7 @@ final class AgentRuntime {
 
     func refreshAgents(_ ids: [String]) async throws {
         try Task.checkCancellation()
+        guard ids.allSatisfy(Self.ids.contains) else { throw failure("unsupported", AgentKind.choiceMessage) }
         // Reserve ownership before the shared PATH read can suspend. A newer refresh wins for each agent.
         let probes = ids.map { id in
             let version = UUID(); refreshVersions[id] = version
@@ -1478,8 +1191,6 @@ final class AgentRuntime {
         if loadPath, executableOverrides == nil { await LoginShellPath.load() }
         guard refreshVersions[id] == version, !closed, !Task.isCancelled else { return }
         guard let binary = executable(id) else { agents[id] = baseAgent(id, binary: nil, status: "missing"); emitAgents(); return }
-        // T3 Code signs in to its own providers: with its command found, it is ready.
-        if id == "t3" { agents[id] = baseAgent(id, binary: binary, status: "ready"); emitAgents(); return }
         let channel = AgentCLIChannel(transport: transportFactory())
         probeCancellations[version] = { channel.close() }
         defer { probeCancellations.removeValue(forKey: version); channel.close() }
@@ -1591,7 +1302,7 @@ final class AgentRuntime {
     private func modelCatalog(_ id: String) -> AgentModelCatalog { modelCatalogs[id] ?? AgentModelCatalog(agent: id) }
     private func snapshot() -> [[String: Any]] {
         Self.ids.map { id in
-            var row = agents[id] ?? baseAgent(id, binary: executable(id), status: executable(id) == nil ? "missing" : id == "t3" ? "ready" : "signedOut")
+            var row = agents[id] ?? baseAgent(id, binary: executable(id), status: executable(id) == nil ? "missing" : "signedOut")
             let settings = configuration(id)
             let selection = modelCatalog(id).resolve(configuredModel: settings["model"] as? String, configuredReasoning: settings["reasoning"] as? String)
             row["models"] = selection.models.map(\.object); row["reasoningLevels"] = selection.reasoningLevels
@@ -1605,6 +1316,7 @@ final class AgentRuntime {
         switch AgentInstall.step(agent: id) {
         case .terminal(let command): row["installCommand"] = command
         case .web(let page): row["installUrl"] = page.absoluteString
+        case nil: break
         }
         if let binary { row["binaryPath"] = binary.path }
         let selection = modelCatalog(id).resolve(configuredModel: nil, configuredReasoning: nil)
@@ -1618,8 +1330,6 @@ final class AgentRuntime {
         if let executableOverrides { return executableOverrides[id] }
         if let found = LoginShellPath.resolve(id, in: LoginShellPath.current) { return found }
         let home = FileManager.default.homeDirectoryForCurrentUser
-        // The launcher T3 Code writes when it is first opened.
-        if id == "t3" { let launcher = T3Code.launcher(home: home); return FileManager.default.isExecutableFile(atPath: launcher.path) ? launcher : nil }
         var candidates = [home.appendingPathComponent(".local/bin/\(id)"), home.appendingPathComponent(".npm-global/bin/\(id)"),
                           home.appendingPathComponent(".bun/bin/\(id)")]
         if id == "codex" { candidates += ["Codex", "ChatGPT"].map { URL(fileURLWithPath: "/Applications/\($0).app/Contents/Resources/codex-cli/bin/codex") } }
@@ -1673,9 +1383,7 @@ final class AgentRuntime {
                 guard let permission = value as? String, ["full", "project"].contains(permission) else { throw failure("invalid_request", "Unknown agent permission.") }; result[key] = permission
                 // The older switch picks the matching mode, so the two never disagree.
                 if !stored && patch["permissionMode"] == nil {
-                    // T3 Code keeps its permissions itself: there is no mode to pick.
-                    result["permissionMode"] = agent == "t3" ? NSNull() as Any
-                        : permission == "full" ? (agent == "claude" ? "bypass" : "full") : (agent == "claude" ? "auto" : "approveForMe")
+                    result["permissionMode"] = permission == "full" ? (agent == "claude" ? "bypass" : "full") : (agent == "claude" ? "auto" : "approveForMe")
                 }
             } else if key == "permissionMode" {
                 if value is NSNull { result[key] = NSNull(); continue }      // back to following the CLI's own default
@@ -1691,7 +1399,7 @@ final class AgentRuntime {
 
     private func projectlessRoot(_ agent: String) -> URL {
         projectWorkspaceRoots.root(agent: agent, homeDirectory: catalogBaseDirectory,
-            defaultRoot: projectRoot.appendingPathComponent(agent == "claude" ? "Claude" : agent == "codex" ? "Codex" : "T3 Code", isDirectory: true))
+            defaultRoot: projectRoot.appendingPathComponent(agent == "claude" ? "Claude" : "Codex", isDirectory: true))
     }
 
     /// Existing task history and configured choices are compatibility seeds.
@@ -1914,20 +1622,25 @@ final class AgentRuntime {
         if soon { try persistTasksSoon(candidate) } else { try persistTasks(candidate) }
         tasks = candidate; emitTask(id)
     }
+    private func storedTasks(_ rows: [[String: Any]]) -> [[String: Any]] {
+        guard !inactiveTasks.isEmpty else { return rows }
+        return rows + inactiveTasks.prefix(max(0, 1000 - rows.count))
+    }
+
     /// Saves the rows before returning: tasks.json holds them once this has returned, and it throws if it couldn't.
     /// A task's row when it starts or is queued, its thread, its end and its delivery, and everything the person
     /// does to a task are saved this way, so none of them can be lost to a crash.
     private func persistTasks(_ value: [[String: Any]]) throws {
         guard !storageFailure else { throw failure("storage", "Saved agent data could not be read.") }
-        try taskFile.write(value)
+        try taskFile.write(storedTasks(value))
     }
     /// Saves the rows within a moment, off the main actor, the latest ones winning. Only for the progress of a task
-    /// that is running (its turn, "working", what a T3 Code thread shows): after a crash such a task is "interrupted"
+    /// that is running (its turn, "working"): after a crash such a task is "interrupted"
     /// whatever was saved last, so nothing a person would see depends on the moment these reach the file. A write that
     /// fails is tried again with the next save.
     private func persistTasksSoon(_ value: [[String: Any]]) throws {
         guard !storageFailure else { throw failure("storage", "Saved agent data could not be read.") }
-        taskFile.writeSoon(value)
+        taskFile.writeSoon(storedTasks(value))
     }
     private func persist(_ value: Any, name: String) throws {
         guard JSONSerialization.isValidJSONObject(value) else { throw failure("storage", "Agent data could not be saved.") }
@@ -1997,7 +1710,7 @@ final class AgentRuntime {
     private func defaultAgent() throws -> String {
         let connected = connectedAgentIDs
         if let preferred = preferredAgent(), connected.contains(preferred) { return preferred }
-        guard let id = connected.first else { throw failure("no_agent_connected", "No agent is connected to Sayzen. Connect Claude Code, Codex or T3 Code on Commands→Agents.") }
+        guard let id = connected.first else { throw failure("no_agent_connected", "No agent is connected to Sayzen. Connect Claude Code or Codex in Settings → Agents.") }
         return id
     }
     private func optionalString(_ value: Any?, field: String, maximum: Int) throws -> String? {
@@ -2021,13 +1734,9 @@ final class AgentRuntime {
     var workingTaskSummaries: [[String: Any]] {
         tasks.filter(isRunning).sorted { number($0["updatedAtMs"]) > number($1["updatedAtMs"]) }.compactMap { row in
             guard let id = row["id"] as? String, let agent = row["agent"] as? String else { return nil }
-            var summary: [String: Any] = ["taskId": id, "agent": agent, "agentName": name(agent), "title": row["title"] as? String ?? "", "project": row["project"] as? String ?? "",
+            let summary: [String: Any] = ["taskId": id, "agent": agent, "agentName": name(agent), "title": row["title"] as? String ?? "", "project": row["project"] as? String ?? "",
                     "startedAtMs": row["runStartedAtMs"] ?? row["createdAtMs"] ?? now(), "progress": AgentPlan.progress(row["steps"] as? [[String: Any]] ?? []) ?? NSNull(),
                     "billing": billing(agent: agent, row: row) ?? NSNull()]
-            // T3 Code asks its questions in T3 Code; the island only says so.
-            if (row["activity"] as? [String: Any])?["code"] as? String == "waiting_in_t3" { summary["waitingInApp"] = true }
-            // Sayzen can't stop a T3 Code thread: the island offers to open it instead.
-            if agent == "t3" { summary["canStop"] = false }
             return summary
         }
     }
@@ -2040,13 +1749,12 @@ final class AgentRuntime {
         let command: String
         if install {
             switch AgentInstall.step(agent: id) {
+            case nil: throw failure("unsupported", AgentKind.choiceMessage)
             case .terminal(let line): command = line
             case .web(let page):
                 guard urlOpener(page) else { throw failure("start_failed", "The download page could not be opened.") }
                 return
             }
-        } else if id == "t3" {
-            throw failure("unsupported", "T3 Code signs in to its providers itself: open T3 Code to do it there.")
         } else { guard let binary = executable(id) else { throw failure("not_installed", "The agent is not installed.") }; command = shellQuote(binary.path) + (id == "claude" ? " auth login" : " login") }
         let scripts = directory.appendingPathComponent("Setup", isDirectory: true); try FileManager.default.createDirectory(at: scripts, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let file = scripts.appendingPathComponent("\(id)-\(install ? "install" : "sign-in").command")
@@ -2067,10 +1775,8 @@ final class AgentRuntime {
         for stop in quietTasks.values { stop() }; quietTasks.removeAll()
         executionOptions.removeAll()
         for timer in deadlines.values { timer.cancel() }; deadlines.removeAll()
-        for watcher in t3Watchers.values { watcher.cancel() }; t3Watchers.removeAll()
         var changed = false
-        // T3 Code threads go on in T3 Code: they stay running, and are followed again at the next launch.
-        for index in tasks.indices where isRunning(tasks[index]) && !Self.followsInT3(tasks[index]) { tasks[index]["status"] = "interrupted"; changed = true }
+        for index in tasks.indices where isRunning(tasks[index]) { tasks[index]["status"] = "interrupted"; changed = true }
         streamedText.removeAll(); waitingEmits.removeAll()
         if changed { try? persistTasks(tasks) }
         // Rows still on their way to the file are written before Sayzen goes. A file that couldn't be read at launch

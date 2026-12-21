@@ -11,7 +11,7 @@ struct ProjectNameScanner: Sendable {
         var lastUsedMs: Int64
     }
     /// A project folder an agent has worked in, with when. `name` is set instead of a usable path when only the
-    /// project's name is known: a T3 Code or Codex worktree that has since been removed.
+    /// project's name is known: a Codex worktree that has since been removed.
     struct Known: Equatable, Sendable {
         var path: String
         var lastUsedMs: Int64
@@ -45,8 +45,8 @@ struct ProjectNameScanner: Sendable {
     ]
 
     let home: URL
-    /// Folders the agents already know as projects (Claude Code and Codex sessions, Codex trusted projects, T3 Code
-    /// worktrees), each with when it was last used. They count as projects, and their parent folders are looked into.
+    /// Folders the agents already know as projects (Claude Code and Codex sessions, Codex trusted projects),
+    /// each with when it was last used. They count as projects, and their parent folders are looked into.
     var knownProjects: [Known] = []
     var limits = Limits()
     /// Lists a folder. Tests replace it to make a folder slow.
@@ -271,7 +271,7 @@ struct ProjectNameScanner: Sendable {
         return technicalWords.contains(lower) || lower.range(of: #"^v?\d+(\.\d+)*[a-z]?$"#, options: .regularExpression) != nil
     }
 
-    /// Commit-hash and generated-id fragments, as in worktree folders ("t3-02d201d1").
+    /// Commit-hash and generated-id fragments, as in worktree folders ("wt-02d201d1").
     private static func isHashLike(_ word: String) -> Bool {
         word.count >= 6 && word.range(of: #"^[0-9a-f]+$"#, options: [.regularExpression, .caseInsensitive]) != nil
             && word.contains(where: \.isNumber) && word.contains(where: \.isLetter)
@@ -321,9 +321,8 @@ struct ProjectNameScanner: Sendable {
 
     // MARK: Projects the agents know
 
-    /// Every project Claude Code, Codex and T3 Code (which runs both) have worked in, from their own records:
-    /// Claude Code's sessions, Codex's trusted projects and recent sessions, and T3 Code's worktrees, each worktree
-    /// folded into its main repository. Nothing in a guarded folder is touched; such paths are kept as written.
+    /// Projects from Claude Code's sessions and Codex's trusted projects and recent sessions,
+    /// each worktree folded into its main repository. Nothing in a guarded folder is touched; such paths are kept as written.
     static func agentProjects(home: URL, codexHome: URL? = nil, temporaryRoots: [URL]? = nil) -> [Known] {
         let homes = homeForms(home)
         let guarded: @Sendable (String) -> Bool = { isGuarded($0, homes: homes) }
@@ -338,7 +337,6 @@ struct ProjectNameScanner: Sendable {
         if let codexFolder = codexConfig?.deletingLastPathComponent() {
             candidates += codexSessionProjects(in: codexFolder.appendingPathComponent("sessions", isDirectory: true))
         }
-        candidates += t3Worktrees(in: home.appendingPathComponent(".t3/worktrees", isDirectory: true))
 
         // A removed worktree no longer leads to its repository, but its folder still names the project.
         var known: [Known] = [], kept: [AgentProjectCatalog.Candidate] = []
@@ -350,10 +348,9 @@ struct ProjectNameScanner: Sendable {
                 else { known.append(.init(path: "", lastUsedMs: candidate.lastUsedMs, name: name)) }
             } else { kept.append(candidate) }
         }
-        // Codex's and Claude's chats without a project live in dated folders ("2026-07-09/can"): not projects. Nor are
-        // the folders Sayzen makes for T3 Code tasks without one.
+        // Codex's and Claude's chats without a project live in dated folders ("2026-07-09/can"): not projects.
         let documents = home.appendingPathComponent("Documents", isDirectory: true)
-        let projectless = [documents.appendingPathComponent("Codex"), documents.appendingPathComponent("Claude"), documents.appendingPathComponent("T3 Code"),
+        let projectless = [documents.appendingPathComponent("Codex"), documents.appendingPathComponent("Claude"),
                            workspaceRoots.root(agent: "codex", homeDirectory: home, defaultRoot: documents.appendingPathComponent("Codex"))]
         let policy = AgentProjectCatalog.Policy(homeDirectory: home, temporaryRoots: temporaryRoots, additionalExcludedRoots: projectless)
         let entries = (try? AgentProjectCatalog.entries(candidates: kept, policy: policy, fileSystem: guardedFileSystem(guarded), limit: 1_000)) ?? []
@@ -384,32 +381,13 @@ struct ProjectNameScanner: Sendable {
         return repository.isEmpty ? nil : repository
     }
 
-    /// The project a T3 Code worktree (`~/.t3/worktrees/<project>/<id>`) or a Codex worktree
-    /// (`~/.codex/worktrees/<id>/<project>`) is for, from its path.
+    /// A Codex worktree names its project in ~/.codex/worktrees/<id>/<project>.
     static func worktreeProjectName(_ path: String, homes: [String]) -> String? {
-        for home in homes {
-            for (prefix, index) in [("/.t3/worktrees/", 0), ("/.codex/worktrees/", 1)] where path.hasPrefix(home + prefix) {
-                let parts = path.dropFirst(home.count + prefix.count).split(separator: "/")
-                return parts.count > index ? String(parts[index]) : nil
-            }
+        let prefix = "/.codex/worktrees/"
+        for home in homes where path.hasPrefix(home + prefix) {
+            return path.dropFirst(home.count + prefix.count).split(separator: "/").dropFirst().first.map(String.init)
         }
         return nil
-    }
-
-    /// T3 Code's worktrees: one folder per project, holding one folder per worktree.
-    static func t3Worktrees(in folder: URL, limit: Int = 200) -> [AgentProjectCatalog.Candidate] {
-        let manager = FileManager.default
-        var result: [AgentProjectCatalog.Candidate] = []
-        for project in ((try? manager.contentsOfDirectory(atPath: folder.path)) ?? []).sorted() where !skips(project) {
-            let projectPath = folder.appendingPathComponent(project).path
-            guard isLocal(projectPath, type: S_IFDIR) else { continue }
-            for worktree in ((try? manager.contentsOfDirectory(atPath: projectPath)) ?? []).sorted() where !worktree.hasPrefix(".") {
-                let path = (projectPath as NSString).appendingPathComponent(worktree)
-                guard result.count < limit, isLocal(path, type: S_IFDIR) else { continue }
-                result.append(.init(path: path, lastUsedMs: lastModifiedMs(path, children: [])))
-            }
-        }
-        return result
     }
 
     /// The working folders of Codex's most recent sessions (`sessions/<year>/<month>/<day>/rollout-….jsonl`), newest

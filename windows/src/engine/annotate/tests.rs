@@ -100,12 +100,9 @@ fn result() -> super::Result {
     }
 }
 #[test]
-fn t3_gets_only_words() {
+fn both_agents_get_pictures() {
     let r = result();
-    let t = r.task("t3", None);
-    assert!(t.get("_images").is_none());
-    assert_eq!(t["attach_image"], false);
-    assert!(t["task"].as_str().unwrap().contains("work from the words"));
+    assert_eq!(r.task("claude", None)["_images"].as_array().unwrap().len(), 1);
     assert_eq!(
         r.task("codex", None)["_images"].as_array().unwrap().len(),
         1

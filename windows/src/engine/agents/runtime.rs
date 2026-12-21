@@ -6,7 +6,7 @@ use super::git::{self, FinishRule, Worktree};
 use super::paths::{self, HOST};
 use super::permissions::{self, Request};
 use super::process::{self, Channel, Event};
-use super::{catalog, environment, failure, kind, plan, t3, Agents, Host, Queued, Row, Setup, State};
+use super::{catalog, environment, failure, kind, plan, Agents, Host, Queued, Row, Setup, State};
 use crate::engine::error::{CommandError, CommandResult};
 use crate::engine::providers::agent_catalog::{self, AgentModelCatalog};
 use crate::engine::Engine;
@@ -32,9 +32,6 @@ fn number(value: Option<&Value>) -> f64 { value.and_then(Value::as_f64).unwrap_o
 fn now() -> f64 { crate::engine::library::now_seconds() * 1000.0 }
 pub fn is_running(row: &Row) -> bool { matches!(text(row, "status"), Some("starting" | "working")) }
 fn is_discarded(row: &Row) -> bool { row.get("discarded").and_then(Value::as_bool) == Some(true) }
-
-/// A T3 Code task whose thread is still running in T3 Code (it goes on there while Sayzen is closed).
-pub fn follows_in_t3(row: &Row) -> bool { text(row, "agent") == Some("t3") && row.get("threadId").is_some_and(Value::is_string) && is_running(row) }
 
 pub fn valid_task_id(value: &str) -> bool {
     !value.is_empty() && value.len() <= 256 && !value.chars().any(|c| c.is_whitespace() || super::is_control(c))
@@ -140,7 +137,7 @@ fn executable_text(engine: &Engine, setup: &Setup, id: &str) -> Value {
 }
 
 fn projectless_root(setup: &Setup, agent: &str) -> PathBuf {
-    let folder = match agent { "claude" => "Claude", "codex" => "Codex", _ => "T3 Code" };
+    let folder = if agent == "claude" { "Claude" } else { "Codex" };
     let codex_home = if setup.overrides.is_none() { std::env::var("CODEX_HOME").ok() } else { None };
     catalog::projectless_root(agent, &setup.home, codex_home.as_deref(), setup.project_root.join(folder))
 }
@@ -185,7 +182,7 @@ fn image_input(arguments: &Row, agent: &str) -> Result<Option<Value>, CommandErr
     if arguments.get("attach_image") != Some(&Value::Bool(true)) { return Ok(None); }
     let missing=||failure("invalid_request","No picture of the screen or copied image was available for this request, so the task was not started.");
     let images=arguments.get("_images").and_then(Value::as_array).cloned().unwrap_or_else(||arguments.get("_image").cloned().into_iter().collect());
-    if images.is_empty()||images.len()>8||agent=="t3" {return Err(missing());}
+    if images.is_empty()||images.len()>8 {return Err(missing());}
     let mut out=vec![];
     for image in images {let media_type=image["mediaType"].as_str().filter(|t|["image/png","image/jpeg","image/webp","image/gif"].contains(t)).ok_or_else(missing)?;
         use base64::Engine as _;
@@ -225,8 +222,9 @@ fn classify_error(message: &Value) -> &'static str {
 fn base_agent(engine: &Engine, setup: &Setup, state: &State, id: &str, binary: Option<&Path>, status: &str) -> Row {
     let mut row = object(json!({"id": id, "name": kind::name(id), "appName": kind::app_name(id), "status": status, "binarySource": "path"}));
     match kind::install_step(id, host(engine, setup).which("npm").is_some()) {
-        kind::Install::Terminal(command) => { row.insert("installCommand".into(), command.into()); }
-        kind::Install::Web(page) => { row.insert("installUrl".into(), page.into()); }
+        None => {}
+        Some(kind::Install::Terminal(command)) => { row.insert("installCommand".into(), command.into()); }
+        Some(kind::Install::Web(page)) => { row.insert("installUrl".into(), page.into()); }
     }
     if let Some(binary) = binary { row.insert("binaryPath".into(), binary.to_string_lossy().into_owned().into()); }
     let selection = model_catalog(state, id).resolve(None, None, None, None);
@@ -239,7 +237,7 @@ fn snapshot(engine: &Engine, setup: &Setup, state: &State) -> Vec<Value> {
     kind::IDS.iter().map(|id| {
         let mut row = state.agents.get(*id).cloned().unwrap_or_else(|| {
             let binary = executable(engine, setup, id);
-            let status = if binary.is_none() { "missing" } else if *id == "t3" { "ready" } else { "signedOut" };
+            let status = if binary.is_none() { "missing" } else { "signedOut" };
             base_agent(engine, setup, state, id, binary.as_deref(), status)
         });
         let settings = configuration(state, id);
@@ -274,7 +272,7 @@ pub fn validated_patch(patch: &Row, old: &Row, agent: &str, stored: bool) -> Res
                 result.insert(key.clone(), permission.into());
                 // The older switch picks the matching mode, so the two never disagree.
                 if !stored && !patch.contains_key("permissionMode") {
-                    let mode = if agent == "t3" { Value::Null } else if permission == "full" { (if agent == "claude" { "bypass" } else { "full" }).into() }
+                    let mode = if permission == "full" { (if agent == "claude" { "bypass" } else { "full" }).into() }
                         else { (if agent == "claude" { "auto" } else { "approveForMe" }).into() };
                     result.insert("permissionMode".into(), mode);
                 }
@@ -329,14 +327,6 @@ async fn refresh(engine: &Arc<Engine>, id: &str) {
         emit_agents(engine, &setup, &state);
         return;
     };
-    // T3 Code signs in to its own providers: with its command found, it is ready.
-    if id == "t3" {
-        let mut state = engine.agents.lock();
-        let row = base_agent(engine, &setup, &state, id, Some(&binary), "ready");
-        state.agents.insert(id.into(), row);
-        emit_agents(engine, &setup, &state);
-        return;
-    }
     let probed: Result<(Row, Option<Vec<agent_catalog::AgentModel>>), CommandError> = async {
         let mut row = { let state = engine.agents.lock(); base_agent(engine, &setup, &state, id, Some(&binary), "signedOut") };
         let host = host(engine, &setup);
@@ -581,13 +571,6 @@ pub(super) fn prepare_task(engine: &Engine, setup: &Setup, state: &State, argume
         }
     }
     if arguments.get("attach_image").is_some_and(|v| !v.is_null() && !v.is_boolean()) { return Err(failure("invalid_request", "attach_image must be true or false.")); }
-    if id == "t3" {
-        // T3 Code picks the provider and model for its threads, and its command takes no picture.
-        for key in ["model", "modelLabel", "reasoning"] { preview.insert(key.into(), Value::Null); }
-        if arguments.get("attach_image") == Some(&Value::Bool(true)) {
-            return Err(failure("invalid_request", "T3 Code tasks can't take a picture from Sayzen, so nothing was sent. Ask again without the picture, or use Claude Code or Codex."));
-        }
-    }
     Ok(preview)
 }
 
@@ -595,7 +578,7 @@ pub(crate) fn default_agent(engine: &Engine, state: &State) -> Result<String, Co
     let connected: Vec<&str> = kind::IDS.iter().copied().filter(|id| is_connected(state, id)).collect();
     if let Some(preferred) = engine.settings().get("default_agent").and_then(Value::as_str).filter(|p| connected.contains(p)) { return Ok(preferred.into()); }
     connected.first().map(|id| id.to_string())
-        .ok_or_else(|| failure("no_agent_connected", "No agent is connected to Sayzen. Connect Claude Code, Codex or T3 Code on Commands→Agents."))
+        .ok_or_else(|| failure("no_agent_connected", "No agent is connected to Sayzen. Connect Claude Code or Codex in Settings → Agents."))
 }
 
 /// A folder a task may run in: one that exists, and isn't the root or the system's own.
@@ -749,10 +732,9 @@ pub fn run_task_boxed(engine: Arc<Engine>, arguments: Row, session: Option<Strin
 }
 
 /// Holds a task's slot while it is made; however the start ends, the slot is handed to the next waiting task.
-enum BusyKind { Sending, Stopping, Delivering }
+enum BusyKind { Stopping, Delivering }
 struct BusyGuard { engine: Arc<Engine>, id: String, kind: BusyKind }
 impl Drop for BusyGuard { fn drop(&mut self) { let mut s=self.engine.agents.lock(); match self.kind {
- BusyKind::Sending => { s.t3_sending.remove(&self.id); s.reserved.remove(&self.id); start_next_queued(&self.engine,&mut s); },
  BusyKind::Stopping => { s.stopping.remove(&self.id); },
  BusyKind::Delivering => { s.delivering.remove(&self.id); },
 } } }
@@ -833,7 +815,6 @@ pub(super) async fn run_task(engine: &Arc<Engine>, arguments: Row, session: Opti
         if state.stopping.contains(&id) { return Err(failure("task_running", "The task is still finishing. Try again in a moment.")); }
         state.stop_revisions.get(&id).copied().unwrap_or(0)
     };
-    if agent == "t3" { return run_t3_task(engine, &setup, &preview, &arguments, session, &executable, &input, &id, stop_revision).await; }
     {
         let state = engine.agents.lock();
         if let Some(row) = find(&state, &id).filter(|_| op == "reply") {
@@ -1424,13 +1405,10 @@ pub(super) fn working_task_summaries(state: &State) -> Vec<Value> {
     rows.sort_by(|a, b| number(b.get("updatedAtMs")).total_cmp(&number(a.get("updatedAtMs"))));
     rows.into_iter().filter_map(|row| {
         let (id, agent) = (text(row, "id")?, text(row, "agent")?);
-        let mut summary = object(json!({"taskId": id, "agent": agent, "agentName": kind::name(agent), "title": text(row, "title").unwrap_or(""),
+        let summary = object(json!({"taskId": id, "agent": agent, "agentName": kind::name(agent), "title": text(row, "title").unwrap_or(""),
             "project": text(row, "project").unwrap_or(""), "startedAtMs": row.get("runStartedAtMs").or(row.get("createdAtMs")).cloned().unwrap_or(now().into()),
             "progress": plan::progress(row.get("steps").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])),
             "billing": billing(state, agent, Some(row))}));
-        // T3 Code asks its questions in T3 Code; the island only says so. Sayzen can't stop a T3 Code thread.
-        if field(row, "activity")["code"] == "waiting_in_t3" { summary.insert("waitingInApp".into(), true.into()); }
-        if agent == "t3" { summary.insert("canStop".into(), false.into()); }
         Some(Value::Object(summary))
     }).collect()
 }
@@ -1444,7 +1422,6 @@ pub(super) fn complete(engine: &Arc<Engine>, state: &mut MutexGuard<'_, State>, 
     state.startup_messages.remove(id);
     state.execution_options.remove(id);
     if let Some(deadline) = state.deadlines.remove(id) { deadline.abort(); }
-    if let Some(watcher) = state.t3_watchers.remove(id) { watcher.abort(); }
     if let Some(channel) = state.channels.remove(id) {
         channel.close();
         state.retiring.insert(id.into(), owner);
@@ -1571,7 +1548,7 @@ fn discard_detail(clean: bool, row: &Row, worktree: &Worktree) -> String {
 }
 
 async fn stop_task(engine: &Arc<Engine>, id: &str) -> Result<(), CommandError> {
-    let (row, owner) = {
+    let interrupt = {
         let mut state = engine.agents.lock();
         let index = task_index(&state, id)?;
         // Waiting its turn: it simply never starts.
@@ -1586,19 +1563,10 @@ async fn stop_task(engine: &Arc<Engine>, id: &str) -> Result<(), CommandError> {
             emit_task(engine, &state, id);
             return Ok(());
         }
-        (state.tasks[index].clone(), state.generations.get(id).copied())
-    };
-    // T3 Code has no command that stops a thread: it is opened there, and the person stops it in T3 Code.
-    if text(&row, "agent") == Some("t3") && is_running(&row) && row.get("threadId").is_some_and(Value::is_string) {
-        let _ = open_t3(engine, &row).await;
-        return Err(failure("stop_in_app", "Sayzen can't stop T3 Code tasks. It opened the task in T3 Code: stop it there."));
-    }
-    let interrupt = {
-        let mut state = engine.agents.lock();
+        let owner = state.generations.get(id).copied();
         // A stop revokes a follow-up on its way, even after the row has ended.
         *state.stop_revisions.entry(id.into()).or_insert(0) += 1;
         drop_permissions(engine, &mut state, id);
-        let index = task_index(&state, id)?;
         // A queued task on its way to starting, with no agent yet: it never starts.
         if text(&state.tasks[index], "status") == Some("starting") && !state.channels.contains_key(id) {
             let row = &mut state.tasks[index];
@@ -1633,12 +1601,6 @@ async fn stop_task(engine: &Arc<Engine>, id: &str) -> Result<(), CommandError> {
 
 /// Stops a task and throws its work away: its worktree, its branch, and its pull request if one was opened.
 async fn discard_task(engine: &Arc<Engine>, id: &str) -> Result<(), CommandError> {
-    let row = { let state = engine.agents.lock(); state.tasks[task_index(&state, id)?].clone() };
-    // T3 Code owns a thread's branch and worktree: it is thrown away there.
-    if text(&row, "agent") == Some("t3") && row.get("threadId").is_some_and(Value::is_string) {
-        let _ = open_t3(engine, &row).await;
-        return Err(failure("discard_in_app", "T3 Code owns this task's branch and worktree, so Sayzen can't discard it. It opened the task in T3 Code: discard it there."));
-    }
     let running = {
         let mut state = engine.agents.lock();
         let index = task_index(&state, id)?;
@@ -1726,10 +1688,8 @@ fn app_worktrees(agents: &Agents) -> Vec<String> {
     std::fs::read(agents.directory.join("app-worktrees.json")).ok().and_then(|b| serde_json::from_slice::<Vec<String>>(&b).ok()).unwrap_or_default()
 }
 
-/// Opens a task: a T3 Code thread in T3 Code, any other task's folder in Explorer (the worktree while it has one).
+/// Opens the task's folder in Explorer (the worktree while it has one).
 async fn open_task(engine: &Arc<Engine>, id: &str) -> Result<(), CommandError> {
-    let row = { let state = engine.agents.lock(); state.tasks[task_index(&state, id)?].clone() };
-    if text(&row, "agent") == Some("t3") { return open_t3(engine, &row).await; }
     wait_for_recovery(engine).await;
     let row = {
         let state = engine.agents.lock();
@@ -1748,11 +1708,10 @@ async fn open_task(engine: &Arc<Engine>, id: &str) -> Result<(), CommandError> {
 fn open_setup(engine: &Engine, setup: &Setup, id: &str, install: bool) -> Result<(), CommandError> {
     let command = if install {
         match kind::install_step(id, host(engine, setup).which("npm").is_some()) {
-            kind::Install::Terminal(line) => line,
-            kind::Install::Web(page) => return engine.platform.open_url(page).map_err(|_| failure("start_failed", "The download page could not be opened.")),
+            None => return Err(failure("unsupported", kind::CHOICE_MESSAGE)),
+            Some(kind::Install::Terminal(line)) => line,
+            Some(kind::Install::Web(page)) => return engine.platform.open_url(page).map_err(|_| failure("start_failed", "The download page could not be opened.")),
         }
-    } else if id == "t3" {
-        return Err(failure("unsupported", "T3 Code signs in to its providers itself: open T3 Code to do it there."));
     } else {
         let binary = executable(engine, setup, id).ok_or_else(|| failure("not_installed", "The agent is not installed."))?;
         format!("& {} {}", environment::powershell_quote(&binary.to_string_lossy()), if id == "claude" { "auth login" } else { "login" })
@@ -1762,363 +1721,6 @@ fn open_setup(engine: &Engine, setup: &Setup, id: &str, install: bool) -> Result
     std::fs::create_dir_all(&scripts).and_then(|_| std::fs::write(&file, format!("\u{feff}{command}\r\n")))
         .map_err(|_| failure("start_failed", "The agent setup command could not be prepared."))?;
     engine.platform.run_in_terminal(&file).map_err(|_| failure("start_failed", "PowerShell could not open the agent setup command."))
-}
-
-// MARK: T3 Code
-
-fn t3_runner(engine: &Engine, setup: &Setup) -> t3::Runner {
-    if let Some(runner) = &setup.t3_runner { return runner.clone(); }
-    let host = host(engine, setup);
-    Arc::new(move |program: PathBuf, arguments: Vec<String>, input: Option<String>| -> t3::RunFuture {
-        let host = host.clone();
-        Box::pin(async move { host.run(&program, arguments, input.as_deref(), None, Duration::from_secs(30), 4_000_000, &[]).await })
-    })
-}
-
-/// Starts a T3 Code thread, or follows one up. T3 Code owns the thread's worktree and branch, its model and its
-/// permission requests; Sayzen keeps the task row and reads the thread until its run ends.
-#[allow(clippy::too_many_arguments)]
-async fn run_t3_task(engine: &Arc<Engine>, setup: &Setup, preview: &Row, arguments: &Row, session: Option<String>, executable: &Path, input: &str,
-                     id: &str, stop_revision: u64) -> Result<Row, CommandError> {
-    let op = text(preview, "op").unwrap_or("start").to_owned();
-    let runner = t3_runner(engine, setup);
-    let (revision, prior) = { let state = engine.agents.lock(); (state.revision, find(&state, id).cloned()) };
-    let queued_start = arguments.contains_key("_queuedID");
-    if op == "reply" && !queued_start {
-        if let Some(prior) = &prior {
-            if text(prior, "status") == Some("queued") { return Err(failure("task_running", "That task hasn't started yet: it starts when one of the running tasks finishes.")); }
-            // Still running in T3 Code: the thread takes the follow-up as its next turn.
-            if is_running(prior) {
-                let (thread, owner) = {
-                    let mut state = engine.agents.lock();
-                    let (Some(thread), Some(owner)) = (text(prior, "threadId").map(str::to_owned), state.generations.get(id).copied()) else {
-                        return Err(failure("task_running", "That task is still starting. Try again in a moment."));
-                    };
-                    if state.t3_sending.contains(id) { return Err(failure("task_running", "A follow-up to this task is still on its way. Try again in a moment.")); }
-                    state.t3_sending.insert(id.into());
-                    // Its slot stays held while the follow-up travels.
-                    state.reserved.insert(id.into());
-                    (thread, owner)
-                };
-                let _busy=BusyGuard { engine:engine.clone(),id:id.into(),kind:BusyKind::Sending };
-                let sent = t3::send(&runner, executable, &thread, input).await;
-                let mut state = engine.agents.lock();
-                state.t3_sending.remove(id);
-                state.reserved.remove(id);
-                let outcome = (|| {
-                    let run = sent?;
-                    if state.closed || find(&state, id).is_none() { return Err(failure("task_not_found", "That agent task no longer exists.")); }
-                    let still = state.generations.get(id) == Some(&owner) && find(&state, id).is_some_and(is_running);
-                    let row = find_mut(&mut state, id).expect("row");
-                    row.insert("replySummary".into(), preview.get("brief").cloned().unwrap_or(Value::Null));
-                    row.insert("updatedAtMs".into(), now().into());
-                    if let Some(session) = &session { row.insert("sessionId".into(), session.clone().into()); }
-                    if still {
-                        if let Some(run) = &run { row.insert("t3RunId".into(), run.clone().into()); row.insert("t3RunSeen".into(), false.into()); }
-                        row.insert("activity".into(), json!({"code": "followup_received"}));
-                        let tasks = state.tasks.clone();
-                        persist_tasks(engine, &state, &tasks)?;
-                        emit_task(engine, &state, id);
-                    } else {
-                        // It ended while the follow-up was on its way: T3 Code runs it, so it is followed again.
-                        follow_t3(engine, &mut state, id, executable, run)?;
-                    }
-                    Ok(handoff(&state, preview, id, None))
-                })();
-                start_next_queued(engine, &mut state);
-                return outcome;
-            }
-        }
-    }
-    // A follow-up to a task that ended goes to its thread; a new task gets one.
-    let existing_thread = if op == "reply" { prior.as_ref().and_then(|p| text(p, "threadId")).map(str::to_owned) } else { None };
-    let projectless_folder = text(preview, "_projectlessRoot").map(PathBuf::from).unwrap_or_else(|| projectless_root(setup, "t3"));
-    let planned_folder = text(preview, "folder").or(prior.as_ref().and_then(|p| text(p, "project"))).map(str::to_owned)
-        .unwrap_or_else(|| projectless_folder.join(id).to_string_lossy().into_owned());
-    let projectless = existing_thread.is_none() && text(preview, "folder").is_none();
-    struct Sending { engine: Arc<Engine>, id: String, active: bool }
-    impl Drop for Sending { fn drop(&mut self) { if self.active { self.engine.agents.lock().t3_sending.remove(&self.id); } } }
-    let (_sending, reservation, owner) = {
-        let mut state = engine.agents.lock();
-        if existing_thread.is_some() {
-            if state.t3_sending.contains(id) { return Err(failure("task_running", "A follow-up to this task is still on its way. Try again in a moment.")); }
-            state.t3_sending.insert(id.into());
-        }
-        let sending = Sending { engine: engine.clone(), id: id.into(), active: existing_thread.is_some() };
-        // Three tasks at a time, as for the other agents.
-        if occupied(&state).iter().filter(|o| *o != id).count() >= MAXIMUM_RUNNING {
-            let queued = queue(engine, &mut state, preview, arguments, session, id, "t3", &planned_folder);
-            drop(state);
-            drop(sending);
-            return queued;
-        }
-        state.reserved.insert(id.into());
-        let reservation = Reservation { engine: engine.clone(), id: id.into() };
-        if queued_start && (state.stop_revisions.get(id).copied().unwrap_or(0) != stop_revision
-            || find(&state, id).is_none_or(|r| is_discarded(r) || text(r, "status") != Some("starting"))) {
-            drop(state);
-            drop((sending, reservation));
-            return Err(failure("task_running", "The task was stopped or removed meanwhile, so it wasn't started."));
-        }
-        let mut row = object(json!({"id": id, "agent": "t3", "title": preview.get("title").cloned().unwrap_or("Task".into()),
-            "project": prior.as_ref().and_then(|p| p.get("project").cloned()).unwrap_or(planned_folder.clone().into()), "status": "starting",
-            "createdAtMs": prior.as_ref().and_then(|p| p.get("createdAtMs").cloned()).unwrap_or(now().into()), "updatedAtMs": now(), "runStartedAtMs": now(),
-            "canOpen": prior.as_ref().and_then(|p| p.get("canOpen").cloned()).unwrap_or(false.into()), "model": null, "reasoning": null, "activity": {"code": "thinking"}}));
-        for key in ["threadId", "openUrl", "pullRequest", "t3Branch", "t3Worktree", "sessionId"] {
-            if let Some(value) = prior.as_ref().and_then(|p| p.get(key)) { row.insert(key.into(), value.clone()); }
-        }
-        if let Some(session) = &session { row.insert("sessionId".into(), session.clone().into()); }
-        if op == "reply" { row.insert("replySummary".into(), preview.get("brief").cloned().unwrap_or(Value::Null)); }
-        if let Err(error) = replace_task(engine, &mut state, row) { drop(state); drop((sending, reservation)); return Err(error); }
-        let owner = if queued_start { state.generations.get(id).copied().unwrap_or_else(|| state.next()) } else { state.next() };
-        state.generations.insert(id.into(), owner);
-        // From here the row itself, now starting, holds the slot.
-        state.reserved.remove(id);
-        (sending, reservation, owner)
-    };
-    // Stopped, discarded or closed meanwhile, or the agent changed in Settings: nothing reaches T3 Code.
-    let still_wanted = {
-        let (engine, id, executable) = (engine.clone(), id.to_owned(), executable.to_path_buf());
-        move || -> Result<(), CommandError> {
-            let setup = engine.agents.setup();
-            let state = engine.agents.lock();
-            if state.closed || state.generations.get(&id) != Some(&owner) || state.stop_revisions.get(&id).copied().unwrap_or(0) != stop_revision
-                || find(&state, &id).is_none_or(|r| !is_running(r) || is_discarded(r)) {
-                return Err(failure("task_running", "The task was stopped before T3 Code started it."));
-            }
-            if state.revision != revision || !is_connected(&state, "t3") || executable_text(&engine, &setup, "t3") != Value::String(executable.to_string_lossy().into_owned()) {
-                return Err(failure("changed", "Agent settings changed before T3 Code started the task. Ask again."));
-            }
-            Ok(())
-        }
-    };
-    // The thread and its run, and the branch T3 Code was asked to make.
-    type Launched = ((String, Option<String>), Option<String>);
-    let launched: Result<Launched, CommandError> = async {
-        if let Some(thread) = &existing_thread {
-            still_wanted()?;
-            return Ok(((thread.clone(), t3::send(&runner, executable, thread, input).await?), None));
-        }
-        let mut folder = planned_folder.clone();
-        if projectless { std::fs::create_dir_all(&folder).map_err(|_| failure("start_failed", "Could not open the agent working folder."))?; }
-        else { folder = valid_folder(&folder)?.to_string_lossy().into_owned(); }
-        // With task worktrees on, T3 Code makes the worktree and branch from the branch the checkout is on.
-        let host = host(engine, setup);
-        let repository = if projectless { None } else { git::repository(&host, &folder).await };
-        let mut branch = None;
-        let worktree = match (&repository, uses_worktrees(engine)) {
-            (Some(repository), true) => {
-                let name = git::branch_name(text(preview, "title").unwrap_or("Task"), id);
-                branch = Some(name.clone());
-                Some((git::current_branch(repository).unwrap_or_else(|| "HEAD".into()), name))
-            }
-            _ => None,
-        };
-        // A folder T3 Code doesn't know is added as a project: its repository, or the folder.
-        let root = repository.clone().unwrap_or_else(|| if projectless { projectless_folder.to_string_lossy().into_owned() } else { folder.clone() });
-        let message = t3::brief(input, projectless.then_some(folder.as_str()));
-        let launched = t3::launch(&runner, executable, &folder, &root, text(preview, "title").unwrap_or("Task"), &message,
-                                  worktree.as_ref().map(|(b, n)| (b.as_str(), n.as_str())), &still_wanted).await?;
-        Ok((launched, branch))
-    }.await;
-    let mut state = engine.agents.lock();
-    let outcome = match launched {
-        Ok(((thread, run), branch)) => {
-            let current = !state.closed && state.generations.get(id) == Some(&owner) && state.stop_revisions.get(id).copied().unwrap_or(0) == stop_revision
-                && find(&state, id).is_some_and(is_running);
-            if !current {
-                // Stopped here (or Sayzen closed) while T3 Code was starting it: T3 Code has it now.
-                if let Some(row) = find_mut(&mut state, id).filter(|r| !is_running(r)) {
-                    row.insert("threadId".into(), thread.into());
-                    row.insert("canOpen".into(), true.into());
-                    row.insert("finalText".into(), "Stopped here, but T3 Code had already started it: stop it in T3 Code.".into());
-                    let tasks = state.tasks.clone();
-                    let _ = persist_tasks(engine, &state, &tasks);
-                    emit_task(engine, &state, id);
-                }
-                Err(failure("task_running", "The task was stopped while T3 Code was starting it. T3 Code has it now: stop it there."))
-            } else {
-                let link = t3::thread_link(t3::environment_id(&setup.home).as_deref(), &thread);
-                let row = find_mut(&mut state, id).expect("row");
-                row.insert("threadId".into(), thread.into());
-                row.insert("canOpen".into(), true.into());
-                row.insert("openUrl".into(), link.map(Value::from).unwrap_or(Value::Null));
-                row.insert("t3RunId".into(), run.map(Value::from).unwrap_or(Value::Null));
-                row.insert("t3RunSeen".into(), false.into());
-                if let Some(branch) = branch { row.insert("t3Branch".into(), branch.into()); }
-                row.insert("status".into(), "working".into());
-                row.insert("activity".into(), json!({"code": "working_in_t3"}));
-                row.insert("updatedAtMs".into(), now().into());
-                let tasks = state.tasks.clone();
-                if persist_tasks(engine, &state, &tasks).is_err() { state.storage_failure = true; }
-                emit_task(engine, &state, id);
-                watch_t3(engine, &mut state, id, owner, executable);
-                Ok(handoff(&state, preview, id, None))
-            }
-        }
-        Err(error) => {
-            if state.generations.get(id) == Some(&owner) {
-                let answer = if error.kind == "agent" { error.message.clone() } else { "T3 Code could not start the task.".into() };
-                complete(engine, &mut state, id, owner, &answer, Some(if error.code == "cancelled" { "interrupted" } else { "agent" }));
-            }
-            Err(error)
-        }
-    };
-    drop(state);
-    drop(reservation);
-    outcome
-}
-
-/// Follows a thread again whose task had ended, now that a follow-up runs in it.
-fn follow_t3(engine: &Arc<Engine>, state: &mut MutexGuard<'_, State>, id: &str, executable: &Path, run: Option<String>) -> Result<(), CommandError> {
-    let Some(row) = find_mut(state, id) else { return Ok(()) };
-    row.insert("status".into(), "working".into());
-    row.insert("runStartedAtMs".into(), now().into());
-    row.insert("updatedAtMs".into(), now().into());
-    row.remove("finishedAtMs");
-    row.remove("errorKind");
-    row.insert("t3RunId".into(), run.map(Value::from).unwrap_or(Value::Null));
-    row.insert("t3RunSeen".into(), false.into());
-    row.insert("activity".into(), json!({"code": "followup_received"}));
-    let owner = state.next();
-    state.generations.insert(id.into(), owner);
-    let tasks = state.tasks.clone();
-    persist_tasks(engine, state, &tasks)?;
-    emit_task(engine, state, id);
-    watch_t3(engine, state, id, owner, executable);
-    Ok(())
-}
-
-/// Reads the thread every few seconds until its run ends, then finishes the task with what T3 Code's agent said.
-fn watch_t3(engine: &Arc<Engine>, state: &mut State, id: &str, owner: u64, executable: &Path) {
-    if let Some(old) = state.t3_watchers.remove(id) { old.abort(); }
-    let setup = engine.agents.setup();
-    let runner = t3_runner(engine, &setup);
-    let (engine2, id2, executable) = (engine.clone(), id.to_owned(), executable.to_path_buf());
-    let watcher = tokio::spawn(async move {
-        let (engine, id) = (engine2, id2);
-        let (mut failures, mut idle) = (0u32, 0u32);
-        loop {
-            tokio::time::sleep(setup.t3_poll).await;
-            let thread = {
-                let state = engine.agents.lock();
-                if state.closed || state.generations.get(&id) != Some(&owner) { return; }
-                match find(&state, &id).filter(|r| is_running(r)).and_then(|r| text(r, "threadId")) { Some(thread) => thread.to_owned(), None => return }
-            };
-            let mut shown = match t3::show(&runner, &executable, &thread, 12).await {
-                Ok(shown) => { failures = 0; shown }
-                Err(error) => {
-                    failures += 1;
-                    if failures < t3::FAILURE_LIMIT { continue; }
-                    let mut state = engine.agents.lock();
-                    complete(&engine, &mut state, &id, owner, if error.code == "app_not_running" { "T3 Code closed before the task finished. Open T3 Code to see where it got to." }
-                        else { "Sayzen lost touch with this task in T3 Code. Open it there to see where it got to." }, Some("agent"));
-                    return;
-                }
-            };
-            // Finished, but its answer is further back than the latest messages: read further back once.
-            let (run, seen) = { let state = engine.agents.lock(); find(&state, &id).map(|r| (text(r, "t3RunId").map(str::to_owned), r.get("t3RunSeen").and_then(Value::as_bool).unwrap_or(false))).unwrap_or_default() };
-            let progress = shown.progress(run.as_deref(), seen);
-            if matches!(progress.phase, t3::Phase::Finished { .. }) && shown.answer(progress.run.as_deref()).is_none() {
-                if let Ok(more) = t3::show(&runner, &executable, &thread, 400).await { shown = more; }
-            }
-            let mut state = engine.agents.lock();
-            if state.generations.get(&id) != Some(&owner) { return; }
-            if apply_t3(&engine, &mut state, &shown, &id, owner, &mut idle) { return; }
-            // Like the other agents' tasks, one is followed for two hours at most.
-            if find(&state, &id).is_some_and(|r| now() - number(r.get("runStartedAtMs").or(r.get("createdAtMs"))) > 7_200_000.0) {
-                complete(&engine, &mut state, &id, owner, "Sayzen stopped following this task after 2 hours. It may still be running in T3 Code.", Some("timedOut"));
-                return;
-            }
-        }
-    });
-    state.t3_watchers.insert(id.into(), watcher.abort_handle());
-}
-
-/// Brings one reading of the thread into the task row. True when the task has ended.
-fn apply_t3(engine: &Arc<Engine>, state: &mut MutexGuard<'_, State>, thread: &t3::Thread, id: &str, owner: u64, idle: &mut u32) -> bool {
-    let Some(index) = state.tasks.iter().position(|r| text(r, "id") == Some(id) && is_running(r)) else { return true };
-    let mut row = state.tasks[index].clone();
-    let progress = thread.progress(text(&row, "t3RunId"), row.get("t3RunSeen").and_then(Value::as_bool).unwrap_or(false));
-    row.insert("t3RunId".into(), progress.run.clone().map(Value::from).unwrap_or(Value::Null));
-    row.insert("t3RunSeen".into(), progress.seen.into());
-    if let Some(url) = &thread.pull_request { row.insert("pullRequest".into(), url.clone().into()); }
-    if let Some(branch) = thread.branch.as_ref().filter(|b| !b.is_empty()) { row.insert("t3Branch".into(), branch.clone().into()); }
-    if let Some(path) = thread.worktree_path.as_ref().filter(|p| !p.is_empty()) { row.insert("t3Worktree".into(), path.clone().into()); }
-    let said = thread.answer(progress.run.as_deref());
-    if let Some(said) = &said { row.insert("pendingText".into(), said.clone().into()); }
-    match progress.phase {
-        t3::Phase::Finished { error } => {
-            state.tasks[index] = row;
-            let fallback = match error { None => "T3 Code finished without a final message.", Some("interrupted") => "The task was stopped in T3 Code.", _ => "The task failed in T3 Code." };
-            complete(engine, state, id, owner, said.as_deref().unwrap_or(fallback), error);
-            return true;
-        }
-        t3::Phase::Idle => {
-            *idle += 1;
-            if *idle >= t3::IDLE_LIMIT {
-                state.tasks[index] = row;
-                complete(engine, state, id, owner, said.as_deref().unwrap_or("T3 Code shows no run for this task. Open it in T3 Code to see it."), if progress.seen { None } else { Some("agent") });
-                return true;
-            }
-        }
-        t3::Phase::Working { waiting } => {
-            *idle = 0;
-            let follow_up = field(&row, "activity")["code"] == "followup_received" && !progress.seen;
-            row.insert("activity".into(), json!({"code": if waiting { "waiting_in_t3" } else if follow_up { "followup_received" } else { "working_in_t3" }}));
-        }
-    }
-    if row == state.tasks[index] { return false; }
-    row.insert("updatedAtMs".into(), now().into());
-    state.tasks[index] = row;
-    let tasks = state.tasks.clone();
-    let _ = persist_tasks(engine, state, &tasks);
-    emit_task(engine, state, id);
-    false
-}
-
-/// Opens the task's thread in T3 Code: by its link, or else T3 Code on the task's folder.
-async fn open_t3(engine: &Arc<Engine>, row: &Row) -> Result<(), CommandError> {
-    let setup = engine.agents.setup();
-    let thread = text(row, "threadId").ok_or_else(|| failure("not_resumable", "This task has no T3 Code thread yet."))?;
-    if let Some(link) = t3::thread_link(t3::environment_id(&setup.home).as_deref(), thread) {
-        if engine.platform.open_url(&link).is_ok() { return Ok(()); }
-    }
-    if let (Some(executable), Some(folder)) = (executable(engine, &setup, "t3"), text(row, "t3Worktree").or(text(row, "project")).filter(|f| paths::is_absolute(f, HOST))) {
-        let runner = t3_runner(engine, &setup);
-        if runner(executable, vec!["app".into(), folder.into()], None).await.is_ok_and(|r| r.status == 0) { return Ok(()); }
-    }
-    Err(failure("open_in_app", "T3 Code could not open this task."))
-}
-
-/// After a launch, the T3 Code threads that were running are followed again.
-pub(super) fn resume_t3_tasks(engine: &Arc<Engine>) {
-    let setup = engine.agents.setup();
-    let executable = executable(engine, &setup, "t3");
-    let mut state = engine.agents.lock();
-    if state.closed { return; }
-    let ids: Vec<String> = state.tasks.iter().filter(|r| follows_in_t3(r)).filter_map(|r| text(r, "id").map(str::to_owned)).collect();
-    let mut changed = false;
-    for id in ids {
-        if state.generations.contains_key(&id) { continue; }
-        let Some(executable) = &executable else {
-            if let Some(row) = find_mut(&mut state, &id) {
-                row.insert("status".into(), "interrupted".into());
-                row.insert("activity".into(), Value::Null);
-                row.insert("finalText".into(), "T3 Code isn't installed any more, so Sayzen can't follow this task.".into());
-                changed = true;
-            }
-            continue;
-        };
-        let owner = state.next();
-        state.generations.insert(id.clone(), owner);
-        watch_t3(engine, &mut state, &id, owner, executable);
-    }
-    if changed {
-        let tasks = state.tasks.clone();
-        let _ = persist_tasks(engine, &state, &tasks);
-        for id in tasks.iter().filter_map(|r| text(r, "id")) { emit_task(engine, &state, id); }
-    }
 }
 
 // MARK: Status, for the assistant
@@ -2148,10 +1750,6 @@ pub(super) fn digest(row: &Row) -> Value {
     if let Some(url) = text(row, "pullRequest") { value.insert("pull_request".into(), url.into()); }
     if let Some(detail) = field(row, "delivery")["detail"].as_str() { value.insert("delivery".into(), detail.into()); }
     if let Some(worktree) = worktree_of(row) { value.insert("branch".into(), worktree.branch.into()); }
-    if let Some(branch) = text(row, "t3Branch") { value.insert("branch".into(), branch.into()); }
-    if text(row, "agent") == Some("t3") && is_running(row) {
-        value.insert("doing".into(), (if field(row, "activity")["code"] == "waiting_in_t3" { "waiting for the user in T3 Code" } else { "working in T3 Code" }).into());
-    }
     if is_discarded(row) { value.insert("discarded".into(), true.into()); }
     Value::Object(value)
 }
@@ -2202,14 +1800,11 @@ pub(crate) fn prepare(engine: &Engine, arguments: &Row) -> Result<Row, CommandEr
     prepare_task(engine, &setup, &state, arguments)
 }
 
-/// The one task a discard means, named on its approval (`discardTarget`). A T3 Code thread is discarded in T3 Code.
+/// The one task a discard means, named on its approval.
 pub(super) fn discard_target(engine: &Engine, arguments: &Row) -> Result<(String, String), CommandError> {
     let state = engine.agents.lock();
     let id = target_task(&state, arguments, true, true)?;
     let row = &state.tasks[task_index(&state, &id)?];
-    if text(row, "agent") == Some("t3") && row.get("threadId").is_some_and(Value::is_string) {
-        return Err(failure("discard_in_app", "T3 Code owns this task's branch and worktree, so Sayzen can't discard it: open it in T3 Code and discard it there."));
-    }
     Ok((id, text(row, "title").unwrap_or("Task").to_owned()))
 }
 
@@ -2251,7 +1846,7 @@ fn mutate_task(engine: &Engine, id: &str, change: impl FnOnce(&mut Row)) -> Resu
 
 fn persist_tasks(engine: &Engine, state: &State, tasks: &[Row]) -> Result<(), CommandError> {
     if state.storage_failure { return Err(failure("storage", "Saved agent data could not be read.")); }
-    write(&engine.agents.directory, "tasks.json", &Value::Array(tasks.iter().cloned().map(Value::Object).collect()))
+    write(&engine.agents.directory, "tasks.json", &state.stored_tasks(tasks))
 }
 
 /// A task as the main window lists it: the saved row plus its plan step and what the run used.
@@ -2292,10 +1887,8 @@ pub(super) fn shutdown(engine: &Arc<Engine>) {
     for (_, quiet) in state.quiet.drain() { quiet.abort(); }
     state.execution_options.clear();
     for (_, deadline) in state.deadlines.drain() { deadline.abort(); }
-    for (_, watcher) in state.t3_watchers.drain() { watcher.abort(); }
-    // T3 Code threads go on in T3 Code: they stay running, and are followed again at the next launch.
     let mut changed = false;
-    for row in state.tasks.iter_mut() { if is_running(row) && !follows_in_t3(row) { row.insert("status".into(), "interrupted".into()); changed = true; } }
+    for row in state.tasks.iter_mut() { if is_running(row) { row.insert("status".into(), "interrupted".into()); changed = true; } }
     if changed { let tasks = state.tasks.clone(); let _ = persist_tasks(engine, &state, &tasks); }
     let mut awake = engine.agents.awake.lock().unwrap();
     if *awake { *awake = false; engine.platform.keep_awake(false); }
@@ -2399,8 +1992,8 @@ mod busy_tests {
  use super::*;
  #[tokio::test] async fn aborted_call_releases_every_busy_flag() {
   let (_,e,dir)=crate::engine::tests::engine();
-  for kind in [BusyKind::Sending,BusyKind::Stopping,BusyKind::Delivering] {
-   { let mut s=e.agents.lock();s.t3_sending.insert("task".into());s.reserved.insert("task".into());s.stopping.insert("task".into());s.delivering.insert("task".into()); }
+  for kind in [BusyKind::Stopping,BusyKind::Delivering] {
+   { let mut s=e.agents.lock();s.stopping.insert("task".into());s.delivering.insert("task".into()); }
    let guard=BusyGuard {engine:e.clone(),id:"task".into(),kind};
    let task=tokio::spawn(async move {let _guard=guard;std::future::pending::<()>().await;});
    task.abort();let _=task.await;

@@ -20,7 +20,7 @@ pub fn resolve(name: &str, path: &str, pathext: &str, style: Style) -> Option<Pa
 }
 
 /// The usual install places, after the search path: Claude Code's own installer, the Codex app's copy (newest version
-/// first), npm's global folder and T3 Code's launcher.
+/// first), then npm's global folder.
 pub fn install_candidates(agent: &str, home: &Path, appdata: Option<&Path>, local_appdata: Option<&Path>) -> Vec<PathBuf> {
     let mut candidates = Vec::new();
     match agent {
@@ -33,10 +33,9 @@ pub fn install_candidates(agent: &str, home: &Path, appdata: Option<&Path>, loca
             candidates.extend(versions.into_iter().map(|v| v.join("codex.exe")));
             candidates.push(root.join("codex.exe"));
         },
-        "t3" => candidates.push(home.join(".t3").join("bin").join("t3.cmd")),
         _ => {}
     }
-    if agent != "t3" { if let Some(appdata) = appdata { candidates.push(appdata.join("npm").join(format!("{agent}.cmd"))); } }
+    if let Some(appdata) = appdata { candidates.push(appdata.join("npm").join(format!("{agent}.cmd"))); }
     candidates
 }
 
@@ -67,7 +66,6 @@ mod tests {
         let candidates = install_candidates("codex", &root, Some(&root), Some(&local));
         assert!(candidates[0].ends_with("1.10.0/codex.exe") && candidates[1].ends_with("1.2.0/codex.exe"), "newest first: {candidates:?}");
         assert_eq!(candidates.last(), Some(&root.join("npm").join("codex.cmd")));
-        assert_eq!(install_candidates("t3", &root, Some(&root), None), [root.join(".t3").join("bin").join("t3.cmd")]);
         std::fs::remove_dir_all(root).unwrap();
     }
 

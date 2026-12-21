@@ -19,7 +19,7 @@ export type AnnotationResult = {
   defaultAgent: string | null;
   confirmation?: {
     agent: string; agentName: string; brief: string; title: string; folder?: string; modelLabel?: string | null; reasoning?: string | null;
-    projects: { name: string; path: string }[]; pictures: number; picturesRefused: boolean;
+    projects: { name: string; path: string }[]; pictures: number;
   };
   message?: string; detail?: string; noteId?: string;
 };
@@ -155,10 +155,8 @@ export function AnnotateSendCard({ result, onSend, onBack, t }: { result: Annota
           </label>
         </div>
         <pre className="sz-command sz-brief">{confirmation.brief}</pre>
-        {confirmation.picturesRefused
-          ? <p className="sz-context">{t("annotate.no_pictures_t3", { agent: confirmation.agentName })}</p>
-          : <p className="sz-context">{t("annotate.pictures_go", { count: confirmation.pictures, agent: confirmation.agentName })}</p>}
-        {!confirmation.picturesRefused && <Frames result={result} t={t} removable />}
+        <p className="sz-context">{t("annotate.pictures_go", { count: confirmation.pictures, agent: confirmation.agentName })}</p>
+        <Frames result={result} t={t} removable />
       </div>}
       actions={<>
         {/* Clicked, like every confirmation but the held-key question's own: Return stays with the app in front. */}

@@ -1,5 +1,5 @@
 //! Coding agents: Claude Code and Codex run as child processes speaking their stream-JSON and app-server protocols,
-//! T3 Code through its `t3` command, with the Mac's commands, shapes and events (`AgentRuntime.swift`). Processes,
+//! with the Mac's commands, shapes and events (AgentRuntime.swift). Processes,
 //! the registry's PATH, the folder picker, keep-awake and Explorer are the platform's (`crate::win::agents`); the rest,
 //! the protocols, permissions, the queue and git, is here and runs anywhere.
 
@@ -9,6 +9,7 @@ pub mod git;
 pub mod handoff;
 pub mod host;
 mod kind;
+pub(crate) use kind::IDS as AGENT_IDS;
 pub mod names;
 pub mod paths;
 mod permissions;
@@ -18,7 +19,6 @@ pub mod process;
 pub mod risky;
 mod runtime;
 pub(crate) use runtime::{run_task_boxed, prepare as annotation_prepare};
-pub mod t3;
 #[cfg(test)]
 pub(crate) mod tests;
 
@@ -97,20 +97,20 @@ struct Queued { id: String, arguments: Row, session: Option<String> }
 struct Setup {
     /// The agents' programs, fixed (tests); `None` looks them up.
     overrides: Option<HashMap<String, PathBuf>>,
-    /// Where the CLIs' own settings are read from (`.claude`, `.codex`, `.t3`).
+    /// Where the CLIs' own settings are read from (`.claude`, `.codex`).
     home: PathBuf,
     /// Tasks without a project get a folder under here (`Documents\Claude`, …).
     project_root: PathBuf,
     worktrees: PathBuf,
     search_path: Option<String>,
-    t3_runner: Option<t3::Runner>,
-    t3_poll: Duration,
 }
 
 #[derive(Default)]
 struct State {
     config: HashMap<String, Row>,
     tasks: Vec<Row>,
+    // Preserve older agents' records on disk without exposing them to the runtime.
+    inactive_tasks: Vec<Row>,
     agents: HashMap<String, Row>,
     models: HashMap<String, Vec<AgentModel>>,
     channels: HashMap<String, Arc<process::Channel>>,
@@ -119,8 +119,6 @@ struct State {
     /// Runs whose result is in but whose process is still draining.
     retiring: HashMap<String, u64>,
     deadlines: HashMap<String, AbortHandle>,
-    t3_watchers: HashMap<String, AbortHandle>,
-    t3_sending: HashSet<String>,
     starting: HashSet<String>,
     stopping: HashSet<String>,
     startup_messages: HashMap<String, Vec<Value>>,
@@ -172,11 +170,17 @@ pub struct Agents {
     awake: Mutex<bool>,
 }
 
+impl State {
+    fn stored_tasks(&self, tasks: &[Row]) -> Value {
+        Value::Array(tasks.iter().chain(&self.inactive_tasks).take(1000).cloned().map(Value::Object).collect())
+    }
+}
+
 impl Agents {
     pub fn new(directory: PathBuf) -> Self {
         let home = home_directory();
         let setup = Setup { overrides: None, project_root: home.join("Documents"), worktrees: home.join(".sayzen").join("worktrees"), home,
-                            search_path: None, t3_runner: None, t3_poll: t3::POLL_INTERVAL };
+                            search_path: None };
         let agents = Self { directory, state: Mutex::new(State::default()), setup: Mutex::new(setup), catalog_work: tokio::sync::Mutex::new(()),
                             observer: Mutex::new(None), awake: Mutex::new(false) };
         agents.load();
@@ -198,8 +202,7 @@ impl Agents {
         if let Some(observer) = observer { observer(news); }
     }
 
-    /// Saved settings and tasks. A task that was running when Sayzen stopped is interrupted, except a T3 Code thread,
-    /// which went on in T3 Code and is followed again.
+    /// Saved settings and tasks. A task that was running when Sayzen stopped is interrupted.
     fn load(&self) {
         let mut state = self.lock();
         let _ = std::fs::create_dir_all(&self.directory);
@@ -220,47 +223,47 @@ impl Agents {
             }
             if let Some(value) = read("tasks.json")? {
                 let rows = value.as_array().filter(|rows| rows.len() <= 1000).ok_or(())?;
-                state.tasks = rows.iter().filter_map(|row| row.as_object().cloned())
-                    .filter(|row| kind::IDS.contains(&runtime::text(row, "agent").unwrap_or("")) && runtime::valid_task_id(runtime::text(row, "id").unwrap_or(""))).collect();
+                let (active, inactive) = rows.iter().filter_map(|row| row.as_object().cloned())
+                    .filter(|row| runtime::valid_task_id(runtime::text(row, "id").unwrap_or("")))
+                    .partition(|row| kind::IDS.contains(&runtime::text(row, "agent").unwrap_or("")));
+                state.tasks = active;
+                state.inactive_tasks = inactive;
                 let mut recovered = false;
                 for row in state.tasks.iter_mut() {
-                    if (runtime::is_running(row) || runtime::text(row, "status") == Some("queued")) && !runtime::follows_in_t3(row) {
+                    if runtime::is_running(row) || runtime::text(row, "status") == Some("queued") {
                         row.insert("status".into(), "interrupted".into());
                         row.insert("activity".into(), Value::Null);
                         recovered = true;
                     }
                 }
-                if recovered { runtime::write(&self.directory, "tasks.json", &Value::Array(state.tasks.iter().cloned().map(Value::Object).collect())).map_err(|_| ())?; }
+                if recovered { runtime::write(&self.directory, "tasks.json", &state.stored_tasks(&state.tasks)).map_err(|_| ())?; }
             }
             Ok(())
         })();
         if loaded.is_err() { state.storage_failure = true; }
     }
 
-    /// The runtime with the test's programs, folders and fake `t3`; the CLIs' settings are read from `directory`.
+    /// The runtime with the test's programs and folders.
     #[cfg(test)]
-    fn configure(&self, overrides: HashMap<String, PathBuf>, search_path: String, t3_runner: Option<t3::Runner>) {
+    fn configure(&self, overrides: HashMap<String, PathBuf>, search_path: String) {
         let mut setup = self.setup.lock().unwrap();
         setup.home = self.directory.clone();
         setup.project_root = self.directory.join("Projects");
         setup.worktrees = self.directory.join("worktrees");
         setup.overrides = Some(overrides);
         setup.search_path = Some(search_path);
-        setup.t3_runner = t3_runner;
-        setup.t3_poll = Duration::from_millis(10);
     }
 }
 
-/// Follows T3 Code threads that kept running while Sayzen was closed, and settles worktrees tasks left behind.
+/// Settles worktrees tasks left behind.
 pub fn start(engine: &Arc<Engine>) {
     let engine = engine.clone();
     tokio::spawn(async move {
-        runtime::resume_t3_tasks(&engine);
         runtime::recover_worktrees(&engine).await;
     });
 }
 
-/// Stops every agent; T3 Code threads go on in T3 Code.
+/// Stops every agent.
 pub fn shutdown(engine: &Arc<Engine>) { runtime::shutdown(engine); }
 
 pub(crate) fn refresh_awake(engine: &Engine) { if let Ok(state)=engine.agents.state.try_lock() { runtime::sync_awake(engine,&state); } }

@@ -1,6 +1,6 @@
 // Plays Annotate against the simulated engines and checks what the pages send back: the island (sim-island.html) while
 // the screen records (Pen, Stop, Discard, the time), while it is written up, its result (frames, Send, Copy, Save as
-// note, Close), the send card for Claude Code and for T3 Code (clicked: Return and Esc stay with the app), and why it failed;
+// note, Close), the send card for Claude Code and for Codex (clicked: Return and Esc stay with the app), and why it failed;
 // Settings › Annotate (dev/mock/annotate.js); and an annotation saved to Notes with its frames. Writes screenshots to
 // dev/shots/annotate/. Requires `npx vite` (PORT=… if it is not on 5173).
 //   node dev/annotate-scenes.mjs            THEME=light|dark  ACCENT=iris|ultramarine|clay|graphite|rose
@@ -27,15 +27,15 @@ const result = (state, extra = {}) => ({
   summary: "The Save button should use the accent colour like the others, and its panel should slide instead of jumping.",
   turns: said, transcript: "[0:01] This button here is the wrong colour, it should be the accent like the others.\n[0:08] And when I click it, the panel jumps up instead of sliding.",
   frames: [{ id: "f1", timeMs: 6_100, reason: "ink", thumbnail: pixel }, { id: "f2", timeMs: 12_400, reason: "pause", thumbnail: pixel }],
-  agents: [{ id: "claude", name: "Claude Code", connected: true }, { id: "codex", name: "Codex", connected: false }, { id: "t3", name: "T3 Code", connected: true }],
+  agents: [{ id: "claude", name: "Claude Code", connected: true }, { id: "codex", name: "Codex", connected: true }],
   defaultAgent: "claude", ...extra,
 });
 const confirmation = agent => ({
-  agent, agentName: agent === "t3" ? "T3 Code" : "Claude Code", title: "Save button colour",
-  brief: `The user recorded their screen while drawing on it and talking.\n\nSummary: The Save button should use the accent colour.${agent === "t3" ? "" : "\n\n2 pictures of the screen are attached, in this order:\n1. at 0:06, drawn on\n2. at 0:12, pause in the talk"}`,
-  folder: "/Users/you/Code/sayzen-web", modelLabel: agent === "t3" ? null : "Opus 5.5",
+  agent, agentName: agent === "codex" ? "Codex" : "Claude Code", title: "Save button colour",
+  brief: "The user recorded their screen while drawing on it and talking.\n\nSummary: The Save button should use the accent colour.\n\n2 pictures of the screen are attached, in this order:\n1. at 0:06, drawn on\n2. at 0:12, pause in the talk",
+  folder: "/Users/you/Code/sayzen-web", modelLabel: agent === "codex" ? "GPT-6" : "Opus 5.5",
   projects: [{ name: "sayzen-web", path: "/Users/you/Code/sayzen-web" }, { name: "api", path: "/Users/you/Code/api" }],
-  pictures: agent === "t3" ? 0 : 2, picturesRefused: agent === "t3",
+  pictures: 2,
 });
 
 for (const theme of themes) {
@@ -120,11 +120,11 @@ for (const theme of themes) {
     assert.deepEqual((await lastCall("annotate_prepare"))?.args, { agent: "claude", project: "/Users/you/Code/api" }, "another project makes the card again");
     results.push(`${theme}: send card`);
 
-    await answer(result("confirm", { confirmation: confirmation("t3") }));
+    await answer(result("confirm", { confirmation: confirmation("codex") }));
     await apply({ state: "confirm", resultId: "a1", frames: 2, durationMs: 21_400, maxMs: 180_000, revision: 3 });
-    await page.waitForTimeout(700); await shot(page, "island-6-send-t3");
-    assert.match(await card.innerText(), /T3 Code takes no pictures, so only these words are sent/, "T3 Code gets the words only, and the card says so");
-    assert.equal(await page.locator(".sz-frame").count(), 0, "and shows no pictures going");
+    await page.waitForTimeout(700); await shot(page, "island-6-send-codex");
+    assert.match(await card.innerText(), /These words and 2 pictures go to Codex/);
+    assert.equal(await page.locator(".sz-frame").count(), 2);
 
     await apply({ state: "failed", failure: "screen_permission", maxMs: 180_000, revision: 0 });
     await page.waitForTimeout(700); await shot(page, "island-7-failed");

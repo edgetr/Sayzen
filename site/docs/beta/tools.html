@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tools and MCP servers: Sayzen docs</title>
-  <meta name="description" content="Add your own connectors through MCP servers, and hand tasks to Claude Code, Codex or T3 Code.">
+  <meta name="description" content="Add your own connectors through MCP servers, and hand tasks to Claude Code or Codex.">
   <meta property="og:title" content="Tools and MCP servers: Sayzen docs">
-  <meta property="og:description" content="Add your own connectors through MCP servers, and hand tasks to Claude Code, Codex or T3 Code.">
+  <meta property="og:description" content="Add your own connectors through MCP servers, and hand tasks to Claude Code or Codex.">
   <meta property="og:url" content="https://sayzen-app.vercel.app/docs/beta/tools">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Sayzen">
@@ -95,7 +95,7 @@
 <p class="intro">Beyond the <a href="/docs/features/built-in-commands">built-in tools</a>, Sayzen can use connectors you add yourself, and hand tasks to the coding agents on your computer. Connectors are in Settings › Connections. Agents are on the Agents screen.</p>
 
 <h2 id="mcp">Connectors of your own</h2>
-<p>A connector is an MCP server: a service or a small program that offers tools using the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>. Settings › Connections lists the apps and services Sayzen already knows, each with a Connect button. For anything else, choose Add your own.</p>
+<p>A connector is an MCP server: a service or a small program that offers tools using the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>. Settings › Connections lists the apps and services Sayzen already knows, each with a Connect button. For anything else, choose Add your own. You can then ask Sayzen to use those tools by voice or in chat.</p>
 <h3>Add by address</h3>
 <p>Paste the connector’s HTTPS address, like <code>https://example.com/mcp</code>, and give it a name. If it asks you to sign in, your browser opens.</p>
 <h3>Add a program</h3>
@@ -122,15 +122,15 @@
 <p>Each connection can be switched off, and each of its tools is set to Ask first, Always allow or Never. A tool that says it only reads runs without asking until you choose otherwise. Everything else asks first, in a card that shows what it is about to do.</p>
 
 <h2 id="agents">Coding agents</h2>
-<p>Sayzen hands coding tasks to Claude Code, Codex or T3 Code. Say what you want, for example “Ask Claude Code to fix the failing date test”. A task with no agent named goes to your default agent. Up to three tasks run at once and the rest wait their turn. Each one keeps running in the background, and the Agents screen shows it working and lets you reply, stop it or open it.</p>
+<p>Sayzen hands coding tasks to Claude Code or Codex. Say what you want, for example “Ask Claude Code to fix the failing date test”. A task with no agent named goes to your default agent. Up to three tasks run at once and the rest wait their turn. Each one keeps running in the background, and the Agents screen shows it working and lets you reply, stop it or open it.</p>
 <ul>
-  <li><strong>Connect.</strong> On the Agents screen, each agent has a card. Choose Install if it is missing, Sign in if it is signed out, then Connect. Install and sign-in open in a terminal window; T3 Code installs from its download page.</li>
-  <li><strong>Permissions.</strong> Each agent follows its own command-line setting until you choose a mode in Settings › Agents. Claude Code has Auto, Manual, Accept edits, Plan and Bypass permissions. Codex has Ask for approval, Approve for me and Full access. In the modes that ask, the request waits in a card at the top of your screen. T3 Code asks for permissions itself, in T3 Code.</li>
+  <li><strong>Connect.</strong> On the Agents screen, each agent has a card. Choose Install if it is missing, Sign in if it is signed out, then Connect. Sign-in opens in Terminal. Install opens Terminal or the agent’s download page.</li>
+  <li><strong>Permissions.</strong> Each agent follows its own command-line setting until you choose a mode in Settings › Agents. Claude Code has Auto, Manual, Accept edits, Plan and Bypass permissions. Codex has Ask for approval, Approve for me and Full access. In the modes that ask, the request waits in a card at the top of your screen.</li>
   <li><strong>Model and reasoning.</strong> Pick a default model and reasoning for each agent, or leave the agent’s own default.</li>
   <li><strong>Confirm each task before it starts</strong> shows a card to confirm before a task is handed off. <strong>Notify when a task finishes</strong> tells you when it is done.</li>
   <li><strong>Default project folder.</strong> The folder tasks run in when you don’t name a project.</li>
   <li><strong>Work on a branch of its own.</strong> In a git project each task works in its own copy, a worktree, on its own branch. Tasks don’t collide and your own changes are never touched.</li>
-  <li><strong>When a task finishes.</strong> Its work leaves by the rule you set: Open a pull request, which is the default, Push the branch, Push to the main branch, or keep it on your computer. You can set a different rule for a project. Agents never push or open pull requests themselves; Sayzen does it when the task is done. The rule doesn’t apply to T3 Code, which runs the task itself.</li>
+  <li><strong>When a task finishes.</strong> Its work leaves by the rule you set: Open a pull request, which is the default, Push the branch, Push to the main branch, or keep it on your computer. You can set a different rule for a project. Agents never push or open pull requests themselves; Sayzen does it when the task is done.</li>
 </ul>
 <p>The agents use their own sign-in, not your Sayzen API key.</p>
           <nav class="docs-next" aria-label="Previous and next">

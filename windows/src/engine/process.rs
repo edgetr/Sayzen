@@ -1,4 +1,4 @@
-//! Every program Sayzen starts: the coding agents, git, gh and `t3`, MCP servers and `run_command`. The engine says
+//! Every program Sayzen starts: the coding agents, git, gh, MCP servers and run_command. The engine says
 //! what to run ([`Launch`]); the [`Platform`](crate::engine::Platform) starts it, on Windows suspended, in a job
 //! object that ends it and everything it started, then resumed, with no console window; a batch file goes through
 //! `cmd.exe` with Rust's own batch escaping (`OwnedProcess` and `LocalProcess` on the Mac). This module also holds what
@@ -197,7 +197,7 @@ pub fn combined_path(lists: &[Option<&str>], style: Style) -> String {
 
 // MARK: Batch files
 
-/// A batch file (`t3.cmd`, npm's `codex.cmd`, `npx.cmd`): CreateProcess can't start it, cmd.exe has to.
+/// A batch file such as codex.cmd or npx.cmd must run through cmd.exe.
 pub fn is_batch(path: &Path) -> bool {
     path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("cmd") || e.eq_ignore_ascii_case("bat"))
 }
@@ -379,13 +379,13 @@ mod tests {
 
     #[test]
     fn batch_arguments_arrive_as_written() {
-        let line = batch_command_line(r"C:\Users\me\.t3\bin\t3.cmd", &["thread".into(), "start".into(), "--title".into(), r#"Fix "quotes" & 100% <done>"#.into(),
+        let line = batch_command_line(r"C:\Users\me\npm\bin\codex.cmd", &["thread".into(), "start".into(), "--title".into(), r#"Fix "quotes" & 100% <done>"#.into(),
             r"C:\Users\me\My Project\".into(), "".into(), "-".into(), "%PATH%|^".into()]).unwrap();
-        assert_eq!(line, r#"/e:ON /v:OFF /d /c ""C:\Users\me\.t3\bin\t3.cmd" thread start --title "Fix ""quotes"" & 100%%cd:~,% <done>" "C:\Users\me\My Project\\" "" - "%%cd:~,%PATH%%cd:~,%|^"""#);
-        assert!(batch_command_line("t3.cmd", &["two\nlines".into()]).is_err());
+        assert_eq!(line, r#"/e:ON /v:OFF /d /c ""C:\Users\me\npm\bin\codex.cmd" thread start --title "Fix ""quotes"" & 100%%cd:~,% <done>" "C:\Users\me\My Project\\" "" - "%%cd:~,%PATH%%cd:~,%|^"""#);
+        assert!(batch_command_line("codex.cmd", &["two\nlines".into()]).is_err());
         assert!(batch_command_line(r#"C:\a"b.cmd"#, &[]).is_err());
         assert!(batch_command_line(r"C:\dir\", &[]).is_err());
-        assert!(is_batch(Path::new("codex.cmd")) && is_batch(Path::new("T3.BAT")) && !is_batch(Path::new("claude.exe")));
+        assert!(is_batch(Path::new("codex.cmd")) && is_batch(Path::new("TEST.BAT")) && !is_batch(Path::new("claude.exe")));
     }
 
     #[cfg(unix)]

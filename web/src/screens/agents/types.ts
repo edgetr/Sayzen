@@ -1,8 +1,10 @@
 // Shapes from AgentRuntime.swift: snapshot() for get_agents, presented(_:) for get_agent_tasks and agent-task-updated.
 
+import type { AgentId } from "@/lib/agents";
+
 export type AgentStatus = "ready" | "signedOut" | "missing";
 export type Agent = {
-  id: "claude" | "codex" | "t3";
+  id: AgentId;
   name: string;
   appName: string;
   status: AgentStatus;
@@ -20,7 +22,7 @@ export type Billing = { kind: "subscription"; fiveHour?: number; weekly?: number
 export type TaskStatus = "queued" | "starting" | "working" | "done" | "failed" | "interrupted";
 export type AgentTask = {
   id: string;
-  agent: string;
+  agent: AgentId;
   title?: string;
   project?: string;
   status: TaskStatus;

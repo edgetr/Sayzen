@@ -10,8 +10,8 @@
          expanded|answer|writing|done|failed|ended (a meeting's island instead of the turn: the offer when a call starts,
          the marker while it records and its card with Stop, an answer over a recording with the recording's line under
          it, the note being written, the note ready, a note that couldn't be saved, the call ended unheard), and
-         ?annotate=recording|pen|processing|ready|confirm|t3|saved|failed (Annotate: the bar while the screen records,
-         with the pen on, the write-up, the result with its frames, the send card for Claude Code or T3 Code, saved to
+         ?annotate=recording|pen|processing|ready|confirm|codex|saved|failed (Annotate: the bar while the screen records,
+         with the pen on, the write-up, the result with its frames, the send card for Claude Code or Codex, saved to
          Notes, and Screen Recording not allowed). -->
     <style>
       :root { --paper: #f4f3f9; --ink: #2d2a3a; --faint: #8d89a0; --bezel: #0c0c0e; --deck: #c9c8cf; }
@@ -169,15 +169,15 @@
         { start: 8.1, end: 12.4, text: "And when I click it, the panel jumps up instead of sliding." },
         { start: 15.0, end: 18.9, text: "Same thing on the settings page, this one here." },
       ];
-      const agents = [{ id: "claude", name: "Claude Code", connected: true }, { id: "codex", name: "Codex", connected: true }, { id: "t3", name: "T3 Code", connected: true }];
-      const brief = (pictures) => `The user recorded their screen while drawing on it and talking, to show you what to change. Their drawings are the coloured lines on the pictures: they point at what they mean ("this button", "here").
+      const agents = [{ id: "claude", name: "Claude Code", connected: true }, { id: "codex", name: "Codex", connected: true }];
+      const brief = `The user recorded their screen while drawing on it and talking, to show you what to change. Their drawings are the coloured lines on the pictures: they point at what they mean ("this button", "here").
 
 Summary: The Save button should use the accent colour like the others, and its panel should slide instead of jumping, on the settings page too.
 
 What they said (minutes:seconds from the start):
 ${said.map(turn => `[0:${String(Math.floor(turn.start)).padStart(2, "0")}] ${turn.text}`).join("\n")}
 
-${pictures ? "3 pictures of the screen are attached, in this order:\n1. at 0:06, drawn on\n2. at 0:12, pause in the talk\n3. at 0:17, drawn on" : "The recording has 3 pictures of the screen, which this agent can't receive; work from the words."}
+3 pictures of the screen are attached, in this order:\n1. at 0:06, drawn on\n2. at 0:12, pause in the talk\n3. at 0:17, drawn on
 
 The app in front when they started: Safari.
 
@@ -190,9 +190,9 @@ Find the code behind what they pointed at and make the change they asked for. Te
         agents, defaultAgent: "claude", ...extra,
       });
       const confirmation = (agent) => ({
-        agent, agentName: agent === "t3" ? "T3 Code" : "Claude Code", title: "Save button colour and panel slide", brief: brief(agent !== "t3"),
-        folder: "/Users/you/Code/sayzen-web", modelLabel: agent === "t3" ? null : "Opus 5.5", projects: [{ name: "sayzen-web", path: "/Users/you/Code/sayzen-web" }, { name: "api", path: "/Users/you/Code/api" }],
-        pictures: agent === "t3" ? 0 : 3, picturesRefused: agent === "t3",
+        agent, agentName: agent === "codex" ? "Codex" : "Claude Code", title: "Save button colour and panel slide", brief,
+        folder: "/Users/you/Code/sayzen-web", modelLabel: agent === "codex" ? "GPT-6" : "Opus 5.5", projects: [{ name: "sayzen-web", path: "/Users/you/Code/sayzen-web" }, { name: "api", path: "/Users/you/Code/api" }],
+        pictures: 3,
       });
       const started = Date.now() - 42_000;
       const annotations = {
@@ -202,7 +202,7 @@ Find the code behind what they pointed at and make the change they asked for. Te
         ready: { snapshot: { state: "ready", resultId: "a1", frames: 3, durationMs: 21_400, maxMs: 180_000, revision: 1 }, result: result("ready") },
         saved: { snapshot: { state: "ready", resultId: "a1", frames: 3, durationMs: 21_400, maxMs: 180_000, message: "saved", noteId: "n-annotation", revision: 2 }, result: result("ready", { message: "saved", noteId: "n-annotation" }) },
         confirm: { snapshot: { state: "confirm", resultId: "a1", frames: 3, durationMs: 21_400, maxMs: 180_000, revision: 3 }, result: result("confirm", { confirmation: confirmation("claude") }) },
-        t3: { snapshot: { state: "confirm", resultId: "a1", frames: 3, durationMs: 21_400, maxMs: 180_000, revision: 3 }, result: result("confirm", { confirmation: confirmation("t3") }) },
+        codex: { snapshot: { state: "confirm", resultId: "a1", frames: 3, durationMs: 21_400, maxMs: 180_000, revision: 3 }, result: result("confirm", { confirmation: confirmation("codex") }) },
         failed: { snapshot: { state: "failed", failure: "screen_permission", maxMs: 180_000, revision: 0 } },
       };
 

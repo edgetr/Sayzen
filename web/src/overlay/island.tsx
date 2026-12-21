@@ -679,7 +679,7 @@ function chooseView({ snapshot, approval, permission, decided, notice, tasks, ca
   const active = snapshot.mode === "command" && snapshot.phase !== "idle" && !snapshot.modelPreparing;
   const workerApproval = approval?.assistantTaskId && snapshot.assistantTasks.some(item => item.id === approval.assistantTaskId);
   if (approval && (workerApproval || !(active && asksInLog(approval)))) {
-    // Confirm before a task goes to Claude Code, Codex or T3 Code.
+    // Confirm before a task goes to Claude Code or Codex.
     if (approval.agentPreview) {
       return { key: `agent:${approval.requestId}`, node: <AgentCard approval={approval} respond={respond} onSeen={onSeen} removeAttachment={removeAttachment} t={t} /> };
     }
@@ -874,10 +874,7 @@ function AgentCards({ working, tasks, t }: { working: Snapshot["agentsWorking"];
         meta={<Meta items={[name, ...(billing.length ? billing : [project && { project: folderName(project) }])]} />}
         corner={summary.progress && <Progress current={summary.progress.current} total={summary.progress.total} />}
         body={summary.title || row?.title}
-        // T3 Code asks its questions in T3 Code; the island only says it is waiting there.
-        extra={summary.waitingInApp ? <p className="sz-context">{t("waiting_in_app", { app: name })}</p> : undefined}
-        // A task Sayzen can't stop is only opened, and stopped in its app.
-        actions={<><KeyButton onClick={open}>{t("open_task")}</KeyButton>{summary.canStop !== false && <KeyButton onClick={stop}>{t("stop")}</KeyButton>}</>}
+        actions={<><KeyButton onClick={open}>{t("open_task")}</KeyButton><KeyButton onClick={stop}>{t("stop")}</KeyButton></>}
         time={<Elapsed since={summary.startedAtMs} />} />
     </div>
   );
@@ -1051,7 +1048,7 @@ function ToolCard({ approval, respond, onSeen, t, pressed, inline }: { approval:
   );
 }
 
-/** Before a task goes to Claude Code, Codex or T3 Code: the brief, the agent and project, and everything that travels
+/** Before a task goes to Claude Code or Codex: the brief, the agent and project, and everything that travels
     with the task (selected text, the page, a picture). Send waits until it has all been seen to its end. */
 function AgentCard({ approval, respond, onSeen, removeAttachment, t }: {
   approval: Approval; respond: Respond; onSeen: OnSeen; removeAttachment: (field: "picture" | "selection" | "pageURL" | "userWords") => void; t: T;

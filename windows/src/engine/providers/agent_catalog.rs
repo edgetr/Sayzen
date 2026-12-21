@@ -65,7 +65,6 @@ impl AgentModelCatalog {
         Self::new("codex", Some(models))
     }
 
-    /// T3 Code chooses the model and its reasoning for each thread itself.
     pub fn default_reasoning_levels(&self) -> Vec<String> {
         let levels: &[&str] = match self.agent.as_str() {
             "claude" => &["low", "medium", "high", "xhigh", "max"],

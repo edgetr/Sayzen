@@ -42,7 +42,6 @@ struct AgentModelCatalog: Sendable {
     }
 
     var defaultReasoningLevels: [String] {
-        // T3 Code chooses the model and its reasoning for each thread itself.
         agent == "claude" ? ["low", "medium", "high", "xhigh", "max"] : agent == "codex" ? ["minimal", "low", "medium", "high", "xhigh"] : []
     }
 

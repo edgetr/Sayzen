@@ -1,5 +1,7 @@
 // History as the engine sends it (AppBackend.historySession), and what the screens read from it.
 
+import { isAgentId, type AgentId } from "@/lib/agents";
+
 export type Entry = {
   id: string;
   role: "user" | "assistant" | "tool" | null;
@@ -16,9 +18,8 @@ export type Session = {
 };
 export type Page = { sessions: Session[]; pagination: { has_more: boolean; page: number; limit: number; total: number } };
 
-export type Agent = "claude" | "codex" | "t3";
-export type Handoff = { agent: Agent; taskId: string; title: string; brief: string; op: "start" | "reply"; refused?: string };
-export type AgentResult = { agent: Agent; taskId: string; title: string; outcome: "finished" | "error"; summary: boolean; errorKind?: string };
+export type Handoff = { agent: AgentId; taskId: string; title: string; brief: string; op: "start" | "reply"; refused?: string };
+export type AgentResult = { agent: AgentId; taskId: string; title: string; outcome: "finished" | "error"; summary: boolean; errorKind?: string };
 export type Tool = { toolTitle?: string; label?: string; name?: string; toolName?: string; status?: string; serverName?: string | null; serverId?: string | null };
 
 function parse(raw: string | null): Record<string, unknown> | null {
@@ -30,8 +31,10 @@ function parse(raw: string | null): Record<string, unknown> | null {
 export function agentPayload(entry: Entry): { handoff?: Handoff; result?: AgentResult } {
   if (entry.role !== "assistant") return {};
   const value = parse(entry.raw_content);
-  if (value?.agentHandoff && typeof value.agentHandoff === "object") return { handoff: value.agentHandoff as Handoff };
-  if (value?.agentResult && typeof value.agentResult === "object") return { result: value.agentResult as AgentResult };
+  const handoff = value?.agentHandoff as Handoff | undefined;
+  const result = value?.agentResult as AgentResult | undefined;
+  if (isAgentId(handoff?.agent)) return { handoff };
+  if (isAgentId(result?.agent)) return { result };
   return {};
 }
 
@@ -55,15 +58,15 @@ export function appName(item: Session) {
   return name && name !== "Sayzen" ? name : null;
 }
 
-/** A hands-free conversation hands a task off through its agent tool call, which carries the handoff. */
-function toolHandoff(entry: Entry): Handoff | undefined {
-  const value = entry.role === "tool" ? parse(entry.raw_content) : null;
-  return value?.agentHandoff && typeof value.agentHandoff === "object" ? value.agentHandoff as Handoff : undefined;
-}
-
-/** The newest agent task this session handed off, which a reply goes to. */
-export function latestHandoff(item: Session) {
-  return item.entries.map(entry => agentPayload(entry).handoff ?? toolHandoff(entry)).filter((value): value is Handoff => !!value && !value.refused).at(-1) ?? null;
+/** A hands-free conversation records the handoff on a tool entry. If the most recent
+ *  task belongs to a retired agent, never redirect a reply to an older task. */
+export function latestHandoff(item: Session): Handoff | null {
+  for (const entry of item.entries.slice().reverse()) {
+    if (entry.role !== "assistant" && entry.role !== "tool") continue;
+    const handoff = parse(entry.raw_content)?.agentHandoff as Handoff | undefined;
+    if (handoff && !handoff.refused) return isAgentId(handoff.agent) ? handoff : null;
+  }
+  return null;
 }
 
 export function sessionTime(item: Session) {

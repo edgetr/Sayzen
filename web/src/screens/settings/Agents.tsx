@@ -1,6 +1,6 @@
 import { RiFileCopyLine } from "@remixicon/react";
 import { useEffect, useState } from "react";
-import { agentName } from "@/lib/agents";
+import { agentIds, agentName, type AgentId } from "@/lib/agents";
 import { invoke, listen } from "@/lib/bridge";
 import { useSettings, type FinishRule } from "@/lib/settings";
 import { folderName } from "@/lib/paths";
@@ -9,10 +9,8 @@ import { Button, Callout, IconButton, Section, Select, SettingRow, Spinner, Togg
 import { relative, useNow } from "../home/types";
 import { Path, PreferenceRow, SectionLoading, Status, useBusy, useRun, useT } from "./parts";
 
-type AgentId = "claude" | "codex" | "t3";
-const agentIds: AgentId[] = ["claude", "codex", "t3"];
 /** Where a task without a project gets its folder, in Documents. */
-const folders: Record<AgentId, string> = { claude: "Claude", codex: "Codex", t3: "T3 Code" };
+const folders: Record<AgentId, string> = { claude: "Claude", codex: "Codex" };
 type AgentConfig = {
   connected?: boolean; enabled?: boolean; permission?: string; permissionMode?: string | null;
   model?: string | null; reasoning?: string | null; defaultProject?: string | null; askBeforeStart?: boolean; showNotices?: boolean;
@@ -92,9 +90,7 @@ function AgentSection({ agent, projects, onChange }: { agent: Agent; projects: P
         title={t("agents.connected", { name: agent.name })}
         control={<Toggle label={t("agents.connected", { name: agent.name })} checked={Boolean(agent.connected ?? config.connected)} disabled={!ready && !(agent.connected ?? config.connected)} onChange={setConnected} />}
       />
-      {/* T3 Code keeps its permissions and models itself; there is nothing to pick here. */}
-      {agent.id === "t3" && <SettingRow title={t("agents.permissions")} description={t("agents.t3_note")} />}
-      {agent.id !== "t3" && <SettingRow
+      <SettingRow
         title={t("agents.permissions")}
         // Only the modes that never ask carry a line: what they let the agent do.
         description={!followsCli && unguarded.has(agent.permissionMode) ? t(`agents.modes.${agent.id}.${agent.permissionMode}.hint`) : undefined}
@@ -107,8 +103,8 @@ function AgentSection({ agent, projects, onChange }: { agent: Agent; projects: P
             options={[{ value: FOLLOW_CLI, label: t("agents.follow_cli", { mode: modeLabel(agent.permissionMode) }) }, ...agent.permissionModes.map(mode => ({ value: mode, label: modeLabel(mode) }))]}
           />
         }
-      />}
-      {agent.id !== "t3" && <SettingRow
+      />
+      <SettingRow
         title={t("agents.model")}
         control={<>
           <Select
@@ -126,7 +122,7 @@ function AgentSection({ agent, projects, onChange }: { agent: Agent; projects: P
             options={[{ value: DEFAULT, label: t("agents.reasoning_default") }, ...agent.reasoningLevels.map(level => ({ value: level, label: t(`agents.reasoning.${level}`, { defaultValue: level }) }))]}
           />
         </>}
-      />}
+      />
       <SettingRow
         title={t("agents.ask_before")}
         control={<Toggle label={t("agents.ask_before")} checked={config.askBeforeStart ?? true} onChange={askBeforeStart => patch({ askBeforeStart })} />}
@@ -205,7 +201,7 @@ function TaskSettings({ agents }: { agents?: Agent[] }) {
 type NotesAccess = {
   enabled: boolean; listening: boolean; error: string | null; server_name: string; command: string;
   placement_problem: "translocated" | "volume" | null;
-  agents: { id: "claude" | "codex"; name: string; installed: boolean }[];
+  agents: { id: AgentId; name: string; installed: boolean }[];
   clients: { name: string; reads: number; last_at: number }[];
 };
 type Added = { agent: string; ok: boolean; already: boolean; message: string };

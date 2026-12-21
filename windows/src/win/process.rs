@@ -1,4 +1,4 @@
-//! Every program Sayzen starts (agents, git, gh, `t3`, MCP servers, `run_command`): started suspended, put in a job
+//! Every program Sayzen starts (agents, git, gh, MCP servers, run_command) starts suspended in a job
 //! object that ends it and everything it started when Sayzen lets go of it (the task stops, Sayzen quits or crashes),
 //! then resumed, with no console window, as a process group does on the Mac. A batch file goes through the system's
 //! `cmd.exe` with Rust's batch escaping. PATH comes from the registry, so a program installed after Sayzen started is
@@ -128,7 +128,7 @@ pub fn search_path() -> SearchPath {
     let user = expand(registry_text(HKEY_CURRENT_USER, "Environment", "Path"));
     let inherited = std::env::var("PATH").ok();
     let home = home_directory();
-    let mut usual = vec![home.join(".local").join("bin"), home.join(".t3").join("bin")];
+    let mut usual = vec![home.join(".local").join("bin")];
     if let Some(appdata) = std::env::var_os("APPDATA") { usual.push(Path::new(&appdata).join("npm")); }
     let programs = std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into());
     usual.extend([Path::new(&programs).join("Git").join("cmd"), Path::new(&programs).join("GitHub CLI"), Path::new(&programs).join("nodejs")]);

@@ -849,7 +849,7 @@ private final class VoiceWebPanel: NSPanel {
         if requested == "light" || requested == "dark" { return requested }
         return NSApplication.shared.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? "dark" : "light"
     }
-    /// The installed Claude, Codex or T3 Code app's own icon, read at runtime so Sayzen ships no one else's artwork.
+    /// The installed Claude or Codex app's own icon, read at runtime so Sayzen ships no one else's artwork.
     private func agentIconURL(_ agent: String) -> String? {
         for bundle in AgentKind.appBundles(agent) {
             if let key = assets.applicationIcon(bundleIdentifier: bundle), let url = LocalAssetRegistry.url(for: key) { return url.absoluteString }
@@ -1001,7 +1001,7 @@ private final class VoiceWebPanel: NSPanel {
     private var conversationOnScreen: Bool { conversation.map { !$0.dismissed } ?? false }
     /// The Assistant's tasks the island shows (`AssistantTasks.shown`).
     private var islandTasks: [AssistantTasks.Item] { assistantTasks.shown(sessionOnScreen: conversation.map { !$0.dismissed && $0.kind == .voice } ?? false) }
-    /// While Claude Code, Codex or T3 Code work in the background, the island stays at the notch as a small marker.
+    /// While Claude Code or Codex work in the background, the island stays at the notch as a small marker.
     private var showsAgentsMinimized: Bool {
         !agents.workingTaskSummaries.isEmpty || assistantTasks.active ||
             lastTaskCompletion.map { Date().timeIntervalSince($0) < 12 } == true || markerExpanded && !islandTasks.isEmpty

@@ -1,6 +1,6 @@
 // The model and reasoning one agent task runs its next turn with (AgentRuntime: get_agent_task_run_options,
 // set_agent_task_run). Shown beside a reply, so a follow-up can think harder or use another model than the agent's
-// defaults. T3 Code keeps its own models, so it offers none and this shows nothing.
+// defaults.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage, invoke } from "@/lib/bridge";

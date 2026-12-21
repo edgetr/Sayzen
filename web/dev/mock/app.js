@@ -166,7 +166,7 @@
         case "set_enter_to_paste": settings.hotkeys.enter_to_paste = !!intent.enabled; break;
         // AppBackend.apply in Swift: the same choices are accepted.
         case "set_default_agent":
-          if (![null, "claude", "codex", "t3"].includes(intent.agent ?? null)) throw { message: "Choose Claude Code, Codex or T3 Code." };
+          if (![null, "claude", "codex"].includes(intent.agent ?? null)) throw { message: "Choose Claude Code or Codex." };
           settings.default_agent = intent.agent ?? null; break;
         case "set_agent_finish_rule":
           if (!["pr", "push", "main", "local"].includes(intent.rule)) throw { message: "Unknown rule." };

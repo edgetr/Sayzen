@@ -67,7 +67,7 @@
     "mute": "Mute other audio",
     "beta": "Beta",
     "beta_features": "Beta features",
-    "beta_features_note": "Lets Sayzen's answers hand coding tasks to Claude Code, Codex and T3 Code."
+    "beta_features_note": "Lets Sayzen's answers hand coding tasks to Claude Code and Codex."
   },
   "appearance": {
     "title": "Appearance",
@@ -570,7 +570,6 @@
     "project_unset": "None",
     "project_other": "Other folder…",
     "project_clear": "Clear",
-    "t3_note": "T3 Code chooses the model and asks for permissions itself, in T3 Code. Each task is a thread there; with Work on a branch of its own on, T3 Code makes its branch and copy.",
     "notes_access": {
       "title": "Your notes",
       "toggle": "Let coding agents read your notes",

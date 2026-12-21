@@ -58,8 +58,6 @@ export function RunningTask({ task, leaving = false }: { task: AgentTask; leavin
   }, [leaving]);
 
   const confirm = useConfirm();
-  // A queued T3 Code task has no thread yet: Sayzen can still stop it.
-  const stopsInApp = task.agent === "t3" && task.status !== "queued" && !!task.canOpen;
   const stop = () => confirm({
     title: t("tasks.stop_title"),
     description: t("tasks.stop_description", { agent: agentName(task.agent), title: task.title || t("tasks.untitled") }),
@@ -101,11 +99,7 @@ export function RunningTask({ task, leaving = false }: { task: AgentTask; leavin
       <div className="mt-3 flex items-center gap-1">
         <Meta items={billingParts(task.billing, t, true)} className="mr-auto" />
         {task.canOpen && <Button variant="ghost" size="sm" icon={<RiExternalLinkLine size={15} />} onClick={() => open(task, t, notify)}>{t("tasks.open_in", { app: agentName(task.agent) })}</Button>}
-        {/* Nothing is left to stop once it has ended; the button keeps its place so the card doesn't shift.
-            Sayzen can't stop a T3 Code thread: the button opens it in T3 Code, where it is stopped. */}
-        {stopsInApp
-          ? <Button variant="danger" size="sm" icon={<RiStopLine size={15} />} onClick={() => open(task, t, notify)} disabled={ended} className={ended ? "invisible" : undefined}>{t("tasks.stop_in", { app: agentName(task.agent) })}</Button>
-          : <Button variant="danger" size="sm" icon={<RiStopLine size={15} />} loading={stopping} onClick={stop} disabled={ended} className={ended ? "invisible" : undefined}>{t("tasks.stop")}</Button>}
+        <Button variant="danger" size="sm" icon={<RiStopLine size={15} />} loading={stopping} onClick={stop} disabled={ended} className={ended ? "invisible" : undefined}>{t("tasks.stop")}</Button>
       </div>
     </article>
   );

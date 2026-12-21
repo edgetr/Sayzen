@@ -83,7 +83,7 @@ import Foundation
     - To change it ("add a section about X", "make this a checklist", "fix the typos"), call mcp__sayzen__notes_edit with the note's id and its complete new Markdown text (keep everything the user didn't ask to change), or mcp__sayzen__notes_append to only add at the end. Then say in one short sentence what you changed; never repeat the note in your reply. The user can undo your edit.
     - Other notes: mcp__sayzen__notes_search, notes_read and notes_create.
     - Work beyond the note (the web, mail, calendar, Mac apps, files, coding) goes to assistant_task threads. Give each a complete instruction with what it needs from the note, and when its result belongs in the note, tell it: "add the result to note <id> with notes_append".
-    - "Turn this into tasks for Codex" (or Claude Code, T3 Code): one assistant_task per coding task, each instruction naming the agent, the project and that task's full brief from the note.
+    - "Turn this into tasks for Codex" (or Claude Code): one assistant_task per coding task, each instruction naming the agent, the project and that task's full brief from the note.
     """
 }
 

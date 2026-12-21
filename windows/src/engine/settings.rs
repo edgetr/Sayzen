@@ -1,6 +1,7 @@
 //! Settings, profile flags and the other things Sayzen keeps in `frontend-state.json`, in the same format as
 //! the Mac engine (`AppBackend` in Sources/Sayzen/AppBackend.swift), so the pages read the same shapes.
 
+use super::agents::AGENT_IDS;
 use super::error::CommandError;
 use serde_json::{json, Map, Value};
 use std::fs;
@@ -27,7 +28,6 @@ pub mod flags {
 pub const ACCENTS: [&str; 5] = ["iris", "ultramarine", "clay", "graphite", "rose"];
 pub const HOTKEY_SLOTS: [&str; 6] = ["push_to_talk", "persistent", "command", "persistent_command", "paste_last", "annotate"];
 pub const PULSE_CHOICES: [f64; 6] = [0.0, 15.0, 30.0, 60.0, 120.0, 240.0];
-pub const AGENT_IDS: [&str; 3] = ["claude", "codex", "t3code"];
 const BOOLEAN_PREFERENCES: [&str; 20] = [
     "annotate_enabled", "meetings_enabled", "meetings_keep_audio", "copy_to_clipboard", "mute_background", "live_words", "interaction_sounds", "launch_at_login", "show_in_topbar",
     "show_in_dock", "beta_features_enabled", "save_history", "dictionary_from_projects", "commands_see_screen",
@@ -129,6 +129,9 @@ impl SettingsStore {
         if let Some(Value::Object(previous)) = saved.get("settings") {
             let defaults_hotkeys = settings.get("hotkeys").cloned();
             for (key, value) in previous { settings.insert(key.clone(), value.clone()); }
+            if settings.get("default_agent").and_then(Value::as_str).is_some_and(|id| !AGENT_IDS.contains(&id)) {
+                settings.insert("default_agent".into(), Value::Null);
+            }
             if let (Some(Value::Object(mut hotkeys)), Some(Value::Object(previous_hotkeys))) = (defaults_hotkeys, previous.get("hotkeys")) {
                 for (key, value) in previous_hotkeys { hotkeys.insert(key.clone(), value.clone()); }
                 settings.insert("hotkeys".into(), Value::Object(hotkeys));
@@ -286,7 +289,7 @@ impl SettingsStore {
             "set_default_agent" => {
                 let agent = intent.get("agent").cloned().unwrap_or(Value::Null);
                 if !(agent.is_null() || agent.as_str().is_some_and(|id| AGENT_IDS.contains(&id))) {
-                    return Err(CommandError::invalid("Choose Claude Code, Codex or T3 Code."));
+                    return Err(CommandError::invalid("Choose Claude Code or Codex."));
                 }
                 settings.insert("default_agent".into(), agent);
             }
