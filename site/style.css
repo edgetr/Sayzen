@@ -20,7 +20,7 @@ h3{font-size:22px;letter-spacing:-.036em;font-weight:560}
 header,nav,.brand,.github,nav a,.button,.actions,.install-link,.app,.toolbar,.toolbar button,.voice,.wave,.choices button,.menubar,.inline,.choices a,.family{display:flex;align-items:center}
 header{position:absolute;inset:0 0 auto;z-index:5;max-width:1600px;margin:auto;justify-content:space-between;padding:clamp(20px,3.5vh,42px) var(--gutter);font-size:15px;font-weight:515}
 .brand{font-size:26px;letter-spacing:-.053em;font-weight:640;gap:10px}
-.brand svg{width:36px;height:36px}
+.brand img{width:36px;height:36px}
 nav{gap:clamp(22px,3vw,52px)}
 header nav{position:absolute;left:50%;transform:translateX(-50%)}
 nav a,.github{min-height:44px}
@@ -84,7 +84,7 @@ kbd{font:500 .85em Geist,sans-serif;border:1px solid #19213a35;border-radius:6px
 .choices a,.inline{display:inline-flex;gap:8px;min-height:44px;color:var(--blue);margin-top:10px;font-weight:535}
 .choices a:hover,.inline:hover a{text-decoration:underline;text-underline-offset:4px;color:var(--blue)}
 .desktop{position:relative;display:flex;align-items:center;justify-content:center;padding:70px 5% 90px;border-radius:28px;background:url(assets/night.webp) 15% center/cover;min-height:490px}
-.menubar{position:absolute;top:0;left:0;right:0;gap:14px;background:#040a218c;border-radius:28px 28px 0 0;padding:0 22px;height:34px;color:white;font-size:12px;--mark:white}
+.menubar{position:absolute;top:0;left:0;right:0;gap:14px;background:#040a218c;border-radius:28px 28px 0 0;padding:0 22px;height:34px;color:white;font-size:12px}
 .menubar i{flex:1}
 .window{border-radius:18px;width:min(390px,100%);background:#fafaf9f7;padding:22px;line-height:1.45;animation:enter .35s ease}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
@@ -102,8 +102,7 @@ kbd{font:500 .85em Geist,sans-serif;border:1px solid #19213a35;border-radius:6px
 .desktop-actions button[aria-pressed=true]{background:white;color:var(--ink)}
 .privacy{background:#f0f2f8}
 .privacy .wrap{display:grid;grid-template-columns:44% 51%;justify-content:space-between;padding-block:clamp(80px,8.5vw,130px)}
-.seal{display:grid;place-items:center;border-radius:50%;width:68px;height:68px;color:var(--paper);--mark:var(--paper);background:#eb4a23;margin-bottom:32px}
-.seal svg{width:38px;height:38px}
+.seal{display:block;margin-bottom:32px}
 .inline{margin-top:20px}
 .facts h3:not(:first-child){margin-top:28px;border-top:1px solid var(--rule);padding-top:24px}
 .facts p{margin-top:8px}
@@ -151,7 +150,7 @@ h1,h2{letter-spacing:-.058em}
 @media(max-width:740px){
   header{font-size:14px;gap:12px}
   .brand{font-size:23px;gap:8px}
-  .brand svg{width:31px;height:31px}
+  .brand img{width:31px;height:31px}
   .github{margin-left:auto;padding:0 14px;min-height:40px}
   #toggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:44px;height:44px;border-radius:50%;margin-right:-9px}
   #toggle span{width:22px;height:1.7px;background:currentColor;transition:transform .25s}
