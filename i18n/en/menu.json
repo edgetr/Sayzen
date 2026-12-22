@@ -1,4 +1,12 @@
 {
+  "voice_action": {
+    "title": "Voice action",
+    "annotate": "Start Annotate and record this display and microphone",
+    "display": "Display under the pointer",
+    "paste": "Paste your last dictation into the focused field",
+    "copy": "Copy your last dictation",
+    "clipboard": "Clipboard"
+  },
   "guide": {
     "title": "Sayzen setup",
     "close": "Close guide",
@@ -21,6 +29,9 @@
     "close": "Clear drawing"
   },
   "computer": {
+    "open": "Open {app} ({bundle}) and continue there",
+    "not_in_front": "That app isn’t in front, and nothing was read. Open it with utilities open_app and observe it again, or use background true. If it can’t be opened, tell the person.",
+    "opening": "I couldn’t bring that app to the front. Open it, then ask again.",
     "already_drawn": "The drawing is ready.",
     "share_drawing": "Open excalidraw.com in your browser and send these shapes and labels to a new collaboration room? Anyone with the room link can view and edit it.",
     "drawing": "I couldn’t fit that drawing here. Try a larger window or ask for fewer details.",
@@ -150,6 +161,7 @@
     "to": "New value",
     "select_all": "Select all text",
     "type": "Insert at the selection",
+    "select": "Select one phrase",
     "replace": "Select and replace one phrase",
     "append": "Move the insertion point to the end and add this text",
     "set": "Replace the value",

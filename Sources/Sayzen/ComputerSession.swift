@@ -72,6 +72,8 @@ struct ComputerFocus {
         return sketch.marks
     }
 
+    /// The same finder as `open_app`, for moving to another app in the middle of a turn.
+    var apps = MacApps()
     var resolve = ComputerTarget.resolve
     var makeDriver: (ComputerTarget, ComputerPermit) -> any ComputerOperating = { target, permit in
         ComputerDriver(pid: target.pid, background: target.background, live: { permit.live })
@@ -79,6 +81,8 @@ struct ComputerFocus {
     var permitted: () -> Bool = { AXIsProcessTrusted() }
     var screenAllowed: () -> Bool = { CGPreflightScreenCaptureAccess() }
     var capture = ComputerPicture.capture
+    /// How long an app that was just opened has to show a window that stays.
+    var windowPatience: Duration = .seconds(6)
     var observeInput = true
     var didObserve: (ComputerTarget, ComputerSnapshot) -> Void = { _, _ in }
     var practice: ComputerPractice?
@@ -120,10 +124,17 @@ struct ComputerFocus {
             scoped = try ComputerRequest(["action": "observe", "app": last.bundle, "background": true, "query": request.query])
         }
         let target = try resolve(scoped, focus.foreground)
-        guard last == nil || last == target else { throw ComputerError.changed }
+        // Unnamed, a correction stays with the approved app. Another app named outright starts over there, with a
+        // new approval to read it.
+        let moves = last.map { request.app != nil && $0.bundle != target.bundle } ?? false
+        guard last == nil || last == target || moves else { throw ComputerError.changed }
         if let sample = focus.practice, sample.pid != target.pid || target.background { throw ComputerError.changed }
+        if moves { forget(conversation) }
         return target
     }
+
+    /// The person agreed to go on in another app: nothing about the last window carries over.
+    func forget(_ conversation: UUID) { previous[conversation] = nil }
 
     func drawing(_ conversation: UUID) -> DrawingReference? {
         guard let reference = previous[conversation]?.drawing, reference.expires > .now else { return nil }
@@ -237,11 +248,15 @@ struct ComputerFocus {
     let operation: UUID
     private let session: ComputerSession
     let conversation: UUID
-    private let focus: ComputerFocus
+    private var focus: ComputerFocus
     private let provider: String
     private let namedEditor: Bool
     private let vision: Vision
-    private let permit = ComputerPermit()
+    /// One per app: moving on retires the last app's, so its driver can never act again.
+    private var permit = ComputerPermit()
+    /// Sayzen brought the front app forward during this turn.
+    private var moved = false
+    private var hinted = false
     private var driver: (any ComputerOperating)?
     private var target: ComputerTarget?
     private var approved: ComputerWindow?
@@ -340,6 +355,12 @@ struct ComputerFocus {
             return "Error: " + (interruption ?? ComputerError.interrupted.localizedDescription)
         }
         if name != ComputerTool.name {
+            // Opening an app is how a turn gets to its next window. Before any window was read it is an ordinary tool
+            // with its own approval. After, only an app by name can be opened, on a card of this turn's.
+            if focus.practice == nil {
+                if calls == 0, MacControl.opens(name, arguments) { return nil }
+                if calls > 0, !otherToolUsed, MacControl.opensApp(name, arguments) { return await move(to: arguments["name"] as? String ?? "") }
+            }
             guard calls == 0 else {
                 // Do not let another round reinterpret a blocked handoff as permission to continue.
                 interrupt(ComputerError.mixed.localizedDescription)
@@ -375,6 +396,11 @@ struct ComputerFocus {
             if request.action == "explain", session.drawing(conversation) == nil { throw ComputerError.drawingExpired }
             if driver == nil {
                 guard ["observe", "illustrate", "sketch", "explain"].contains(request.action) else { throw ComputerError.invalid }
+                if notInFront(request) {
+                    // Nothing was read, so the turn is still free to open the app first.
+                    calls -= 1
+                    return words["computer.not_in_front"]
+                }
                 try await open(request, arguments: arguments)
             }
             try check()
@@ -425,18 +451,92 @@ struct ComputerFocus {
             session.didObserve(target, result)
             return Self.observation(result.text)
         } catch {
-            // Unknown platform failures may contain paths, text or private framework diagnostics.
-            let reason = error as? ComputerError ?? (error is CancellationError ? .interrupted : nil)
-            let explanation: String
-            switch error {
-            case MCPRuntimeError.denied: explanation = words["computer.declined"]
-            case MCPRuntimeError.timeout: explanation = words["computer.expired"]
-            default: explanation = reason?.localizedDescription ?? (error as? ComputerDriverError)?.localizedDescription
-                ?? ComputerError.unavailable.localizedDescription
-            }
+            let explanation = explanation(of: error)
             if interruption == nil { interruption = explanation }
             finish()
             return "Error: " + (interruption ?? explanation)
+        }
+    }
+
+    /// What an ordinary tool did in this turn. An app it brought to the front becomes the one to work in, since the
+    /// person asked for it; if it didn't get there, the window that was in front before isn't used instead.
+    func ran(_ name: String, _ arguments: [String: Any], result: String) {
+        guard calls == 0, focus.practice == nil, permit.live, MacControl.opens(name, arguments) else { return }
+        let value = (try? JSONSerialization.jsonObject(with: Data(result.utf8))) as? [String: Any]
+        let front = session.apps.front()
+        let arrived = value?["in_front"] as? Bool == true && front != nil && value?["bundle_id"] as? String == front?.bundle
+        settle(on: arrived ? front?.pid : nil)
+    }
+
+    private func settle(on pid: pid_t?) {
+        permit = permit.successor()
+        moved = pid != nil
+        focus = ComputerFocus(revision: focus.revision, foreground: pid, practice: nil, window: nil, pointer: nil)
+        session.forget(conversation)
+    }
+
+    /// Only the first time, and never for an app just brought forward: that one can't be controlled.
+    private func notInFront(_ request: ComputerRequest) -> Bool {
+        guard !hinted, !moved, focus.practice == nil, request.background != true, request.app != nil || focus.foreground == nil else { return false }
+        do { _ = try session.resolveTarget(request, focus: focus, conversation: conversation) }
+        catch ComputerError.target { hinted = true; return true }
+        catch {}
+        return false
+    }
+
+    /// Goes on in another app after a window was read. The card names the app found on this Mac, never text from the
+    /// window alone, and asks whatever the settings say. Every reference to the last window is dropped first.
+    private func move(to name: String) async -> String {
+        guard !busy else { return "Error: " + ComputerError.blocked.localizedDescription }
+        guard !drawn else { return "Error: " + words["computer.already_drawn"] }
+        busy = true
+        calls += 1
+        defer { busy = false }
+        do {
+            guard calls <= 16 else { throw ComputerError.limit }
+            guard !needsVerification else { throw ComputerDriverError.unverified }
+            try check()
+            guard session.runtime.offersBuiltin(server: "system", name: "utilities") else { throw MCPRuntimeError.denied }
+            let app: MacApps.App
+            // An unknown or ambiguous name is a question for the person, not the end of the turn.
+            do { app = try session.apps.find(name) } catch { return "Error: " + error.localizedDescription }
+            try session.claim(self)
+            session.clearDrawings()
+            session.show(self, app: app.name, background: false, phase: "waiting")
+            awaitingDecision = true
+            defer { awaitingDecision = false }
+            try await session.runtime.authorizeComputer(operation, arguments: ["action": "open_app", "app": app.name],
+                detail: words["computer.open", values: ["app": app.name.debugDescription, "bundle": app.bundle.debugDescription]] + "\n" + app.url.path, preview: nil)
+            try check()
+            guard session.runtime.offersBuiltin(server: "system", name: "utilities") else { throw MCPRuntimeError.denied }
+            stopWatching()
+            driver = nil; target = nil; approved = nil
+            controlReads = 0; verifiedSize = nil; lastChangeVerified = nil
+            expanding = nil; calloutID = nil; pictureAnswer = nil; refreshedDrawing = false
+            session.show(self, app: app.name, background: false, phase: "acting")
+            let opened: MacApps.Opened
+            do { opened = try await session.apps.open(app) }
+            catch is CancellationError { throw CancellationError() }
+            catch { throw ComputerError.opening }
+            try check()
+            guard opened.inFront, let front = session.apps.front(), front.bundle == opened.bundle else { throw ComputerError.opening }
+            settle(on: front.pid)
+            return "The app is open and in front. Observe it before doing anything there."
+        } catch {
+            interrupt(explanation(of: error))
+            return "Error: " + (interruption ?? "")
+        }
+    }
+
+    /// Unknown platform failures may contain paths, text or private framework diagnostics.
+    private func explanation(of error: Error) -> String {
+        switch error {
+        case MCPRuntimeError.denied: words["computer.declined"]
+        case MCPRuntimeError.timeout: words["computer.expired"]
+        case is CancellationError: ComputerError.interrupted.localizedDescription
+        case let error as ComputerError: error.localizedDescription
+        case let error as ComputerDriverError: error.localizedDescription
+        default: ComputerError.unavailable.localizedDescription
         }
     }
 
@@ -495,10 +595,11 @@ struct ComputerFocus {
         let app = try session.resolveTarget(request, focus: focus, conversation: conversation)
         try session.claim(self)
         target = app
-        let driver = session.makeDriver(app, permit)
+        var driver = session.makeDriver(app, permit)
         self.driver = driver
         show("observing")
         try watch(app)
+        if moved { driver = try await settledDriver(app, first: driver) }
         let window = try await driver.identify()
         if !app.background, let reference = focus.window {
             guard let original = await reference.value, original == window.identity else { throw ComputerError.changed }
@@ -514,6 +615,26 @@ struct ComputerFocus {
         guard try await driver.identify() == window else { throw ComputerError.changed }
         try check()
         if request.action != "sketch" { session.remember(conversation, app: app, window: window) }
+    }
+
+    /// An app that has just opened may still be putting up its window, or a splash before it. A driver binds the first
+    /// window it sees, so each look uses a fresh one until the same window is there twice.
+    private func settledDriver(_ app: ComputerTarget, first: any ComputerOperating) async throws -> any ComputerOperating {
+        var candidate = first
+        let deadline = ContinuousClock.now + session.windowPatience
+        while true {
+            do {
+                let window = try await candidate.identify()
+                try await Task.sleep(for: .milliseconds(250))
+                if try await candidate.identify() == window { driver = candidate; return candidate }
+            } catch let error as ComputerDriverError {
+                guard ContinuousClock.now < deadline else { throw error }
+                try await Task.sleep(for: .milliseconds(250))
+            }
+            try check()
+            guard ContinuousClock.now < deadline else { throw ComputerError.changed }
+            candidate = session.makeDriver(app, permit)
+        }
     }
 
     private func show(_ phase: String) {
@@ -711,11 +832,15 @@ struct ComputerFocus {
         finish()
     }
 
-    func finish(keepGuide: Bool = false) {
-        permit.revoke()
+    private func stopWatching() {
         watchdog?.cancel()
         watchdog = nil
         if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
+    }
+
+    func finish(keepGuide: Bool = false) {
+        permit.revoke()
+        stopWatching()
         driver = nil
         session.end(self, keepGuide: keepGuide)
     }

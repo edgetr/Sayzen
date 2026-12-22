@@ -17,7 +17,7 @@ export type HotkeyBinding = {
   [key: string]: unknown;
 };
 export type FinishRule = "pr" | "push" | "main" | "local";
-export type HotkeySlot = "push_to_talk" | "persistent" | "command" | "persistent_command" | "paste_last" | "annotate";
+export type HotkeySlot = "push_to_talk" | "persistent" | "command" | "persistent_command";
 /** The engine's interface settings (Swift: AppBackend `settings`). */
 export type Settings = {
   appearance: Appearance;

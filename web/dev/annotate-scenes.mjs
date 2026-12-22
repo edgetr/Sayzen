@@ -142,7 +142,7 @@ for (const theme of themes) {
     await page.goto(`${base}/app.html?screen=settings/annotate&annotate=recording&theme=${theme}&accent=${accent}`, { waitUntil: "networkidle" });
     await page.waitForSelector("text=Longest recording");
     await page.waitForTimeout(500); await shot(page, "settings-1-recording");
-    assert.match(await page.locator("main").innerText(), /⌃[\s\S]*⌥[\s\S]*A/, "the shortcut shows Control-Option-A");
+    assert.match(await page.locator("main").innerText(), /Say “Annotate my screen” in Commands/);
     await page.locator("select").first().selectOption("300");
     await page.waitForTimeout(300);
     const intent = await page.evaluate(() => window.__mock.calls.filter(c => c.command === "update_settings_intent").at(-1)?.args.intent);
@@ -152,8 +152,11 @@ for (const theme of themes) {
     assert.notEqual(await page.evaluate(() => window.__mock.calls.find(c => c.command === "annotate_stop") ?? null), null, "Stop reaches the engine");
     results.push(`${theme}: settings`);
     await page.goto(`${base}/app.html?screen=settings/dictation&theme=${theme}&accent=${accent}`, { waitUntil: "networkidle" });
-    await page.waitForSelector("text=Annotate the screen");
-    await page.getByText("Annotate the screen").scrollIntoViewIfNeeded();
+    const shortcuts = page.getByRole("button", { name: /^Change .* shortcut$/ });
+    await shortcuts.first().waitFor();
+    assert.deepEqual(await shortcuts.evaluateAll(items => items.map(item => item.getAttribute("aria-label"))),
+      ["Dictation", "Hands-free dictation", "Commands", "Hands-free Commands"].map(label => "Change " + label + " shortcut"));
+    await shortcuts.last().scrollIntoViewIfNeeded();
     await page.waitForTimeout(300); await shot(page, "settings-2-shortcuts");
     assert.deepEqual(errors, []);
     await page.close();

@@ -1120,17 +1120,22 @@ import ServiceManagement
         pendingToolContext = CommandToolContext()
         let allDefinitions = try await availableTools?(.coordinator) ?? []
         var definitions = allDefinitions.contains { $0["name"] as? String == AssistantTasks.name }
-            ? allDefinitions.filter { [AssistantTasks.name, AgentToolDefinition.name, "mcp__sayzen__analyze_image", "mcp__sayzen__use_clipboard_image"].contains($0["name"] as? String ?? "") } : allDefinitions
+            ? MacControl.direct(allDefinitions, and: AssistantTasks.name, AgentToolDefinition.name, "mcp__sayzen__analyze_image", "mcp__sayzen__use_clipboard_image") : allDefinitions
         try Task.checkCancellation()
         guard operation == current else { throw CancellationError() }
         let result: String
         let hasAgentTool = definitions.contains { $0["name"] as? String == AgentToolDefinition.name }
         var effectiveSystem = hasAgentTool ? system + "\n\n" + AgentToolDefinition.systemInstructions : system
-        if definitions.contains(where: { $0["name"] as? String == AssistantTasks.name }) { effectiveSystem += "\n\n" + AssistantTasks.instructions + "\nFor this held Commands request, keep picture analysis and coding handoffs that need the captured selection, web page or picture on this foreground tool path so their exact attachment and approval remain intact. Route other work through assistant_task." }
+        if definitions.contains(where: { $0["name"] as? String == AssistantTasks.name }) { effectiveSystem += "\n\n" + AssistantTasks.instructions + "\nFor this held Commands request, keep picture analysis and coding handoffs that need the captured selection, web page or picture on this foreground tool path so their exact attachment and approval remain intact. Longer work goes through assistant_task." }
+        if executeTool != nil, !definitions.isEmpty { effectiveSystem += MacControl.instructions(for: definitions) }
         if let computer {
             definitions.append(ComputerTool.definition)
             effectiveSystem += computer.instructions
-        } else if self.computer != nil { effectiveSystem += ComputerTool.unavailable }
+        } else if let access = self.computer { effectiveSystem += access.enabled ? ComputerTool.needsFreshSpeech : ComputerTool.unavailable }
+        if voiceSession.active && voiceSession.turnID == current && !voiceSession.capturing {
+            definitions.append(VoiceAction.definition)
+            effectiveSystem += "\nFor Sayzen’s own annotation or last dictation, use its voice_action tool directly."
+        }
         // Which browser to script: worth saying only when scripts can run.
         if definitions.contains(where: { $0["name"] as? String == "mcp__system__run_script" }) {
             let browsers = Browsers.context()
@@ -1186,7 +1191,7 @@ import ServiceManagement
         if screenSent, let image = screen?.image {
             onImageAccepted?(["turnId": current.uuidString, "identity": image.identity, "thumbnailDataUri": image.thumbnail, "source": ["name": image.source.rawValue]])
         }
-        commandPasteSuppressed = agentHandoff != nil || computer?.used == true
+        commandPasteSuppressed = agentHandoff != nil || computer?.used == true || turnTools.contains { $0.name == VoiceAction.name }
         answer = result
         phase = .answer
         followUpCheckpoint = nil
@@ -1229,8 +1234,13 @@ import ServiceManagement
             if let response = await computer?.route(name, arguments) { return response }
             let result = try await executeTool(name, arguments)
             guard operation == current, !Task.isCancelled else { return "Error: Request cancelled." }
+            computer?.ran(name, arguments, result: result)
             return result
-        } catch { return "Error: \(error.localizedDescription)" }
+        } catch {
+            let result = "Error: \(error.localizedDescription)"
+            computer?.ran(name, arguments, result: result)
+            return result
+        }
     }
     private func beginOperation(continuingDrawing: UUID? = nil) {
         finishVoice(.cancelled)
@@ -1592,7 +1602,9 @@ import ServiceManagement
                 return await execute(name, [:])
             }
             if let response = await computer?.route(name, arguments) { return response }
-            return await execute(name, arguments)
+            let result = await execute(name, arguments)
+            computer?.ran(name, arguments, result: result)
+            return result
         }
         // Changing state belongs to the newest message, after the reusable history prefix.
         let contextual = AnthropicPromptCache.contextualMessages(messages, context: systemContext)
@@ -1779,17 +1791,18 @@ import ServiceManagement
     /// History off and is gone when Sayzen quits.
     private(set) var lastDictation: String?
 
-    /// Types the last dictation again into the focused text box, or copies it when there is none. Nothing happens
-    /// while a recording or answer is under way, or before the first dictation.
-    func pasteLastDictation() {
-        guard !phase.isBusy, let text = lastDictation, !text.isEmpty else { return }
-        let target = systemIntegrationEnabled ? DesktopInsertion.captureTarget() : nil
-        Task { @MainActor in
-            let verdict = target.map { DesktopInsertion.insertionVerdict(for: $0) } ?? .notText
-            if let target, verdict != .notText,
-               await DesktopInsertion.paste(text, target: target, retainClipboard: preferences.copyToClipboard || verdict == .unknown) { return }
-            copyInstead(text, source: "dictation", pasteFailed: target != nil && verdict != .notText, concealed: target.map { $0.secureField || DesktopInsertion.focusIsSecure(for: $0) } ?? false)
+    /// The approval names either an app or the clipboard. Never change destinations on failure.
+    func pasteLastDictation(_ text: String, into target: DesktopInsertion.Target?) async -> String {
+        guard !Task.isCancelled, text == lastDictation else { return "Error: That dictation is no longer current." }
+        guard let target else {
+            copyInstead(text, source: "dictation", pasteFailed: false, concealed: false)
+            return "Copied the last dictation to the clipboard."
         }
+        guard !target.secureField, !DesktopInsertion.focusIsSecure(for: target),
+              await DesktopInsertion.paste(text, target: target, retainClipboard: preferences.copyToClipboard) else {
+            return "Error: The focused field changed. Nothing was retried."
+        }
+        return "Sent the last dictation to the approved field."
     }
 
     /// Sayzen's window had no text field focused for dictation: copy it like anywhere else.

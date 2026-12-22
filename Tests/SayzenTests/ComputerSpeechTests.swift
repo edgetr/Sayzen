@@ -94,6 +94,12 @@ import XCTest
         print("Dictation and local rules \(began.duration(to: .now)) — \(text)")
         XCTAssertEqual(words(text), words(sentence))
 
+        for request in ["Open Calculator.", "Annotate my screen.", "Paste my last dictation."] {
+            let sample = try synthesize(request, in: folder)
+            let spoken = try await whisper.transcribe(audioPath: sample.path, language: "en")
+            XCTAssertEqual(words(spoken), words(request))
+        }
+
         var segmenter = UtteranceSegmenter()
         func hear(_ url: URL) async throws -> (text: String, samples: [Float]) {
             let speech = try AudioProcessor.loadAudioAsFloatArray(fromPath: url.path)

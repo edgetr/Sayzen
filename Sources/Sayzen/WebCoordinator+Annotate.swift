@@ -112,7 +112,7 @@ extension WebCoordinator {
     var annotateOnScreen: Bool { annotate?.isActive ?? false }
     var annotateRecording: Bool { annotate?.isRecording ?? false }
 
-    /// The shortcut or the menu: starts, or stops a recording under way (a result on screen is replaced by a new one).
+    /// An approved voice request, Settings or the menu: starts, or stops a recording under way (a result on screen is replaced by a new one).
     func toggleAnnotate() {
         guard let annotate else { return }
         if annotate.isRecording { annotate.stop(); return }

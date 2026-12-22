@@ -319,6 +319,9 @@ private final class VoiceWebPanel: NSPanel {
             let turn = self.model.currentTurnID, conversation = self.model.currentConversationID
             // Keys starting with "_" are Sayzen's own; one the model made up is dropped, as on every other path.
             let arguments = arguments.filter { !$0.key.hasPrefix("_") }
+            if name == VoiceAction.name, let id = UUID(uuidString: turn) {
+                return try await self.voiceAction(arguments, operation: id, handsFree: false)
+            }
             if name == AssistantTasks.name, ["start", "update"].contains(arguments["op"] as? String ?? "") { self.taskDispatchTurn = turn }
             if name == AgentToolDefinition.name {
                 try await self.agents.refreshProjectCatalogIfNeeded(arguments: arguments)
@@ -420,7 +423,6 @@ private final class VoiceWebPanel: NSPanel {
             guard let self, self.annotate?.takesKey(.cancelRecording) != true else { return }
             self.model.cancelShortcutRecording()
         }
-        hotkeys.onAnnotate = { [weak self] in self?.toggleAnnotate() }
         hotkeys.onReplaceWithPersistent = { [weak self] mode in
             // While annotating, a second tap of the dictation key turns the pen on or off.
             guard let self, self.annotate?.takesKey(.replaceWithPersistent(mode)) != true else { return }
@@ -454,7 +456,6 @@ private final class VoiceWebPanel: NSPanel {
             guard self.model.offersCommandPaste else { return }
             self.model.pasteAnswer()
         }
-        hotkeys.onPasteLast = { [weak self] in self?.model.pasteLastDictation() }
         hotkeys.onCancel = { [weak self] in
             guard let self, self.allowsSessionKey(53) else { return }
             if self.computer.active != nil { self.stopComputer(); return }
@@ -1451,9 +1452,10 @@ extension WebCoordinator: ConversationHost {
                              execute: @escaping @MainActor (String, [String: Any]) async -> String) async throws -> String {
         assistantTasks.expirePersonalResults()
         guard let voiceTurn = conversation?.voiceTurn else { throw CancellationError() }
-        let allowed = [AssistantTasks.name, AssistantConversation.endToolName]
-        return try await model.conversationReply(system: system + "\n\n" + AssistantTasks.instructions,
-            systemContext: systemContext, messages: messages, tools: tools.filter { allowed.contains($0["name"] as? String ?? "") },
+        var offered = MacControl.direct(tools, and: AssistantTasks.name, AssistantConversation.endToolName)
+        if conversation?.isListening == true { offered.append(VoiceAction.definition) }
+        return try await model.conversationReply(system: system + "\n\n" + AssistantTasks.instructions + MacControl.instructions(for: offered),
+            systemContext: systemContext, messages: messages, tools: offered,
             onText: onText, onTool: onTool, execute: execute, voiceTurn: voiceTurn)
     }
 
@@ -1485,7 +1487,10 @@ extension WebCoordinator: ConversationHost {
         }
         guard let current = self.conversation, current.id == conversation, !current.dismissed else { return "Error: The conversation ended." }
         // Each answer is its own operation: limits like web searches per answer start again with every turn.
-        do { return try await mcp.callTool(name: name, arguments: arguments, operationID: turn) }
+        do {
+            if name == VoiceAction.name { return try await voiceAction(arguments, operation: turn, handsFree: true) }
+            return try await mcp.callTool(name: name, arguments: arguments, operationID: turn)
+        }
         catch { return "Error: " + error.localizedDescription }
     }
 

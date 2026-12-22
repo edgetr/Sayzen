@@ -18,7 +18,7 @@ import CoreGraphics
                              execute: @escaping @MainActor (String, [String: Any]) async -> String) async throws -> String {
         guard let coordinator else { throw CancellationError() }
         if kind == .typed { coordinator.assistantTasks.expirePersonalResults() }
-        return try await coordinator.model.conversationReply(system: kind == .typed ? system + "\n\n" + AssistantTasks.instructions : system, systemContext: systemContext, messages: messages, tools: tools, onText: onText, onTool: onTool, execute: execute)
+        return try await coordinator.model.conversationReply(system: kind == .typed ? system + "\n\n" + AssistantTasks.instructions + MacControl.instructions(for: tools) : system, systemContext: systemContext, messages: messages, tools: tools, onText: onText, onTool: onTool, execute: execute)
     }
     func conversationTools() async -> [[String: Any]] { await coordinator?.quietTools(kind: kind) ?? [] }
     func conversationExecute(name: String, arguments: [String: Any], conversation: UUID, turn: UUID) async -> String {
@@ -171,7 +171,7 @@ extension WebCoordinator: AutonomyHost {
     func pulseMayUse(_ name: String) -> Bool { Self.pulseTools.contains(name) || mcp.isQuietReadTool(name) }
 
     func quietTools(kind: AssistantConversation.Kind) async -> [[String: Any]] {
-        if kind == .typed { return await conversationTools().filter { $0["name"] as? String == AssistantTasks.name } }
+        if kind == .typed { return MacControl.direct(await conversationTools(), and: AssistantTasks.name) }
         let tools = await workerTools()
         return kind == .pulse ? tools.filter { pulseMayUse($0["name"] as? String ?? "") } : tools
     }

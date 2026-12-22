@@ -1,8 +1,7 @@
-import { invoke } from "@/lib/bridge";
+import { invoke, platform } from "@/lib/bridge";
 import { useSettings } from "@/lib/settings";
-import { useBindingKeys } from "@/lib/useBindingKeys";
 import { useAnswered, useNative } from "@/lib/useNative";
-import { Button, Kbd, Section, Select, SettingRow } from "@/ui";
+import { Button, Section, Select, SettingRow } from "@/ui";
 import { PreferenceRow, SectionLoading, Status, useRun, useT } from "./parts";
 
 /** Swift: WebCoordinator.annotateStatus(). `annotate` is the island's (AnnotateController.snapshot). */
@@ -14,13 +13,12 @@ export type AnnotateStatus = {
   annotate: { state: "recording" | "processing" | "ready" | "confirm" | "failed"; startedAtMs?: number } | null;
 };
 
-/** Annotate: whether its shortcut works, the shortcut itself, the longest recording, and what happens to what's captured. */
+/** Annotate: how to start, the longest recording, and what happens to what's captured. */
 function AnnotateSection() {
   const { t } = useT();
   const run = useRun();
   const { settings, update } = useSettings();
   const { data: status, reload } = useNative<AnnotateStatus>("annotate_status", {}, ["annotate-changed", "settings-changed"]);
-  const keys = useBindingKeys(settings?.hotkeys?.annotate);
   const enabled = settings?.annotate_enabled ?? true;
   const live = status?.annotate;
   const length = String(settings?.annotate_max_seconds ?? status?.max_seconds ?? 180);
@@ -41,11 +39,9 @@ function AnnotateSection() {
       <Section title={t("annotate.section")}>
         <PreferenceRow name="annotate_enabled" title={t("annotate.enable")} description={t("annotate.enable_note")} />
         <SettingRow
-          title={t("annotate.shortcut")}
-          description={t("annotate.shortcut_note")}
+          title={t("annotate.start_title")}
+          description={t(platform() === "macos" ? "annotate.voice" : "annotate.start_note")}
           control={<>
-            {keys.length ? <span className="flex items-center gap-1" aria-label={keys.join(" ")}>{keys.map((key, index) => <Kbd key={index}>{key}</Kbd>)}</span>
-              : <span className="sz-label">{t("annotate.not_set")}</span>}
             {!live && <Button size="sm" disabled={!enabled} onClick={() => run(async () => { await invoke("annotate_start"); reload(); })}>{t("annotate.start")}</Button>}
           </>}
         />

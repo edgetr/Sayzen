@@ -24,7 +24,7 @@ Native builtins register actual handlers through:
 
 ```swift
 runtime.registerBuiltin(
-    server: "system", name: "utilities", title: "Math and dates",
+    server: "system", name: "utilities", title: "Apps, math and dates",
     description: "...", inputSchema: ["type": "object", "properties": [:]]
 ) { arguments in
     // Return the actual local result or throw; never fabricate a receipt.

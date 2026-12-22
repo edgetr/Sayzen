@@ -36,16 +36,12 @@ Native code injects `app/sayzen-bridge.js` (from `web/public`) into each page: `
 
 | Action | Default |
 | --- | --- |
-| Hold to dictate | Fn |
+| Dictation | Hold Fn |
 | Hands-free dictation | Fn–Space |
-| Hold for Commands | Right Command |
-| Assistant (hands-free conversation) | Right Command, tapped twice |
-| Paste last dictation | Control–Option–V |
-| Annotate the screen | Control–Option–A |
-| Stop recording | Enter |
-| Paste answered command | Enter, when enabled |
-| Cancel current session | Escape |
-| Settings | Command–comma |
+| Commands | Hold Right Command |
+| Hands-free commands | Tap Right Command twice |
+
+On Mac, use either Commands mode to say “Annotate my screen” or “Paste my last dictation”. Check the destination in the island and approve. Enter can stop recording or paste an answer, Escape cancels the session and Command–comma opens Settings.
 
 On Windows the defaults are Right Ctrl, Right Ctrl–Space, Right Alt (tapped twice for the Assistant), Alt+Shift+V and Ctrl+Shift+F8.
 

@@ -132,6 +132,10 @@ function DictationSection() {
     <>
       <Section title={t("dictation.speech")}>
         <Languages />
+        <SettingRow
+          title={t("hotkeys.enter_to_paste")}
+          control={<Toggle label={t("hotkeys.enter_to_paste")} checked={settings?.hotkeys?.enter_to_paste ?? true} onChange={enabled => run(() => update({ type: "set_enter_to_paste", enabled }))} />}
+        />
         <PreferenceRow name="learn_corrections" title={t("dictation.learn")} />
       </Section>
       {/* What hears the words: the speech models on this computer, right under the language they are chosen for. */}

@@ -322,26 +322,7 @@ final class AnnotateTests: XCTestCase {
         XCTAssertEqual(AnnotateSettings(settings: ["annotate_max_seconds": 60]).maxSeconds, 60)
     }
 
-    // MARK: The shortcut
-
-    @MainActor func testTheAnnotateShortcutStartsAndStopsEvenDuringItsOwnSession() {
-        let defaults = AppBackend.defaultSettings["hotkeys"] as? [String: Any] ?? [:]
-        let annotate = defaults["annotate"] as? [String: Any] ?? [:]
-        XCTAssertEqual(annotate["primary_keycode"] as? Int, 0); XCTAssertEqual(annotate["required_flags"] as? Int, 0xC0000, "Control-Option-A by default")
-        var reducer = NativeHotkeyReducer()
-        reducer.configure(defaults)
-        XCTAssertTrue(reducer.collisions.isEmpty, "it collides with none of Sayzen's own defaults")
-        let press = NativeHotkeyEvent(kind: .down, keycode: 0, flags: 0xC0000, time: 0)
-        let pressed = reducer.handle(press)
-        XCTAssertEqual(pressed.actions, [.annotate]); XCTAssertTrue(pressed.suppress, "the key doesn't type")
-        _ = reducer.handle(NativeHotkeyEvent(kind: .up, keycode: 0, flags: 0xC0000, time: 0.1))
-        reducer.setSession(active: true, recording: false, enterToPaste: false, canStartHold: true)
-        XCTAssertEqual(reducer.handle(NativeHotkeyEvent(kind: .down, keycode: 0, flags: 0xC0000, time: 1)).actions, [.annotate], "pressed again while annotating, it stops")
-        _ = reducer.handle(NativeHotkeyEvent(kind: .up, keycode: 0, flags: 0xC0000, time: 1.1))
-        reducer.setSession(active: true, recording: true, enterToPaste: true)
-        XCTAssertTrue(reducer.handle(NativeHotkeyEvent(kind: .down, keycode: 0, flags: 0xC0000, time: 2)).actions.isEmpty, "during a dictation it does nothing")
-        XCTAssertTrue(NativeHotkeySlot.annotate.isAction)
-    }
+    // MARK: The pen
 
     @MainActor func testWhileAnnotatingTheDictationKeyHoldsThePenAndEscCancels() {
         var reducer = NativeHotkeyReducer()

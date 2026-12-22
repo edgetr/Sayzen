@@ -337,7 +337,11 @@ extension ConversationHost {
                             return "Listening has stopped. Work already started keeps going. Reply with a one-line wrap-up."
                         }
                         let result = await host.conversationExecute(name: name, arguments: arguments, conversation: self.id, turn: turnID)
-                        actions.append(Self.action(name: name, arguments: arguments, result: result))
+                        // After reading a window even a refused tool's name or arguments could contain
+                        // private text. Keep the same redaction boundary as the provider event stream.
+                        if name == ComputerTool.name || !self.steps.contains(where: { $0.name == ComputerTool.name }) {
+                            actions.append(Self.action(name: name, arguments: arguments, result: result))
+                        }
                         // Kept on its step at once: closed before the provider reports it, the turn still saves what the
                         // tool returned (a task's id, so the task stays this conversation's).
                         if let index = self.steps.lastIndex(where: { $0.name == name && $0.status == "running" }) {
@@ -613,7 +617,7 @@ extension ConversationHost {
 
     static let howToAct = """
     How to act:
-    - Do what the user clearly asks, without asking for confirmation. Several requests in one message: start a task for each, together where they are independent.
+    - Answer questions about how to do something in words only. Carry out clear action requests directly. A quick action one of your tools here does, do now, in this turn; one request can take several steps in several apps. Longer work is a task. Several requests in one message: handle each, starting tasks together where they are independent.
     - Coding and changes inside a project (fix, build, refactor, review, write tests, update a site) are tasks too: give assistant_task the complete brief and name the project, and its worker hands the work to the user's coding agent. Never automate window controls through a script, shell command, task or agent.
     - Don't act on hedges or thinking aloud ("I think X needs some changes", "I'm not sure about Y"). Note them; if still unclear when the user finishes, ask once.
     - If the user takes something back ("don't do it", "never mind", "actually no"), don't do it. If you already started a task for it, stop it or, if they want its changes gone, update it to discard them.
@@ -628,6 +632,10 @@ extension ConversationHost {
         let op = arguments["op"] as? String, project = arguments["project"] as? String, title = arguments["title"] as? String
         var parts = [name.replacingOccurrences(of: "mcp__sayzen__", with: "").replacingOccurrences(of: "mcp__system__", with: "").replacingOccurrences(of: "mcp__web__", with: "")]
         if let op { parts.append(op) }
+        // Which action on the Mac, so a later turn doesn't repeat it.
+        if MacControl.tools.contains(name) {
+            parts += ["action", "name"].compactMap { (arguments[$0] as? String).map { String($0.prefix(80)) } }
+        }
         if let title { parts.append("\"\(title.prefix(80))\"") }
         if let project { parts.append("in \(project)") }
         if let data = result.data(using: .utf8), let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let task = object["taskId"] as? String { parts.append("task \(task)") }

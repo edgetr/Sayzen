@@ -631,4 +631,72 @@ private final class CaptureGate: @unchecked Sendable {
             XCTAssertEqual(model.answer, "Next request.")
         }
     }
+
+    /// A held Command that spans two apps, through each provider's real request and response shapes: the ordinary tool
+    /// opens the app, window control continues there, and a second app opens on the turn's own card.
+    func testOneSpokenRequestOpensAppsWorksInThemAndChecksEachStep() async throws {
+        typealias Wire = RetainedToolProviderTests
+        for provider in LLMProvider.allCases {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [RetainedProviderProtocol.self]
+            let session = URLSession(configuration: configuration)
+            let pipeline = try ScreenFixture(session: session)
+            let fixture = SampleComputerSession()
+            defer {
+                pipeline.close(); fixture.close(); session.invalidateAndCancel()
+                RetainedProviderProtocol.handler = nil
+            }
+            let model = try XCTUnwrap(pipeline.model)
+            model.preferences.llmProvider = provider.rawValue
+            model.preferences.assistantOrchestratorProvider = provider.rawValue
+            model.computer = fixture.session
+            let desk = MacAppsTests.Desk(["Sheets", "Letters"])
+            fixture.session.apps = desk.apps
+            fixture.mcp.registerBuiltin(server: "system", name: "utilities", title: "Apps, math and dates", description: "", inputSchema: [:]) { _ in "" }
+            fixture.session.resolve = { _, foreground in
+                guard foreground == 77, let front = desk.front else { throw ComputerError.target }
+                return .init(pid: 77, name: front.bundle, bundle: front.bundle, background: false)
+            }
+            let schema: [String: Any] = ["type": "object", "properties": [String: Any]()]
+            model.availableTools = { _ in
+                ([AssistantTasks.name, "mcp__web__web_search"] + MacControl.tools.sorted()).map { ["name": $0, "description": "", "input_schema": schema] }
+            }
+            var ordinary: [String] = []
+            model.executeTool = { name, arguments in
+                ordinary.append(name)
+                let opened = try await desk.apps.open(desk.apps.find(arguments["name"] as? String ?? ""))
+                return #"{"opened":"\#(opened.name)","bundle_id":"\#(opened.bundle)","in_front":\#(opened.inFront)}"#
+            }
+            pipeline.question = "Write tea in Sheets, then look at Letters."
+            var round = 0
+            RetainedProviderProtocol.handler = { request in
+                let body = try Wire.body(request)
+                round += 1
+                if round == 1 {
+                    let tools = CommandToolContext.json(body["tools"] ?? [])
+                    for name in MacControl.tools { XCTAssertTrue(tools.contains(name), name) }
+                    XCTAssertFalse(tools.contains("mcp__web__web_search"), "longer work stays with the task router")
+                    let prompt = CommandToolContext.json(body)
+                    XCTAssertTrue(prompt.contains("do it now with your tools"))
+                }
+                switch round {
+                case 1: return try Wire.response(provider, tools: [("a", MacControl.utilities, #"{"action":"open_app","name":"sheets"}"#)])
+                case 2: return try Wire.response(provider, tools: [("b", ComputerTool.name, #"{"action":"observe"}"#)])
+                case 3: return try Wire.response(provider, tools: [("c", ComputerTool.name, #"{"action":"type","id":"c1","value":"tea"}"#)])
+                case 4: return try Wire.response(provider, tools: [("d", MacControl.utilities, #"{"action":"open_app","name":"letters"}"#)])
+                case 5: return try Wire.response(provider, tools: [("e", ComputerTool.name, #"{"action":"observe"}"#)])
+                case 6: return try Wire.response(provider, text: "Wrote tea in Sheets. Letters is open.")
+                default: throw URLError(.badServerResponse)
+                }
+            }
+            try await pipeline.ask()
+            XCTAssertEqual(round, 6, provider.rawValue)
+            XCTAssertEqual(ordinary, [MacControl.utilities], "only the opening before any window was read")
+            XCTAssertEqual(desk.opened, ["/Applications/Sheets.app", "/Applications/Letters.app"])
+            XCTAssertEqual(fixture.cards.count, 4, "read, change, open, read")
+            XCTAssertEqual(model.answer, "Wrote tea in Sheets. Letters is open.")
+            let edits = await fixture.driver.edits
+            XCTAssertEqual(edits, 1)
+        }
+    }
 }

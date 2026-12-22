@@ -151,6 +151,22 @@ private enum LoginUpdateFixtureError: Error { case denied }
 
     // MARK: Settings
 
+    func testOldActionShortcutsAreRetiredWithoutChangingCustomVoiceBindings() async throws {
+        let (_, _, folder) = fixture()
+        let key = ["primary_keycode": 13, "required_flags": 262144, "primary_is_modifier": false, "activation": "hold"] as [String: Any]
+        let backend = try backend(savedState: ["schemaVersion": 2, "settings": [
+            "hotkeys": ["command": key, "annotate": key, "paste_last": key, "enter_to_paste": false, "persistent": NSNull()]
+        ]], in: folder)
+        let settings = try XCTUnwrap(backend.settings["hotkeys"] as? [String: Any])
+        XCTAssertEqual(settings["command"] as? NSDictionary, key as NSDictionary)
+        XCTAssertTrue(settings["persistent"] is NSNull)
+        XCTAssertEqual(settings["enter_to_paste"] as? Bool, false)
+        for slot in ["annotate", "paste_last"] {
+            XCTAssertNil(settings[slot])
+            await reject(backend, "update_settings_intent", ["intent": ["type": "set_hotkey", "slot": slot, "binding": key]], code: "invalid")
+        }
+    }
+
     func testSettingsIntentsPersistAndStaleReassignmentDoesNotClearNewBinding() async throws {
         let (model, backend, _) = fixture()
         func binding(_ key: Int) -> [String: Any] { ["primary_keycode": key, "primary_is_modifier": false, "required_flags": 262144, "required_device_flags": 0, "activation": "press"] }

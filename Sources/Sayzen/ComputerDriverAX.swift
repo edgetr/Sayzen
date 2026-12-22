@@ -101,7 +101,7 @@ struct ComputerAX: Equatable, @unchecked Sendable {
     }
 
     func confirmsSelection(_ expected: ComputerControl, in window: Self) throws -> Bool {
-        guard expected.isTextEditDocument, try role(in: window) == "AXTextArea" else { return false }
+        guard expected.supportsRangeEdits || expected.isTextEditDocument, try role(in: window) == "AXTextArea" else { return false }
         let attrs = try attributes(["AXWindow", "AXValue", "AXSelectedTextRange", "AXSelectedTextRanges", "AXSelectedText"])
         guard ComputerAX(attrs["AXWindow"]) == window else { return false }
         return try Self.matchesSelection(expected, attributes: attrs)

@@ -2,16 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke, listen, platform } from "@/lib/bridge";
 import { useSettings, type HotkeyBinding, type HotkeySlot } from "@/lib/settings";
 import { useBindingKeys } from "@/lib/useBindingKeys";
-import { Button, Callout, Dialog, Kbd, Section, SettingRow, Toggle, useConfirm } from "@/ui";
+import { Button, Callout, Dialog, Kbd, Section, SettingRow, useConfirm } from "@/ui";
 import { Choice, useRun, useT } from "./parts";
 
-const slots: HotkeySlot[] = ["push_to_talk", "persistent", "command", "persistent_command", "paste_last", "annotate"];
+const slots: HotkeySlot[] = ["push_to_talk", "persistent", "command", "persistent_command"];
 /** Slots held down while speaking; the others start and stop with a press. */
 const holdSlots = new Set<HotkeySlot>(["push_to_talk", "command"]);
-/** Slots that do something at once with one press, never a double tap. */
-const actionSlots = new Set<HotkeySlot>(["paste_last", "annotate"]);
-/** Slots an engine may not have yet (Annotate, on Windows): shown only where the engine lists them. */
-const optionalSlots = new Set<HotkeySlot>(["annotate"]);
 type Captured = { binding: HotkeyBinding; display_primary: string; display_modifiers: string[] };
 type Advisory = { kind: string; shortcut?: string } | null;
 
@@ -55,7 +51,7 @@ export function CaptureDialog({ slot, onClose }: { slot: HotkeySlot; onClose: ()
   const paired = platform() === "macos" && !current && slot === "persistent_command" && captured?.binding.required_flags === 0
     && sameKeys(captured?.binding, settings?.hotkeys?.command) && !isDoubleTap(settings?.hotkeys?.command);
   const double = chosenDouble ?? (isDoubleTap(current) || paired);
-  const binding = captured ? { ...captured.binding, activation: activation(slot, double && !actionSlots.has(slot) && singleKey(captured.binding)) } : null;
+  const binding = captured ? { ...captured.binding, activation: activation(slot, double && singleKey(captured.binding)) } : null;
   useEffect(() => {
     setAdvisory(null);
     if (!binding) return;
@@ -68,7 +64,7 @@ export function CaptureDialog({ slot, onClose }: { slot: HotkeySlot; onClose: ()
     const existing = settings?.hotkeys?.[other];
     if (other === slot || !sameKeys(existing, binding)) return false;
     // NativeHotkeys.canShare permits a hold paired with a hands-free double tap.
-    if (platform() === "macos" && !actionSlots.has(slot) && !actionSlots.has(other)) {
+    if (platform() === "macos") {
       if (holdSlots.has(slot) && !isDoubleTap(binding) && existing?.activation === "double_tap_toggle") return false;
       if (holdSlots.has(other) && !isDoubleTap(existing) && binding.activation === "double_tap_toggle") return false;
     }
@@ -116,7 +112,7 @@ export function CaptureDialog({ slot, onClose }: { slot: HotkeySlot; onClose: ()
             ? <span className="sz-label">{t("hotkeys.listening")}</span>
             : <Button size="sm" variant="ghost" onClick={() => setListening(true)}>{captured ? t("hotkeys.record_again") : t("hotkeys.record")}</Button>}
         </div>
-        {!actionSlots.has(slot) && <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-4">
           <span className="text-[14px] text-ink">{t("hotkeys.how")}</span>
           <Choice
             label={t("hotkeys.how")}
@@ -127,7 +123,7 @@ export function CaptureDialog({ slot, onClose }: { slot: HotkeySlot; onClose: ()
               { value: "double", label: t("hotkeys.double_tap") },
             ]}
           />
-        </div>}
+        </div>
         {doubleBlocked && <Callout tone="warning">{t("hotkeys.double_tap_single")}</Callout>}
         {conflict && <Callout tone="warning" title={t("hotkeys.conflict_title")}>{t("hotkeys.conflict", { other: t(`hotkeys.${conflict}.title`) })}</Callout>}
         {advisoryText && <Callout tone="info">{advisoryText}</Callout>}
@@ -157,18 +153,11 @@ function HotkeyRow({ slot, onChange }: { slot: HotkeySlot; onChange: () => void 
 
 export function Hotkeys() {
   const { t } = useT();
-  const { settings, update } = useSettings();
-  const run = useRun();
   const [editing, setEditing] = useState<HotkeySlot | null>(null);
   const close = useCallback(() => setEditing(null), []);
   return (
-    <Section title={t("hotkeys.title")}>
-      {slots.filter(slot => !optionalSlots.has(slot) || (settings?.hotkeys && slot in settings.hotkeys))
-        .map(slot => <HotkeyRow key={slot} slot={slot} onChange={() => setEditing(slot)} />)}
-      <SettingRow
-        title={t("hotkeys.enter_to_paste")}
-        control={<Toggle label={t("hotkeys.enter_to_paste")} checked={settings?.hotkeys?.enter_to_paste ?? true} onChange={enabled => run(() => update({ type: "set_enter_to_paste", enabled }))} />}
-      />
+    <Section title={t("hotkeys.title")} description={platform() === "macos" ? t("hotkeys.actions") : undefined}>
+      {slots.map(slot => <HotkeyRow key={slot} slot={slot} onChange={() => setEditing(slot)} />)}
       {editing && <CaptureDialog slot={editing} onClose={close} />}
     </Section>
   );
