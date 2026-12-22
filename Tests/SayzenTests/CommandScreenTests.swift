@@ -632,6 +632,53 @@ private final class CaptureGate: @unchecked Sendable {
         }
     }
 
+    func testScriptOutputIsLiveButAbsentFromHistoryAndFollowUps() async throws {
+        typealias Wire = RetainedToolProviderTests
+        for provider in LLMProvider.allCases {
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [RetainedProviderProtocol.self]
+            let session = URLSession(configuration: config)
+            let pipeline = try ScreenFixture(session: session)
+            defer { pipeline.close(); session.invalidateAndCancel(); RetainedProviderProtocol.handler = nil }
+            let model = try XCTUnwrap(pipeline.model)
+            model.preferences.llmProvider = provider.rawValue
+            model.preferences.assistantOrchestratorProvider = provider.rawValue
+            model.preferences.keepHistory = true
+            model.recordingRetentionDays = -1
+            model.availableTools = { _ in
+                [["name": MacControl.script, "description": "Sample", "input_schema": ["type": "object"]]]
+            }
+            model.executeTool = { _, _ in "private-output" }
+            pipeline.question = "Read the draft title."
+            var round = 0
+            RetainedProviderProtocol.handler = { request in
+                round += 1
+                let messages = CommandToolContext.json(try Wire.body(request)["messages"] ?? [])
+                switch round {
+                case 1: return try Wire.response(provider, tools: [("a", MacControl.script, #"{"script":"private-input"}"#)])
+                case 2:
+                    XCTAssertTrue(messages.contains("private-output"))
+                    return try Wire.response(provider, text: "private-reply")
+                default:
+                    XCTAssertFalse(messages.contains("private-"))
+                    return try Wire.response(provider, text: "Done.")
+                }
+            }
+            try await pipeline.ask()
+            XCTAssertEqual(model.answer, "private-reply")
+            let history = try JSONEncoder().encode(model.history)
+            XCTAssertFalse(String(decoding: history, as: UTF8.self).contains("private-"))
+            XCTAssertEqual(model.history.first?.toolEntries?.first?.name, MacControl.script)
+            pipeline.advance()
+            pipeline.question = "Thanks."
+            model.toggleRecording(mode: .assistant, followUp: true)
+            try await pipeline.wait { model.phase == .listening }
+            model.finishShortcut()
+            try await pipeline.wait { model.phase == .answer }
+            XCTAssertEqual(round, 3)
+        }
+    }
+
     /// A held Command that spans two apps, through each provider's real request and response shapes: the ordinary tool
     /// opens the app, window control continues there, and a second app opens on the turn's own card.
     func testOneSpokenRequestOpensAppsWorksInThemAndChecksEachStep() async throws {

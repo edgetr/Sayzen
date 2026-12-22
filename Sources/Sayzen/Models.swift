@@ -47,21 +47,40 @@ struct StoredAssistantEntry: Codable, Identifiable {
 /// context. MCPRuntime adds each connection's tools as it lists them; a name once added stays for the session.
 enum PersonalTools {
     static let mac: Set<String> = ["mcp__system__mail", "mcp__system__calendar", "mcp__system__reminders"]
+    // Scripts and Shortcuts can read arbitrary private app data. File tools can return
+    // complete document contents. None of their output (including errors) is a receipt.
+    static let privateMacActions: Set<String> = [MacControl.script, MacControl.shortcuts, MacControl.files]
+    static func privateReply(for names: [String]) -> String? {
+        if names.contains(ComputerTool.name) { return ComputerTool.privateReply }
+        guard names.contains(where: privateMacActions.contains) else { return nil }
+        return MenuStrings(language: "en")["assistant_tasks.personal_result"]
+    }
     private static let lock = NSLock()
     nonisolated(unsafe) private static var connected = Set<String>()
     /// Reading, searching and rewriting the person's notes (NotesTools.personal).
     static let notes: Set<String> = ["mcp__sayzen__notes_search", "mcp__sayzen__notes_read", "mcp__sayzen__notes_edit"]
     static func contains(_ name: String) -> Bool {
-        if name == ComputerTool.name || mac.contains(name) || notes.contains(name) { return true }
+        if name == ComputerTool.name || privateMacActions.contains(name) || mac.contains(name) || notes.contains(name) { return true }
         lock.lock(); defer { lock.unlock() }; return connected.contains(name)
     }
     static func add(_ names: some Sequence<String>) { lock.lock(); connected.formUnion(names); lock.unlock() }
 }
 
 extension StoredToolEntry {
+    /// Later tool calls may quote a private result in any of their fields. Keep the
+    /// action that began the private part of the turn, without its payload.
+    static func history(_ entries: [StoredToolEntry]) -> [StoredToolEntry]? {
+        guard !entries.isEmpty else { return nil }
+        guard let first = entries.firstIndex(where: { PersonalTools.privateMacActions.contains($0.name) }) else { return entries }
+        var kept = Array(entries[...first])
+        kept[first].arguments = "{}"
+        kept[first].result = ""
+        return kept
+    }
+
     /// What History keeps of a tool's result: everything, except what the person's own data tools read.
     static func kept(_ result: String, name: String) -> String {
-        if name == ComputerTool.name { return "" }
+        if name == ComputerTool.name || PersonalTools.privateMacActions.contains(name) { return "" }
         return PersonalTools.contains(name) && !result.isEmpty && !result.hasPrefix("Error") ? "(Read for that answer only; not kept.)" : result
     }
     /// What History keeps of what a tool was given: nothing for those tools either, since what one read can travel

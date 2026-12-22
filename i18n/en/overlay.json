@@ -45,6 +45,8 @@
     "pan": "Scroll to pan",
     "unreadable": "The picture didn’t load. Sayzen won’t send it.",
     "format": "Change the whole document to {size} pt?",
+    "open_app": "Open this app and bring it forward?",
+    "select": "Select this phrase?",
     "replace": "Replace one phrase?",
     "append": "Add text to the end of the document?",
     "select_all": "Select all the text?",

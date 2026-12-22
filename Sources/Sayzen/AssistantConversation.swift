@@ -337,9 +337,11 @@ extension ConversationHost {
                             return "Listening has stopped. Work already started keeps going. Reply with a one-line wrap-up."
                         }
                         let result = await host.conversationExecute(name: name, arguments: arguments, conversation: self.id, turn: turnID)
-                        // After reading a window even a refused tool's name or arguments could contain
-                        // private text. Keep the same redaction boundary as the provider event stream.
-                        if name == ComputerTool.name || !self.steps.contains(where: { $0.name == ComputerTool.name }) {
+                        // A later tool call can quote the private result. Keep local session
+                        // events like stopping listening, but no provider-supplied action details.
+                        if name == ComputerTool.name || !self.steps.contains(where: {
+                            $0.name == ComputerTool.name || PersonalTools.privateMacActions.contains($0.name)
+                        }) {
                             actions.append(Self.action(name: name, arguments: arguments, result: result))
                         }
                         // Kept on its step at once: closed before the provider reports it, the turn still saves what the
@@ -366,8 +368,8 @@ extension ConversationHost {
                 if !actions.isEmpty { self.record(said: said, audio: audio, error: turnError) }
                 return
             }
-            let retained = self.steps.contains { $0.name == ComputerTool.name } ? ComputerTool.privateReply : self.reply
-            self.turns.append(Turn(said: said, reply: retained, actions: actions, context: sentContext))
+            let notice = PersonalTools.privateReply(for: self.steps.map(\.name))
+            self.turns.append(Turn(said: said, reply: notice ?? self.reply, actions: actions, context: sentContext))
             self.record(said: said, audio: audio, error: turnError)
             self.onTurnFinished?(Turn(said: said, reply: self.reply, actions: actions), turnError)
             self.thinking = false

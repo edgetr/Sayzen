@@ -375,6 +375,14 @@ async function island(theme, notchHeight) {
   await box.waitFor({ state: "detached" });
 
   const foreground = { app: "TextEdit", background: false };
+  for (const [action, question] of [["open_app", "Open this app and bring it forward?"], ["select", "Select this phrase?"]]) {
+    await apply({ computer: { ...foreground, phase: "waiting", requestId: action } });
+    await ask(action, { action }, undefined, action === "open_app" ? "TextEdit (com.apple.TextEdit)" : 'Select "Friday"');
+    await page.getByText(question, { exact: true }).waitFor();
+    assert.equal(await page.locator('[data-choice="always_allow"]').count(), 0);
+    await close(action);
+    await box.waitFor({ state: "detached" });
+  }
   await apply({ computer: { ...foreground, phase: "waiting", requestId: "size" } });
   const words = JSON.parse(fs.readFileSync(new URL("../../i18n/en/menu.json", import.meta.url), "utf8"));
   const sample = words.computer.sample_text;

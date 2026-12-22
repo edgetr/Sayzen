@@ -1196,7 +1196,9 @@ import ServiceManagement
         phase = .answer
         followUpCheckpoint = nil
         finishVoice(.completed(answer))
-        if computer?.used == true { appendCompletedCommand(prompt: transcript, answer: ComputerTool.privateReply) }
+        if let notice = PersonalTools.privateReply(for: turnTools.map(\.name)) {
+            appendCompletedCommand(prompt: transcript, answer: notice)
+        } else if computer?.used == true { appendCompletedCommand(prompt: transcript, answer: ComputerTool.privateReply) }
         else { appendCompletedCommand(prompt: prompt, answer: result, tools: pendingToolContext) }
         pendingToolContext = CommandToolContext()
     }
@@ -1464,18 +1466,18 @@ import ServiceManagement
     private func appendHistory(text: String, answer: String, mode: VoiceMode, duration: Double, keep: Bool, rawText: String? = nil, audioURL: URL? = nil, prepared: PreparedRecording? = nil, failure: String? = nil) {
         sessionKey = ""; sessionDynamicContext = .init()
         guard keep else { pendingAgentResults[conversationID.uuidString] = nil; return }
-        let usedComputer = turnTools.contains { $0.name == ComputerTool.name }
-        var item = HistoryEntry(mode: mode, text: text, answer: usedComputer ? ComputerTool.privateReply : answer, duration: duration)
+        let notice = PersonalTools.privateReply(for: turnTools.map(\.name))
+        var item = HistoryEntry(mode: mode, text: text, answer: notice ?? answer, duration: duration)
         item.sessionID = conversationID; item.rawText = rawText; item.error = failure
-        item.answerRawContent = agentAnswerRawContent
-        if !usedComputer {
+        item.answerRawContent = notice == nil ? agentAnswerRawContent : nil
+        if notice == nil {
             item.sourceName = target?.application.localizedName
             item.sourceBundleID = target?.application.bundleIdentifier
         }
-        item.toolEntries = turnTools.isEmpty ? nil : turnTools
-        item.selectedTextContext = usedComputer || sessionSelection.isEmpty ? nil : String(sessionSelection.prefix(32_000))
+        item.toolEntries = StoredToolEntry.history(turnTools)
+        item.selectedTextContext = notice != nil || sessionSelection.isEmpty ? nil : String(sessionSelection.prefix(32_000))
         // The picture that travelled: one handed to an agent, the copied one the model looked at, or the screen.
-        if !usedComputer {
+        if notice == nil {
             let picture = agentAcceptedImage ?? commandImages.approvedCurrentImage ?? (screenSent ? turnScreen?.image : nil)
             item.imageThumbnail = picture?.thumbnail
             item.imageSourceName = picture?.source.rawValue
@@ -1636,11 +1638,11 @@ import ServiceManagement
     /// Keeps a conversation turn in History: what was said, the reply, the tools it used and the audio.
     func appendConversationTurn(conversation: UUID, said: String, reply: String, error: String? = nil, audio: [Float], tools: [StoredToolEntry]) {
         guard preferences.keepHistory, !said.isEmpty else { return }
-        let usedComputer = tools.contains { $0.name == ComputerTool.name }
-        var item = HistoryEntry(mode: .assistant, text: said, answer: usedComputer ? ComputerTool.privateReply : reply, duration: Double(audio.count) / 16_000)
+        let notice = PersonalTools.privateReply(for: tools.map(\.name))
+        var item = HistoryEntry(mode: .assistant, text: said, answer: notice ?? reply, duration: Double(audio.count) / 16_000)
         // A turn that failed is saved as one, so History says so instead of showing the error as an answer.
         item.sessionID = conversation; item.conversation = true; item.error = error
-        item.toolEntries = tools.isEmpty ? nil : tools
+        item.toolEntries = StoredToolEntry.history(tools)
         if !audio.isEmpty, recordingRetentionDays >= 0 {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("sayzen-turn-\(item.id.uuidString).wav")
             defer { try? FileManager.default.removeItem(at: url) }
@@ -1713,8 +1715,8 @@ import ServiceManagement
             guard self.operation == current, !Task.isCancelled, let index = self.history.firstIndex(where: { $0.id == original.id }) else { throw CancellationError() }
             self.history[index].text = self.transcript; self.history[index].rawText = text
             if !wordsOnly {
-                self.history[index].answer = original.mode == .assistant ? self.answer : ""
-                self.history[index].error = nil; self.history[index].toolEntries = self.turnTools.isEmpty ? nil : self.turnTools
+                self.history[index].answer = original.mode == .assistant ? (PersonalTools.privateReply(for: self.turnTools.map(\.name)) ?? self.answer) : ""
+                self.history[index].error = nil; self.history[index].toolEntries = StoredToolEntry.history(self.turnTools)
             }
             self.retryingHistoryID = nil; self.persistHistory()
         }

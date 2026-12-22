@@ -909,7 +909,7 @@ function computerQuestion({ arguments: args, preview }: Approval, t: T) {
       return Number.isInteger(size) && size >= 6 && size <= 144 && String(size) === args.value
         ? t("computer.format", { size }) : t("computer.allow");
     }
-    case "replace": case "append": case "select_all": case "type": case "press": case "set":
+    case "open_app": case "select": case "replace": case "append": case "select_all": case "type": case "press": case "set":
     case "increment": case "decrement": case "shortcut":
       return t(`computer.${args.action}`);
     case "scroll": return t("computer.scroll_window");

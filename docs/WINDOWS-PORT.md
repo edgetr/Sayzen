@@ -414,6 +414,8 @@ Kept differences: no additional behavioral difference from the audit is intentio
 
 ## Behind the Mac (from 2026-11-10)
 
+- Keep private Mac action results, errors and derived answers out of History and follow-up prompts for equivalent file or automation tools when porting (`Models.swift`, `AppModel.swift`, `AssistantConversation.swift`).
+
 - Mac has four global voice shortcuts. Retire the old Paste Last and Annotate bindings in the Windows engine when porting the attended voice actions in `NativeHotkeys.swift`, `AppBackend.swift` and `VoiceActions.swift`. The shared shortcut editor shows only the four modes. Mac Commands can resolve installed applications, open items, and ask for fresh window access after switching apps (`MacApps.swift`, `ComputerSession.swift`). Native editable text areas with verifiable selections support selecting and replacing one phrase and appending text (`ComputerDriver*.swift`).
 
 - The [local Google Meet experiment](NOTES.md#local-google-meet-experiment-mac) uses a separate Mac debug build for Assistant replies and recaps. It is outside the installed Meetings feature on both platforms.
