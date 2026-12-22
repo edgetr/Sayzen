@@ -2,7 +2,8 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAt
 import { RiArrowDownSLine, RiSearchLine } from "@remixicon/react";
 import { cx } from "./cx";
 
-const field = "w-full rounded-[8px] border border-line-strong bg-raised text-[13.5px] text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-150 focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-accent)_18%,transparent)] focus:outline-none focus-visible:outline-none disabled:opacity-60";
+/** What every field looks like. */
+export const field = "w-full rounded-[8px] border border-line-strong bg-raised text-[13.5px] text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-150 focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-accent)_18%,transparent)] focus:outline-none focus-visible:outline-none disabled:opacity-60";
 
 export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function TextField({ className, ...props }, ref) {
   return <input ref={ref} spellCheck={false} autoComplete="off" className={cx(field, "h-9 px-3", className)} {...props} />;

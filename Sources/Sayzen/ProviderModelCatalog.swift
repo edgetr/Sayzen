@@ -2,7 +2,8 @@ import Foundation
 import os
 
 /// One entry in a provider's model picker. Featured Anthropic and OpenAI entries use a `latest:<family>`
-/// value, so a saved choice follows new releases of that family; legacy entries pin an exact model ID.
+/// value, so a saved choice follows new releases of that family; legacy entries (the picker's "See more") pin an
+/// exact model ID.
 struct ModelChoice: Codable, Equatable {
     let value: String
     let label: String
@@ -35,10 +36,18 @@ enum ModelCatalogBuilder {
 
     // Picker order. The fallback IDs are used until the provider's model list has been fetched once.
     static let anthropicFamilies = [
-        Family(key: "fable", fallbackID: "claude-fable-5-1", fallbackLabel: "Fable 5.1"),
+        Family(key: "fable", fallbackID: "claude-fable-5-2", fallbackLabel: "Fable 5.2"),
         Family(key: "opus", fallbackID: "claude-opus-5-6", fallbackLabel: "Opus 5.6"),
         Family(key: "sonnet", fallbackID: "claude-sonnet-5-6", fallbackLabel: "Sonnet 5.6"),
         Family(key: "haiku", fallbackID: "claude-haiku-5-5", fallbackLabel: "Haiku 5.5"),
+    ]
+    /// The version before each family's newest, under "See more" until the model list has been fetched once. The IDs are
+    /// the list's own, so one chosen here is still found in it afterwards.
+    static let anthropicOlder = [
+        ModelChoice(value: "claude-fable-5-1", label: "Fable 5.1", modelID: "claude-fable-5-1"),
+        ModelChoice(value: "claude-opus-5-5", label: "Opus 5.5", modelID: "claude-opus-5-5"),
+        ModelChoice(value: "claude-sonnet-5-5", label: "Sonnet 5.5", modelID: "claude-sonnet-5-5"),
+        ModelChoice(value: "claude-haiku-4-5-20251001", label: "Haiku 4.5", modelID: "claude-haiku-4-5-20251001"),
     ]
     static let openAIFamilies = [
         Family(key: "astra", fallbackID: "gpt-6-astra", fallbackLabel: "GPT-6 Astra"),
@@ -72,7 +81,7 @@ enum ModelCatalogBuilder {
         case .openAI: featured = openAIFamilies.map { ModelChoice(value: $0.value, label: $0.fallbackLabel, modelID: $0.fallbackID) }
         case .openRouter: featured = [openRouterFreeRouter] + openRouterRecommended
         }
-        return ModelCatalog(featured: featured, legacy: [], fetchedAt: nil)
+        return ModelCatalog(featured: featured, legacy: provider == .anthropic ? anthropicOlder : [], fetchedAt: nil)
     }
 
     /// Turns a saved picker value into the model ID sent to the provider.
@@ -90,16 +99,26 @@ enum ModelCatalogBuilder {
         let id: String
         let displayName: String
         let createdAt: Date?
+        /// The family as the list names it: "" for a model in none, nil where the list doesn't say.
+        var line: String? = nil
     }
 
+    /// The newest model of each family, then every other one, newest first. A family Sayzen doesn't know yet joins the
+    /// newest models only when the list itself names it, and pins its exact ID: there is no built-in model to use if
+    /// the list stops offering it.
     static func anthropic(_ models: [AnthropicModel], fetchedAt: Date = Date()) -> ModelCatalog {
-        let newestFirst = models.sorted { ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast) }
+        let newestFirst = releasedNewestFirst(models)
         let label = { (model: AnthropicModel) in model.displayName.hasPrefix("Claude ") ? String(model.displayName.dropFirst(7)) : model.displayName }
-        let featured = anthropicFamilies.map { family -> ModelChoice in
+        var featured = anthropicFamilies.map { family -> ModelChoice in
             guard let newest = newestFirst.first(where: { anthropicFamily(of: $0) == family.key }) else {
                 return ModelChoice(value: family.value, label: family.fallbackLabel, modelID: family.fallbackID)
             }
             return ModelChoice(value: family.value, label: label(newest), modelID: newest.id)
+        }
+        var seen = Set(anthropicFamilies.map(\.key))
+        for model in newestFirst {
+            guard let line = model.line, !line.isEmpty, seen.insert(line).inserted else { continue }
+            featured.append(ModelChoice(value: model.id, label: label(model), modelID: model.id))
         }
         let featuredIDs = Set(featured.map(\.modelID))
         let legacy = newestFirst.filter { !featuredIDs.contains($0.id) }
@@ -107,8 +126,21 @@ enum ModelCatalogBuilder {
         return ModelCatalog(featured: featured, legacy: legacy, fetchedAt: fetchedAt)
     }
 
-    /// "Claude Opus 5.5" -> "opus". Falls back to the ID's words for unusual display names.
+    /// By release date, newest first. The list comes in that order and gives a model whose date isn't known the epoch,
+    /// so such a model keeps its place after the one listed before it instead of dropping to the end.
+    private static func releasedNewestFirst(_ models: [AnthropicModel]) -> [AnthropicModel] {
+        var before = Date.distantFuture
+        let dated = models.enumerated().map { index, model in
+            if let date = model.createdAt, date.timeIntervalSince1970 > 0 { before = date }
+            return (model: model, date: before, index: index)
+        }
+        return dated.sorted { $0.date != $1.date ? $0.date > $1.date : $0.index < $1.index }.map(\.model)
+    }
+
+    /// The list's own word for the family. Without one, "Claude Opus 5.5" -> "opus", or the ID's words for unusual
+    /// display names.
     private static func anthropicFamily(of model: AnthropicModel) -> String? {
+        if let line = model.line { return line }
         let keys = Set(anthropicFamilies.map(\.key))
         let words = model.displayName.lowercased().split(separator: " ").map(String.init)
         return words.first(where: keys.contains) ?? model.id.split(separator: "-").map(String.init).first(where: keys.contains)

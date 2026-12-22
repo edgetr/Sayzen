@@ -15,11 +15,32 @@ enum ProviderError: LocalizedError, Equatable {
     case incompleteModelDownload
     case invalidToolInput
     case toolLimitReached
-    /// The answer ended for another reason than finishing (it ran out of room, or was declined).
+    /// The answer ended for another reason than finishing (it ran out of room).
     case incompleteAnswer
+    /// The model declined the request. Asking the same again normally ends the same way.
+    case refused
+    /// The model needs 30-day data retention at Anthropic and the key's organization or workspace has none.
+    case dataRetentionRequired
 
     /// The stop reasons of an answer that finished; any other (max_tokens, refusal, pause_turn…) left it unfinished.
-    static let finishedStopReasons: Set<String> = ["end_turn", "stop_sequence", "tool_use"]
+    private static let finishedStopReasons: Set<String> = ["end_turn", "stop_sequence", "tool_use"]
+
+    /// Why an answer with this stop reason can't be used, or nil for one that finished.
+    static func unfinished(_ stopReason: String?) -> ProviderError? {
+        guard let stopReason, !finishedStopReasons.contains(stopReason) else { return nil }
+        return stopReason == "refusal" ? .refused : .incompleteAnswer
+    }
+
+    /// The error for a refused Messages request. The body is only looked at here, to tell the one cause that has its
+    /// own message, and never kept, shown or logged: it can repeat parts of the request. Anthropic documents no error
+    /// code for this cause, so its message is searched; if the wording changes, the plain status is shown again.
+    static func http(_ status: Int, body: Data) -> ProviderError {
+        guard status == 400, let value = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+              let error = value["error"] as? [String: Any], error["type"] as? String == "invalid_request_error",
+              let message = error["message"] as? String,
+              message.range(of: "data retention", options: .caseInsensitive) != nil else { return .httpStatus(status) }
+        return .dataRetentionRequired
+    }
 
     var errorDescription: String? {
         switch self {
@@ -40,6 +61,8 @@ enum ProviderError: LocalizedError, Equatable {
         case .invalidToolInput: return "Anthropic returned an incomplete or invalid tool request. Please try again."
         case .toolLimitReached: return "This request reached the tool limit. Ask a follow-up to continue."
         case .incompleteAnswer: return "Anthropic stopped before the answer was complete. Please try again."
+        case .refused: return "Claude declined this request. Rephrase it, or choose another model in Settings."
+        case .dataRetentionRequired: return "This model needs 30-day data retention, which is off for your Anthropic organization or workspace. Choose Sonnet 5.6 in Settings."
         }
     }
 }
@@ -463,7 +486,7 @@ struct AnthropicStreamState {
     func result() throws -> String {
         guard completed else { throw ProviderError.interruptedStream }
         // A cut-off answer (max_tokens) or a declined one isn't taken as if it were whole.
-        if let stopReason, !ProviderError.finishedStopReasons.contains(stopReason) { throw ProviderError.incompleteAnswer }
+        if let unfinished = ProviderError.unfinished(stopReason) { throw unfinished }
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ProviderError.emptyResponse }
         return text
     }
@@ -561,7 +584,7 @@ struct AnthropicToolStreamState {
 
     func result() throws -> (content: [[String: Any]], tools: [AnthropicToolInvocation]) {
         guard completed else { throw ProviderError.interruptedStream }
-        if let stopReason, !ProviderError.finishedStopReasons.contains(stopReason) { throw ProviderError.incompleteAnswer }
+        if let unfinished = ProviderError.unfinished(stopReason) { throw unfinished }
         let content = blocks.keys.sorted().compactMap { blocks[$0] }
         let tools = blocks.keys.sorted().compactMap { index -> AnthropicToolInvocation? in
             guard let block = blocks[index] else { return nil }
@@ -584,7 +607,7 @@ struct AnthropicToolStreamState {
 /// - the newest message, so conversations and tool loops reuse their growing history.
 /// That is three of the four markers a request may carry. The TTL is the default five minutes: a tool loop's rounds,
 /// a conversation's turns and a burst of dictations arrive well within it, and a lone request pays only the 1.25×
-/// write, not the 1-hour TTL's 2×. A prefix shorter than the model's minimum (512 tokens on the 5.5 models, 4096 on
+/// write, not the 1-hour TTL's 2×. A prefix shorter than the model's minimum (512 tokens on the 5.5 and 5.6 models, 4096 on
 /// Haiku 4.5) is simply not cached and costs nothing extra. Keys are sorted, so equal requests are equal bytes.
 enum AnthropicPromptCache {
     static let marker: [String: Any] = ["type": "ephemeral"]
@@ -802,6 +825,7 @@ final class AnthropicClient: @unchecked Sendable {
     ) async throws {
         try Task.checkCancellation()
         let (bytes, response) = try await session.bytes(for: request, delegate: redirectGuard)
+        if (response as? HTTPURLResponse)?.statusCode == 400 { throw ProviderError.http(400, body: try await Self.errorBody(bytes)) }
         try check(response)
         guard response.mimeType?.lowercased() == "text/event-stream" else { throw ProviderError.invalidResponse }
         var decoder = ServerSentEventDecoder()
@@ -826,6 +850,19 @@ final class AnthropicClient: @unchecked Sendable {
             try Task.checkCancellation()
             if finished { return }
         }
+    }
+
+    /// At most the first 64 KB of an error's body; one cut off there, or by the connection, is read as far as it came.
+    private static func errorBody(_ bytes: URLSession.AsyncBytes) async throws -> Data {
+        var body = Data()
+        do {
+            for try await byte in bytes {
+                body.append(byte)
+                if body.count >= 65_536 { break }
+            }
+        } catch { try Task.checkCancellation() }
+        try Task.checkCancellation()
+        return body
     }
 
     func models(apiKey: String) async throws -> [String] {
@@ -853,7 +890,7 @@ final class AnthropicClient: @unchecked Sendable {
             let plainDates = ISO8601DateFormatter()
             all.append(contentsOf: page.data.map { model in
                 let created = model.created_at.flatMap { dates.date(from: $0) ?? plainDates.date(from: $0) }
-                return .init(id: model.id, displayName: model.display_name ?? model.id, createdAt: created)
+                return .init(id: model.id, displayName: model.display_name ?? model.id, createdAt: created, line: model.line)
             })
             if page.has_more {
                 guard let last = page.last_id, !last.isEmpty, seenCursors.insert(last).inserted else {
@@ -867,7 +904,19 @@ final class AnthropicClient: @unchecked Sendable {
     }
 
     private struct ModelPage: Decodable {
-        struct Model: Decodable { let id: String; let display_name: String?; let created_at: String? }
+        struct Model: Decodable {
+            let id: String; let display_name: String?; let created_at: String?
+            /// "opus", "sonnet"…; "" for a model the list puts in no line, nil where the list doesn't say.
+            let line: String?
+            private enum Key: String, CodingKey { case id, display_name, created_at, line }
+            init(from decoder: Decoder) throws {
+                let values = try decoder.container(keyedBy: Key.self)
+                id = try values.decode(String.self, forKey: .id)
+                display_name = try values.decodeIfPresent(String.self, forKey: .display_name)
+                created_at = try values.decodeIfPresent(String.self, forKey: .created_at)
+                line = values.contains(.line) ? try values.decodeIfPresent(String.self, forKey: .line) ?? "" : nil
+            }
+        }
         let data: [Model]
         let has_more: Bool
         let last_id: String?

@@ -54,7 +54,7 @@ impl Family {
 
 // Picker order. The fallback IDs are used until the provider's model list has been fetched once.
 const ANTHROPIC_FAMILIES: [Family; 4] = [
-    Family { key: "fable", fallback_id: "claude-fable-5-1", fallback_label: "Fable 5.1" },
+    Family { key: "fable", fallback_id: "claude-fable-5-2", fallback_label: "Fable 5.2" },
     Family { key: "opus", fallback_id: "claude-opus-5-6", fallback_label: "Opus 5.6" },
     Family { key: "sonnet", fallback_id: "claude-sonnet-5-6", fallback_label: "Sonnet 5.6" },
     Family { key: "haiku", fallback_id: "claude-haiku-5-5", fallback_label: "Haiku 5.5" },
@@ -360,7 +360,7 @@ mod tests {
             anthropic_model("claude-x-1", "Something", "2026-09-01T00:00:00Z"),
         ], 5.0);
         assert_eq!(catalog.featured[3], ModelChoice::new("latest:haiku", "Haiku 5.7", "claude-haiku-5-7"));
-        assert_eq!(catalog.featured[0], ModelChoice::new("latest:fable", "Fable 5.1", "claude-fable-5-1"), "a family not listed keeps its fallback");
+        assert_eq!(catalog.featured[0], ModelChoice::new("latest:fable", "Fable 5.2", "claude-fable-5-2"), "a family not listed keeps its fallback");
         assert_eq!(catalog.legacy.iter().map(|c| c.value.as_str()).collect::<Vec<_>>(), vec!["claude-x-1", "claude-haiku-5-5"]);
         assert_eq!(resolve("latest:haiku", Provider::Anthropic, Some(&catalog)), "claude-haiku-5-7");
         assert_eq!(resolve("latest:haiku", Provider::Anthropic, None), "claude-haiku-5-5");

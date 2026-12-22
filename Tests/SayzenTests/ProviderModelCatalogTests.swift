@@ -20,6 +20,51 @@ final class ProviderModelCatalogTests: XCTestCase {
         XCTAssertEqual(ModelCatalogBuilder.resolve("claude-opus-5", provider: .anthropic, catalog: nil), "claude-opus-5")
     }
 
+    func testAnthropicUsesTheListsOwnFamiliesAndReleaseOrder() {
+        func model(_ id: String, _ name: String, _ created: Date?, _ line: String?) -> ModelCatalogBuilder.AnthropicModel { .init(id: id, displayName: name, createdAt: created, line: line) }
+        let catalog = ModelCatalogBuilder.anthropic([
+            // Released without a known date: the list gives the epoch, and its place in the list still makes it the newest.
+            model("claude-opus-6", "Claude Opus 6", Date(timeIntervalSince1970: 0), "opus"),
+            model("claude-new-1", "Claude New 1", date("2027-01-10"), "new"), model("claude-opus-5-6", "Claude Opus 5.6", date("2026-12-01"), "opus"),
+            model("claude-opus-lab", "Claude Opus Lab", date("2026-11-20"), ""), model("claude-new-0", "Claude New 0", date("2026-11-01"), "new"),
+            model("claude-sonnet-5-6", "Claude Sonnet 5.6", date("2026-10-30"), nil),
+        ])
+        XCTAssertEqual(catalog.featured.map(\.label), ["Fable 5.2", "Opus 6", "Sonnet 5.6", "Haiku 5.5", "New 1"])
+        XCTAssertEqual(catalog.featured.map(\.value), ["latest:fable", "latest:opus", "latest:sonnet", "latest:haiku", "claude-new-1"])
+        XCTAssertEqual(catalog.legacy.map(\.value), ["claude-opus-5-6", "claude-opus-lab", "claude-new-0"], "a model in no family is never taken for the newest of one")
+    }
+
+    @MainActor func testBeforeTheListIsFetchedTheBuiltInModelsStandInAndAChosenOlderOneStays() async throws {
+        let built = ModelCatalogBuilder.fallback(for: .anthropic)
+        XCTAssertEqual(built.featured.map(\.label), ["Fable 5.2", "Opus 5.6", "Sonnet 5.6", "Haiku 5.5"])
+        XCTAssertEqual(built.legacy.map(\.label), ["Fable 5.1", "Opus 5.5", "Sonnet 5.5", "Haiku 4.5"])
+        XCTAssertEqual(ModelCatalogBuilder.resolve("latest:fable", provider: .anthropic, catalog: nil), "claude-fable-5-2")
+        XCTAssertTrue(ModelCatalogBuilder.fallback(for: .openAI).legacy.isEmpty)
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("sayzen-picker-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let model = AppModel(storageDirectory: folder, enableSystemIntegration: false)
+        let backend = AppBackend(model: model, migration: LocalMigration(databaseURL: folder.appendingPathComponent("absent/flow.sqlite")))
+        _ = try await backend.invoke("sayzen_save_provider_settings", ["settings": ["anthropic_model": "claude-opus-5-5"]])
+        // A list that can't be fetched leaves the built-in one.
+        do { try await model.modelCatalogs.refresh(.anthropic) { _ in throw URLError(.notConnectedToInternet) }; XCTFail("Expected a failure") } catch {}
+        func picker() async throws -> (selected: String?, featured: [String], legacy: [String]) {
+            let answer = try await backend.invoke("sayzen_get_model_catalog", ["provider": "anthropic"]) as? [String: Any]
+            let values = { (key: String) in (answer?[key] as? [[String: String]] ?? []).compactMap { $0["model_id"] } }
+            return (answer?["selected"] as? String, values("featured"), values("legacy"))
+        }
+        let before = try await picker()
+        XCTAssertEqual(before.selected, "claude-opus-5-5"); XCTAssertTrue(before.legacy.contains("claude-opus-5-5"))
+        // The next list has a newer Opus: it takes the family's place by itself, and the chosen model is untouched.
+        let list = [anthropic("claude-opus-5-7", "2027-02-01"), anthropic("claude-opus-5-6", "2026-12-01"), anthropic("claude-opus-5-5", "2026-09-21")]
+        try await model.modelCatalogs.refresh(.anthropic) { _ in ModelCatalogBuilder.anthropic(list) }
+        let after = try await picker()
+        XCTAssertEqual(after.featured[1], "claude-opus-5-7"); XCTAssertEqual(after.legacy, ["claude-opus-5-6", "claude-opus-5-5"])
+        XCTAssertEqual(after.selected, "claude-opus-5-5"); XCTAssertEqual(model.selectedModel(for: .anthropic), "claude-opus-5-5")
+        _ = try await backend.invoke("sayzen_save_provider_settings", ["settings": ["anthropic_model": "latest:opus"]])
+        XCTAssertEqual(model.selectedModel(for: .anthropic), "claude-opus-5-7")
+    }
+
     func testOpenAIGroupsFamiliesAndLeavesOutNonChatModels() {
         let ids = ["gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-terra", "gpt-6-luna", "gpt-6-astra-2026-09-03", "gpt-image-2.5-flare", "gpt-realtime-2", "text-embedding-3-large"]
         let catalog = ModelCatalogBuilder.openAI(ids.enumerated().map { ModelCatalogBuilder.OpenAIModel(id: $0.element, created: 1_000 - $0.offset) })
