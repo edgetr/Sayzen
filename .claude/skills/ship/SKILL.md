@@ -14,7 +14,12 @@ The rules are in the root `AGENTS.md` ("Git, PRs and authority"), with releases,
 - **Otherwise, look for an open PR:** `gh pr list --repo edgetr/Sayzen --author @me --state open`.
   - If one is open, check out its branch, pull, and add commits there. Stack onto it rather than opening another PR, even when the new change is on a different topic; update the PR title and body to cover everything in it.
   - If none is open, `git switch main && git pull`, then create a descriptive branch such as `app/…`, `site/…`, `docs/…` or `fix/…`.
-  - Before branching, delete local branches whose remote is gone. GitHub deletes the head branch on merge, and `fetch.prune` is on, so these are merged leftovers. Use `git branch -vv | awk '/: gone]/{print $1}' | xargs -r git branch -d`. Use `-d`, never `-D`: a branch with unmerged work stays and gets reported.
+  - Before branching, delete local branches whose remote is gone. GitHub deletes the head branch on merge, and `fetch.prune` is on, so these are usually merged leftovers; `git branch -vv | grep ': gone]'` lists them. A squash-merged branch needs `git branch -D`, so check each one first:
+    1. Its merged PR: `gh pr list --repo edgetr/Sayzen --state merged --head <branch> --json number,headRefOid`.
+    2. Its tip is that PR's head or an ancestor of it: `git fetch origin pull/<n>/head`, then `git merge-base --is-ancestor <branch> <headRefOid>`.
+    3. No open PR uses it: `gh pr list --repo edgetr/Sayzen --state open` with `--head <branch>`, then with `--base <branch>`, both empty.
+
+    When all three hold, `git branch -D <branch>`. Keep anything else and report it.
 
 ## 2. Check before committing
 
@@ -45,6 +50,6 @@ The rules are in the root `AGENTS.md` ("Git, PRs and authority"), with releases,
 - **New PR:** `gh pr create --repo edgetr/Sayzen --base main` with a summary of what changed and what was verified, including what was *not* checked in the real app.
 - **Existing PR:** after pushing, refresh the body if the scope grew.
 - **In T3 Code:** call `link_pull_request` with the PR URL.
-- **Merging:** don't merge unless the owner asks. If they do, merge with `gh pr merge <n> --squash`; the repo deletes the remote branch automatically. Then switch back to `main`, pull, `git branch -d` the local branch, and remove its worktree if it had one.
+- **Merging:** don't merge unless the owner asks. If they do, merge with `gh pr merge <n> --squash`; the repo deletes the remote branch automatically. Then switch back to `main`, pull, remove the branch's worktree if it had one and it is clean, and delete the local branch with `git branch -D` after the checks in step 1. Keep and report a branch that fails them, or a worktree with uncommitted work.
 
 Never change repository visibility, and never publish a release (`scripts/release.mjs` without `--dry-run`) unless the owner says to.

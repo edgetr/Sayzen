@@ -121,28 +121,30 @@
   const reasoningLevels = { anthropic_reasoning: ["low", "medium", "high", "xhigh", "max"], openai_reasoning: ["low", "medium", "high"] };
   const choice = (value, label, model_id = value) => ({ value, label, model_id });
   const catalogs = {
-    anthropic: { featured: [choice("latest:fable", "Fable 5.1", "claude-fable-5-1"), choice("latest:opus", "Opus 5.5", "claude-opus-5-5"), choice("latest:sonnet", "Sonnet 5.5", "claude-sonnet-5-5"), choice("latest:haiku", "Haiku 5.5", "claude-haiku-5-5")],
-      legacy: [choice("claude-opus-5", "Opus 5"), choice("claude-sonnet-5", "Sonnet 5"), choice("claude-opus-4-6", "Opus 4.6"), choice("claude-sonnet-4-6", "Sonnet 4.6"), choice("claude-haiku-4-5", "Haiku 4.5")] },
+    anthropic: { featured: [choice("latest:fable", "Fable 5.2", "claude-fable-5-2"), choice("latest:opus", "Opus 5.6", "claude-opus-5-6"), choice("latest:sonnet", "Sonnet 5.6", "claude-sonnet-5-6"), choice("latest:haiku", "Haiku 5.5", "claude-haiku-5-5")],
+      legacy: [choice("claude-sonnet-5-5", "Sonnet 5.5"), choice("claude-opus-5-5", "Opus 5.5"), choice("claude-fable-5-1", "Fable 5.1"), choice("claude-opus-5", "Opus 5"), choice("claude-sonnet-5", "Sonnet 5"), choice("claude-opus-4-6", "Opus 4.6"), choice("claude-sonnet-4-6", "Sonnet 4.6"), choice("claude-haiku-4-5-20251001", "Haiku 4.5")] },
     openai: { featured: [choice("latest:astra", "GPT-6 Astra", "gpt-6-astra"), choice("latest:sol", "GPT-6.1 Sol", "gpt-6.1-sol"), choice("latest:terra", "GPT-5.6 Terra", "gpt-5.6-terra"), choice("latest:luna", "GPT-6 Luna", "gpt-6-luna")],
       legacy: [choice("gpt-5.5-terra", "GPT-5.5 Terra"), choice("gpt-5-sol", "GPT-5 Sol"), choice("o4-mini", "o4 Mini")] },
     // With a key: the free router and the three most used models from OpenRouter's rankings.
-    openrouter: { featured: [choice("openrouter/free", "Free models router"), choice("deepseek/deepseek-v4.1-flash", "DeepSeek: DeepSeek V4.1 Flash"), choice("anthropic/claude-sonnet-5.5", "Anthropic: Claude Sonnet 5.5"), choice("minimax/minimax-m3.1-flash", "MiniMax: MiniMax M3.1 Flash")], legacy: [] },
+    openrouter: { featured: [choice("openrouter/free", "Free models router"), choice("deepseek/deepseek-v4.1-flash", "DeepSeek: DeepSeek V4.1 Flash"), choice("anthropic/claude-sonnet-5.6", "Anthropic: Claude Sonnet 5.6"), choice("minimax/minimax-m3.1-flash", "MiniMax: MiniMax M3.1 Flash")], legacy: [] },
   };
   // ModelCatalogBuilder.fallback(for:): before a key, each provider's built-in list (OpenRouter: the free router and openRouterRecommended).
   const fallbacks = {
     anthropic: catalogs.anthropic.featured,
     openai: catalogs.openai.featured,
-    openrouter: [choice("openrouter/free", "Free models router"), choice("anthropic/claude-sonnet-5.5", "Anthropic: Claude Sonnet 5.5"), choice("google/gemini-3.5-flash", "Google: Gemini 3.5 Flash"), choice("deepseek/deepseek-v4.1-flash", "DeepSeek: DeepSeek V4.1 Flash")],
+    openrouter: [choice("openrouter/free", "Free models router"), choice("anthropic/claude-sonnet-5.6", "Anthropic: Claude Sonnet 5.6"), choice("google/gemini-3.5-flash", "Google: Gemini 3.5 Flash"), choice("deepseek/deepseek-v4.1-flash", "DeepSeek: DeepSeek V4.1 Flash")],
   };
+  // ModelCatalogBuilder.anthropicOlder.
+  const anthropicOlder = [choice("claude-fable-5-1", "Fable 5.1"), choice("claude-opus-5-5", "Opus 5.5"), choice("claude-sonnet-5-5", "Sonnet 5.5"), choice("claude-haiku-4-5-20251001", "Haiku 4.5")];
   // OpenRouterDirectory: a sample of OpenRouter's public GET /api/v1/models list as [id, name, context_length, free, outputs text].
   const openRouterList = [
     ["openrouter/free", "Free Models Router", 200000, true, true],
     ["openrouter/auto", "Auto Router", 2000000, false, true],
-    ["anthropic/claude-fable-5.1", "Anthropic: Claude Fable 5.1", 1000000, false, true],
-    ["anthropic/claude-opus-5.5", "Anthropic: Claude Opus 5.5", 1000000, false, true],
-    ["anthropic/claude-sonnet-5.5", "Anthropic: Claude Sonnet 5.5", 1000000, false, true],
+    ["anthropic/claude-fable-5.2", "Anthropic: Claude Fable 5.2", 1000000, false, true],
+    ["anthropic/claude-opus-5.6", "Anthropic: Claude Opus 5.6", 1000000, false, true],
+    ["anthropic/claude-sonnet-5.6", "Anthropic: Claude Sonnet 5.6", 1000000, false, true],
     ["anthropic/claude-haiku-5.5", "Anthropic: Claude Haiku 5.5", 1000000, false, true],
-    ["anthropic/claude-sonnet-5.5:batch", "Anthropic: Claude Sonnet 5.5 (batch)", 1000000, false, true],
+    ["anthropic/claude-sonnet-5.6:batch", "Anthropic: Claude Sonnet 5.6 (batch)", 1000000, false, true],
     ["openai/gpt-6-astra", "OpenAI: GPT-6 Astra", 1050000, false, true],
     ["openai/gpt-6.1-sol", "OpenAI: GPT-6.1 Sol", 1050000, false, true],
     ["openai/gpt-5.6-terra", "OpenAI: GPT-5.6 Terra", 1050000, false, true],
@@ -218,7 +220,7 @@
     });
   }
   const catalog = name => {
-    const source = provider[`has_${name}_key`] ? catalogs[name] : { featured: fallbacks[name], legacy: [] };
+    const source = provider[`has_${name}_key`] ? catalogs[name] : { featured: fallbacks[name], legacy: name === "anthropic" ? anthropicOlder : [] };
     const selected = provider[`${name}_model`];
     const selected_label = name === "openrouter" && openRouterLoaded ? openRouterList.find(model => model.id === selected)?.name ?? null : null;
     return { ...source, allows_custom: name === "openrouter", selected, selected_label, fetched_at: provider[`has_${name}_key`] ? Date.now() - 3600_000 : null };

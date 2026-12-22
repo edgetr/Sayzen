@@ -17,7 +17,7 @@
   const agents = {
     claude: { id: "claude", name: "Claude Code", appName: "Claude", status: claudeStatus, binarySource: "path", binaryPath: claudeStatus === "missing" ? undefined : "/Users/you/.local/bin/claude",
       account: claudeStatus === "ready" ? "you@example.com" : undefined, plan: claudeStatus === "ready" ? "max" : undefined, installCommand: "curl -fsSL https://claude.ai/install.sh | bash",
-      models: [{ value: "claude-fable-5-1", label: "Claude Fable 5.1" }, { value: "claude-opus-5-5", label: "Claude Opus 5.5" }, { value: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" }, { value: "claude-haiku-5-5", label: "Claude Haiku 5.5" }],
+      models: [{ value: "claude-fable-5-2", label: "Claude Fable 5.2" }, { value: "claude-opus-5-6", label: "Claude Opus 5.6" }, { value: "claude-sonnet-5-6", label: "Claude Sonnet 5.6" }, { value: "claude-haiku-5-5", label: "Claude Haiku 5.5" }],
       reasoningLevels: ["low", "medium", "high", "xhigh", "max"], config: config(claudeStatus === "ready"), cliDefault: "auto", permissionModes: ["auto", "manual", "acceptEdits", "plan", "bypass"] },
     codex: { id: "codex", name: "Codex", appName: "Codex", status: absent, binarySource: "path", binaryPath: empty ? undefined : "/opt/homebrew/bin/codex",
       account: empty ? undefined : "you@example.com", plan: empty ? undefined : "plus", installCommand: "npm install -g @openai/codex",

@@ -40,7 +40,7 @@ const CLAUDE_FAMILIES: [&str; 4] = ["opus", "sonnet", "haiku", "fable"];
 fn claude_models() -> Vec<AgentModel> {
     CLAUDE_FAMILIES.iter().map(|family| {
         let version = match *family {
-            "fable" => ("5-1", "5.1"),
+            "fable" => ("5-2", "5.2"),
             "haiku" => ("5-5", "5.5"),
             _ => ("5-6", "5.6"),
         };

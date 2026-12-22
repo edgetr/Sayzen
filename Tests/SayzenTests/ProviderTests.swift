@@ -198,16 +198,57 @@ final class ProviderTests: XCTestCase {
         }
         XCTAssertEqual(try text("end_turn"), "Half an")
         XCTAssertEqual(try text("stop_sequence"), "Half an")
-        for reason in ["max_tokens", "refusal", "pause_turn"] {
-            XCTAssertThrowsError(try text(reason), reason) { XCTAssertEqual($0 as? ProviderError, .incompleteAnswer) }
+        func tools(_ reason: String) throws {
+            var state = AnthropicToolStreamState()
+            for data in [#"{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}"#,
+                         #"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Half"}}"#,
+                         #"{"type":"content_block_stop","index":0}"#, #"{"type":"message_delta","delta":{"stop_reason":"\#(reason)"}}"#, #"{"type":"message_stop"}"#] {
+                _ = try state.consume(event("message", data))
+            }
+            _ = try state.result()
         }
-        var tools = AnthropicToolStreamState()
-        for data in [#"{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}"#,
-                     #"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Half"}}"#,
-                     #"{"type":"content_block_stop","index":0}"#, #"{"type":"message_delta","delta":{"stop_reason":"max_tokens"}}"#, #"{"type":"message_stop"}"#] {
-            _ = try tools.consume(event("message", data))
+        // Declined is its own case: asking the same again would end the same way, so it isn't suggested.
+        for (reason, expected) in [("max_tokens", ProviderError.incompleteAnswer), ("pause_turn", .incompleteAnswer), ("refusal", .refused)] {
+            XCTAssertThrowsError(try text(reason), reason) { XCTAssertEqual($0 as? ProviderError, expected) }
+            XCTAssertThrowsError(try tools(reason), reason) { XCTAssertEqual($0 as? ProviderError, expected) }
         }
-        XCTAssertThrowsError(try tools.result()) { XCTAssertEqual($0 as? ProviderError, .incompleteAnswer) }
+        XCTAssertFalse(ProviderError.refused.localizedDescription.localizedCaseInsensitiveContains("try again"))
+        XCTAssertTrue(ProviderError.refused.localizedDescription.contains("declined"))
+    }
+
+    func testAModelThatNeedsDataRetentionSaysWhyAndEveryOtherRefusalKeepsItsBodyPrivate() async throws {
+        let session = mockSession(); defer { session.invalidateAndCancel() }
+        ProviderMockURLProtocol.responseHeaders = ["Content-Type": "application/json"]
+        func failure(_ status: Int, _ body: String) async -> ProviderError? {
+            ProviderMockURLProtocol.handler = { _ in (status, Data(body.utf8)) }
+            do {
+                _ = try await AnthropicClient(session: session).stream(apiKey: "test-key", model: "claude-opus-5-6", system: "", prompt: "Hi") { _ in }
+                XCTFail("Expected a failure"); return nil
+            } catch { return error as? ProviderError }
+        }
+        let body = { (type: String, message: String) in #"{"type":"error","error":{"type":"\#(type)","message":"\#(message)"},"request_id":"req_1"}"# }
+        // Anthropic's wording, from its error reference.
+        let documented = "In order to access this model, your organization or workspace must have data retention enabled."
+        let retention = await failure(400, body("invalid_request_error", documented))
+        XCTAssertEqual(retention, .dataRetentionRequired)
+        let text = try XCTUnwrap(retention?.localizedDescription)
+        XCTAssertTrue(text.contains("30-day data retention") && text.contains("Sonnet 5.6"), text)
+        // The command isn't asked again without its picture: that request would be refused too.
+        XCTAssertFalse(ScreenContext.rejectsPicture(ProviderError.dataRetentionRequired))
+        let runs = Task { try await AnthropicClient(session: session).run(apiKey: "test-key", model: "claude-opus-5-6", system: "", messages: [["role": "user", "content": "Hi"]], tools: [],
+                                                                       onText: { _ in }, onTool: { _ in }, executeTool: { _, _ in "" }) }
+        do { _ = try await runs.value; XCTFail("Expected a failure") } catch { XCTAssertEqual(error as? ProviderError, .dataRetentionRequired) }
+        // Anything else stays the plain status, whatever its body says or however long it is.
+        let others: [(Int, String)] = [
+            (400, body("invalid_request_error", "messages: secret words from the request")), (400, body("not_found_error", documented)),
+            (403, body("invalid_request_error", documented)), (400, "secret, not JSON"), (400, ""), (400, #"{"error":"data retention"}"#),
+            (400, body("invalid_request_error", String(repeating: "x", count: 70_000) + "data retention")),
+        ]
+        for (status, body) in others {
+            let error = await failure(status, body)
+            XCTAssertEqual(error, .httpStatus(status), String(body.prefix(80)))
+            XCTAssertFalse(error?.localizedDescription.contains("secret") ?? true)
+        }
     }
 
     func testStreamStateNeedsMessageStopIgnoresThinkingAndRejectsStreamErrors() throws {
@@ -237,6 +278,10 @@ final class ProviderTests: XCTestCase {
         }
         let ids = try await AnthropicClient(session: session).models(apiKey: " test-key ")
         XCTAssertEqual(ids, ["one", "two"])
+        // A model's family is the list's own; one it puts in none isn't guessed from the name.
+        ProviderMockURLProtocol.handler = { _ in (200, Data(#"{"data":[{"id":"a","line":"opus"},{"id":"b","line":null},{"id":"c"}],"has_more":false}"#.utf8)) }
+        let infos = try await AnthropicClient(session: session).modelInfos(apiKey: "test-key")
+        XCTAssertEqual(infos.map(\.line), ["opus", "", nil])
         // Failures hide the body, and a cancelled request never starts.
         ProviderMockURLProtocol.handler = { _ in (401, Data("secret echoed credentials".utf8)) }
         do { _ = try await AnthropicClient(session: session).models(apiKey: "test-key"); XCTFail("Expected authentication failure") }

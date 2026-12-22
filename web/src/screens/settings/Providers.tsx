@@ -1,9 +1,10 @@
 import { RiExternalLinkLine, RiRefreshLine } from "@remixicon/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { invoke, listen } from "@/lib/bridge";
+import { modelGroups, type Catalog } from "@/lib/modelPicker";
 import { providerKeyPages, type Provider } from "@/lib/providers";
 import { useNative } from "@/lib/useNative";
-import { Button, Dialog, IconButton, SearchField, Section, Select, SettingRow, TextField, useToast } from "@/ui";
+import { Button, Dialog, IconButton, Picker, SearchField, Section, Select, SettingRow, TextField, useToast } from "@/ui";
 import { Choice, Status, useBusy, useRun, useT } from "./parts";
 import { carried, providerEvent, useProviderSettings } from "./useProviderSettings";
 import { DictationCleanup } from "./DictationCleanup";
@@ -64,9 +65,6 @@ function Reasoning({ provider, settings, onSaved }: { provider: Provider; settin
     />
   );
 }
-type ModelChoice = { value: string; label: string; model_id: string };
-/** Swift: ModelCatalog.object(selected:), plus the name of an OpenRouter model picked through the search. */
-type Catalog = { featured: ModelChoice[]; legacy: ModelChoice[]; allows_custom: boolean; selected: string; selected_label?: string | null; fetched_at: number | null };
 /** Swift: AppBackend "sayzen_search_openrouter_models". */
 type OpenRouterResults = { models: { id: string; name: string; context_length: number | null; free: boolean }[]; total: number };
 const FREE_ROUTER = "openrouter/free";
@@ -158,7 +156,6 @@ export function ModelPicker({ provider, hasKey, selectedValue, onChoose, title, 
   }, [provider, reload]);
   const [busy, during] = useBusy();
   const selected = selectedValue ?? catalog?.selected ?? "";
-  const known = catalog ? [...catalog.featured, ...catalog.legacy].some(item => item.value === selected) : true;
   const openRouter = provider === "openrouter";
 
   const choose = (value: string) => run(async () => {
@@ -167,29 +164,29 @@ export function ModelPicker({ provider, hasKey, selectedValue, onChoose, title, 
     reload();
   });
   const refresh = () => during("refresh", () => run(async () => setData(await invoke<Catalog>("sayzen_get_model_catalog", { provider, refresh: true }))));
-  const option = (item: ModelChoice) => ({ value: item.value, label: item.value === FREE_ROUTER ? t("ai.free_router") : item.label });
-  // A model chosen outside the list (an older pick, or one found through the search) stays visible as the selection.
-  // The catalog names only its own selection: a role's model that isn't that one shows as its id.
-  const pinned = !known && selected ? [{ value: selected, label: (selected === catalog?.selected && catalog.selected_label) || selected }] : [];
-  const featured = catalog?.featured ?? [];
-  const lead = openRouter ? featured.slice(0, 1) : featured;
-  const groups = openRouter
-    ? [{ label: t("ai.recommended_models"), options: featured.slice(1).map(option) }]
-    : [{ label: t("ai.legacy_models"), options: (catalog?.legacy ?? []).map(option) }];
+  const { shown, older } = modelGroups(catalog, selected);
+  const options = shown.map(item => (item.value === FREE_ROUTER ? { ...item, label: t("ai.free_router") } : item));
+  // OpenRouter has no families: its free router, a model found through the search, then the recommended ones.
+  const recommended = new Set(openRouter ? catalog?.featured.slice(1).map(item => item.value) : []);
+  const groups = [
+    { options: options.filter(item => !recommended.has(item.value)) },
+    { label: t("ai.recommended_models"), options: options.filter(item => recommended.has(item.value)) },
+  ];
   return (
     <SettingRow
       title={title ?? t("ai.model")}
+      description={provider === "anthropic" && !providerControl ? t("ai.retention_note") : undefined}
       control={<>
         {providerControl}
         {hasKey && <IconButton label={t("ai.refresh_models")} onClick={refresh} disabled={busy === "refresh"}><RiRefreshLine size={17} className={busy === "refresh" ? "animate-spin" : undefined} /></IconButton>}
-        <Select
-          aria-label={t("ai.model_for", { provider: names[provider] })}
-          className={providerControl ? "!w-[200px] shrink-0" : "w-[260px]"}
+        <Picker
+          label={t("ai.model_for", { provider: names[provider] })}
+          className={providerControl ? "!w-[200px] shrink-0" : "!w-[260px]"}
           disabled={!catalog}
           value={selected}
-          onChange={event => choose(event.target.value)}
-          options={[...lead.map(option), ...pinned]}
+          onChange={choose}
           groups={groups}
+          more={{ label: t("ai.see_more_models"), options: older }}
         />
       </>}
     >

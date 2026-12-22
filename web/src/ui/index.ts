@@ -8,6 +8,7 @@ export { SelectionIndicator, useSwitchAnimation, useSwitchEntrance } from "./Ind
 export { Dialog } from "./Dialog";
 export { ConfirmDialog, ConfirmProvider, useConfirm } from "./Confirm";
 export { Menu } from "./Menu";
+export { Picker } from "./Picker";
 export { ToastProvider, useToast } from "./Toast";
 export { Spinner } from "./Spinner";
 export { LoadError } from "./LoadError";
