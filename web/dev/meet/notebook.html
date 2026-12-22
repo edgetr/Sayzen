@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/style.css">
+<title>Sayzen Meetings</title>
+<main>
+  <header>
+    <div><small data-i="title"></small><h1 id="title"></h1></div>
+    <button id="leave" data-i="end" hidden></button>
+  </header>
+  <section id="entry">
+    <p id="intro"></p>
+    <input id="link" type="url" spellcheck="false" autocomplete="off" hidden>
+    <button class="primary" id="join"></button>
+  </section>
+  <div class="bar"><span id="status" role="status"></span><time id="clock"></time></div>
+  <div id="controls" hidden>
+    <details id="composer" open><summary data-i="chat"></summary>
+    <div class="bar"><input id="message" maxlength="500" autocomplete="off" spellcheck="false"><button id="send" data-i="send"></button></div>
+    <small id="sent" role="status"></small>
+    </details>
+    <button id="start" data-i="consent" class="primary"></button>
+  </div>
+  <section id="work" hidden>
+    <div class="bar"><div id="current" hidden><small id="speaker" data-i="speaker"></small><strong id="name"></strong></div><div class="actions">
+      <button id="copy" data-i="copy"></button><button id="copyAll" data-i="copyAll"></button>
+    </div></div>
+    <small role="status" id="feedback"></small>
+    <div class="columns">
+      <section>
+        <h2><label for="scratch" data-i="scratch"></label></h2>
+        <textarea id="scratch" spellcheck="false" maxlength="80000"></textarea>
+        <h2 data-i="ideas"></h2>
+        <div id="ideas"></div>
+      </section>
+      <section>
+        <div class="toolbar"><div class="bar"><h2 data-i="transcript"></h2><select id="filter"></select></div>
+        <div id="history" class="bar"><button id="prev" data-i="earlier"></button><button id="next" data-i="latest"></button></div>
+        </div><div id="transcript"></div>
+      </section>
+    </div>
+  </section>
+  <footer data-i="privacy"></footer>
+</main>
+<script type="module" src="/view.mjs"></script>
+</html>

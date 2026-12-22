@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && tsc --noEmit -p convex && vite build",
     "scenes": "node dev/overlay-scenes.mjs",
+    "meet": "node dev/meet/run.mjs",
     "test:convex": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
