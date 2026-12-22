@@ -161,6 +161,7 @@ class Session {
     await this.page.bringToFront();
     const deadline = performance.now() + 120000;
     while (!await this.guest.admitted()) {
+      if (await this.guest.denied.isVisible()) return this.stop('denied');
       if (performance.now() > deadline || !this.guest.pinned()) return this.stop('failed');
       await delay(500);
     }

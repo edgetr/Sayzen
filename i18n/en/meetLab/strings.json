@@ -51,7 +51,7 @@
   "keep": "Pin quote",
   "pinned": "Pinned quotes",
   "unpin": "Unpin quote",
-  "denied": "Google blocked this guest before it could request entry. Check that the room is active and allows signed-out guests.",
+  "denied": "Google declined this guest. This can happen even when the room is open to everyone.",
   "ai": "Write an automatic AI recap",
   "replies": "Answer requests in public chat",
   "provider": "Named excerpts and direct questions go to your Assistant providers. API charges apply. Replies and recap use",

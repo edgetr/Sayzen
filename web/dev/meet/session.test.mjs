@@ -193,3 +193,24 @@ test('disabling AI keeps all requests and the final recap off the network', asyn
   assert.equal(count,0);
   assert.equal(s.assistant,undefined);
 });
+
+test('the two-step guest screen uses the visible guest identity and respects a Join now refusal', async t => {
+  const s = await launch({headless:true, manual:true});
+  t.after(() => s.browser.close());
+  const {Guest, demoURL} = await import('./guest.mjs');
+  const room = await s.browser.newPage({permissions:[]});
+  const cdp = await room.context().newCDPSession(room);
+  const {targetInfo} = await cdp.send('Target.getTargetInfo');
+  for (const name of ['microphone','camera']) {
+    await cdp.send('Browser.setPermission', {permission:{name},setting:'denied',browserContextId:targetInfo.browserContextId});
+  }
+  await room.route('**/*', route => route.fulfill({contentType:'text/html',body:`
+    <button onclick="this.hidden=true;document.querySelector('form').hidden=false">Continue as guest</button>
+    <form hidden><input aria-label="Enter your name"><button type="button" onclick="document.querySelector('p').hidden=false">Join now</button></form>
+    <p hidden>You can't join this video call</p>`}));
+  const guest = new Guest(room,demoURL);
+  await guest.enter();
+  assert.equal(await room.inputValue('input'),guestName);
+  assert.equal(await guest.admitted(),false);
+  assert.equal(await guest.denied.isVisible(),true);
+});

@@ -13,6 +13,7 @@ export class Guest {
     this.page = page;
     this.url = url;
     this.leave = this.button(/^Leave call\b/i);
+    this.denied = page.getByText(/you can['’]t join this video call/i).first();
     this.page.setDefaultTimeout(2500);
   }
 
@@ -36,14 +37,24 @@ export class Guest {
       return true;
     });
     if (!blocked) throw Error('permissions');
-    const name = this.page.getByRole('textbox', {name:/^Your name$/i})
-      .or(this.page.getByPlaceholder(/^Your name$/i));
+    const name = this.page.getByRole('textbox', {name:/^(?:Enter )?your name$/i})
+      .or(this.page.getByPlaceholder(/^(?:Enter )?your name$/i));
     // Browser permission denial is the primary microphone/camera guard, including before prejoin.
     const dismiss = this.button(/^(Continue without microphone and camera|Continue without audio and video|Got it)$/i);
-    const denied = this.page.getByText(/you can['’]t join this video call/i);
-    await name.or(dismiss).or(denied).first().waitFor({timeout:15000});
-    if (await denied.first().isVisible()) throw Error('denied');
-    if (await dismiss.isVisible()) await dismiss.click();
+    const guest = this.button(/^Continue as guest$/i);
+    // Meet can offer anonymous entry on a separate screen before asking for a name.
+    for (let step = 0; step < 3; step++) {
+      await name.or(dismiss).or(guest).or(this.denied).first().waitFor({timeout:15000});
+      if (!this.pinned()) throw Error('redirect');
+      if (await this.denied.isVisible()) throw Error('denied');
+      if (await dismiss.isVisible()) {
+        await dismiss.click();
+        await dismiss.waitFor({state:'hidden'});
+      } else if (await guest.isVisible()) {
+        await guest.click();
+        await guest.waitFor({state:'hidden'});
+      } else break;
+    }
     await name.fill(guestName);
     const join = this.button(/^(Ask to join|Join now|Join)$/i);
     if (!this.pinned() || await name.inputValue() !== guestName) throw Error('guest');
