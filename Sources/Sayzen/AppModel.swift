@@ -131,27 +131,12 @@ import ServiceManagement
     /// The model ID sent to the provider, with "latest" picker choices resolved to the newest version.
     func selectedModel(for provider: LLMProvider) -> String { modelID(in: preferences, provider: provider) }
     func assistantModel(task: Bool = false) -> (provider: LLMProvider, saved: String, model: String) {
-        let separate = task && preferences.assistantSharedModel == false
-        let rawProvider = separate ? preferences.assistantTaskProvider : preferences.assistantOrchestratorProvider
-        let rawModel = separate ? preferences.assistantTaskModel : preferences.assistantOrchestratorModel
-        let provider = rawProvider.flatMap(LLMProvider.init(rawValue:)) ?? selectedProvider
-        let saved = rawModel.flatMap { $0.isEmpty ? nil : $0 } ?? savedModelValue(for: provider)
-        return (provider, saved, ModelCatalogBuilder.resolve(saved, provider: provider, catalog: modelCatalogs.catalog(for: provider)))
+        preferences.assistantChoice(task: task, catalogs: modelCatalogs)
     }
     /// The picker value as saved, which may be a `latest:<family>` choice.
-    func savedModelValue(for provider: LLMProvider) -> String { savedModelValue(in: preferences, provider: provider) }
-    private func savedModelValue(in options: Preferences, provider: LLMProvider) -> String {
-        let saved: String?
-        switch provider {
-        case .anthropic: saved = options.anthropicModel
-        case .openAI: saved = options.openAIModel
-        case .openRouter: saved = options.openRouterModel
-        }
-        guard let saved, !saved.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return ModelCatalogBuilder.defaultValue(for: provider) }
-        return saved
-    }
+    func savedModelValue(for provider: LLMProvider) -> String { preferences.savedModelValue(for: provider) }
     private func modelID(in options: Preferences, provider: LLMProvider) -> String {
-        ModelCatalogBuilder.resolve(savedModelValue(in: options, provider: provider), provider: provider, catalog: modelCatalogs.catalog(for: provider))
+        ModelCatalogBuilder.resolve(options.savedModelValue(for: provider), provider: provider, catalog: modelCatalogs.catalog(for: provider))
     }
     private var conversationID = UUID()
     var currentTurnID: String { operation.uuidString }
@@ -1936,4 +1921,26 @@ import ServiceManagement
         speech.unload(); loadedModel = nil
     }
     func shutdown() { memoryPressure?.cancel(); memoryPressure = nil; cancel(); privateClipboard?.releaseGlobally(); privateClipboard = nil }
+}
+
+extension Preferences {
+    @MainActor func assistantChoice(task: Bool, catalogs: ModelCatalogStore) -> (provider: LLMProvider, saved: String, model: String) {
+        let separate = task && assistantSharedModel == false
+        let rawProvider = separate ? assistantTaskProvider : assistantOrchestratorProvider
+        let rawModel = separate ? assistantTaskModel : assistantOrchestratorModel
+        let provider = rawProvider.flatMap(LLMProvider.init(rawValue:)) ?? LLMProvider(rawValue: llmProvider ?? "") ?? .anthropic
+        let saved = rawModel.flatMap { $0.isEmpty ? nil : $0 } ?? savedModelValue(for: provider)
+        return (provider, saved, ModelCatalogBuilder.resolve(saved, provider: provider, catalog: catalogs.catalog(for: provider)))
+    }
+
+    func savedModelValue(for provider: LLMProvider) -> String {
+        let saved: String?
+        switch provider {
+        case .anthropic: saved = anthropicModel
+        case .openAI: saved = openAIModel
+        case .openRouter: saved = openRouterModel
+        }
+        guard let saved, !saved.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return ModelCatalogBuilder.defaultValue(for: provider) }
+        return saved
+    }
 }

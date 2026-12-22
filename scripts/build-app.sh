@@ -66,9 +66,14 @@ fi
 SWIFT_FLAGS=()
 if [[ -n "${SAYZEN_WITH_DEV_BRIDGE:-}" ]]; then SWIFT_FLAGS=(-Xswiftc -DSAYZEN_DEV_BRIDGE); print "Including the dev bridge."; fi
 if [[ "${SAYZEN_WITH_DIAGNOSTICS:-}" == 1 ]]; then SWIFT_FLAGS+=(-Xswiftc -DSAYZEN_DIAGNOSTICS); fi
+APP="$TASK_ROOT/dist/Sayzen.app"
+if [[ "${SAYZEN_MEET_LAB:-}" == 1 ]]; then
+    [[ "$CONFIGURATION" == debug ]] || { print -u2 "The Meet lab requires a debug build."; exit 1; }
+    SWIFT_FLAGS+=(-Xswiftc -DSAYZEN_MEET_LAB)
+    APP="$TASK_ROOT/dist/MeetLab.app"
+fi
 swift build -c "$CONFIGURATION" --product Sayzen "${SWIFT_FLAGS[@]}"
 PRODUCTS="$(swift build -c "$CONFIGURATION" --show-bin-path "${SWIFT_FLAGS[@]}")"
-APP="$TASK_ROOT/dist/Sayzen.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$PRODUCTS/Sayzen" "$APP/Contents/MacOS/Sayzen"
 cp "$TASK_ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"

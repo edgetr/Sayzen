@@ -131,3 +131,65 @@ test('a continuing monologue outlives the visible block without dropping or repe
   assert.equal(s.state,'active');
   await s.command('leave');
 });
+
+test('AI consent, fresh chat only, scoped context, pause and a private automatic recap', async t => {
+  const calls = [];
+  const provider = {selection:'Fixture chat / Fixture notes', generate:async input => {
+    calls.push(input);
+    return input.question ? 'Theo, on Thursday.' : 'Theo will send the script.';
+  }};
+  const s = await launch({headless:true, manual:true, provider});
+  t.after(() => s.browser.close());
+  const p = s.page;
+  p.setDefaultTimeout(6000);
+  await p.click('#join');
+  await p.waitForSelector('#start');
+  const room = s.guest.page;
+  await room.evaluate(() => chat('@Sayzen old question'));
+  assert.match(await p.inputValue('#message'),/Fixture/);
+  assert.equal(calls.length,0);
+  await p.click('#start');
+  await p.waitForSelector('#work');
+  await p.fill('#scratch','Do not share this draft');
+  await room.evaluate(() => {
+    speak('Theo','I will send the script on Thursday.');
+    chat('@Sayzen should not answer itself', 'You');
+    chat('ordinary chat');
+    chat('@Sayzen, who will send the script?', 'Maya');
+  });
+  await room.getByText('↳ Theo, on Thursday.').waitFor({timeout:5000});
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].asker,'Maya');
+  assert.equal(calls[0].question,'who will send the script?');
+  assert.deepEqual(calls[0].excerpts,[{id:'1',speaker:'Theo',text:'I will send the script on Thursday.'}]);
+  await p.uncheck('#replies');
+  await p.getByText('Replies paused').waitFor();
+  await room.evaluate(() => { chat('@Sayzen ignored'); speak('Maya','Sayzen, can you repeat that?'); });
+  await p.waitForSelector('#turn-2');
+  await p.click('#leave');
+  await p.waitForSelector('#recap:not(:empty)');
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].question,'');
+  assert.doesNotMatch(JSON.stringify(calls),/ordinary chat|ignored|old question|itself|draft/);
+  assert.equal(await p.innerText('#recap'),'Theo will send the script.');
+  await p.click('#sources summary');
+  await p.click('#sources button');
+  assert.equal(await p.evaluate(() => document.activeElement.id),'turn-1');
+});
+
+test('disabling AI keeps all requests and the final recap off the network', async t => {
+  let count = 0;
+  const provider = {selection:'Fixture chat / Fixture notes', generate:async () => { count++; }};
+  const s = await launch({headless:true, manual:true, provider});
+  t.after(() => s.browser.close());
+  await s.page.click('#join');
+  await s.page.uncheck('#ai');
+  assert.doesNotMatch(await s.page.inputValue('#message'),/Fixture/);
+  await s.page.click('#start');
+  await s.page.waitForSelector('#work');
+  await s.guest.page.evaluate(() => { speak('Maya','Sayzen, what did we decide?'); chat('@Sayzen hi'); });
+  await s.page.waitForSelector('#turn-1');
+  await s.command('leave');
+  assert.equal(count,0);
+  assert.equal(s.assistant,undefined);
+});

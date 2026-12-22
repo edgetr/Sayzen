@@ -1,6 +1,7 @@
 // Synthetic only. Accelerated notebook replay plus a short sample of the entire idle session.
 import { execFileSync } from 'node:child_process';
 import { launch } from './session.mjs';
+import { evidence } from './evidence.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -23,11 +24,14 @@ print(round(total / 1048576))`;
 }
 
 let profile;
-const s = await launch({headless:!process.argv.includes('--headed'), manual:true});
+const s = await launch({headless:!process.argv.includes('--headed'), manual:true,
+  provider:{selection:'Fixture chat / Fixture notes', generate:async () => 'Synthetic reply.'}});
 try {
   await s.page.click('#join');
   await s.page.waitForSelector('#start');
-  await s.command('start');
+  await s.page.click('#start');
+  await s.page.waitForSelector('#work');
+  assert.ok(s.assistant.enabled);
   const browser = await s.browser.newBrowserCDPSession();
   const {processInfo} = await browser.send('SystemInfo.getProcessInfo');
   const owner = processInfo.find(p => p.type === 'browser');
@@ -77,6 +81,18 @@ try {
       last:document.querySelector('#transcript article:last-child').id};
   });
   assert.equal(result.last,'turn-1800');
+  const turns = Array.from({length:1800}, (_,i) => ({
+    id:String(i+1), start:i*6, end:i*6+5, speaker:['Theo','Maya','Lee'][i%3],
+    text:i%4 ? 'We reviewed the release notes for item ' + i : 'I will check the revised schedule on Monday.',
+  }));
+  const times = [];
+  for (let i = 0; i < 12; i++) {
+    const start = performance.now();
+    const selected = evidence(turns, i%2 ? 'Who will check the schedule?' : '');
+    times.push(performance.now() - start);
+    assert.ok(JSON.stringify(selected).length < 5500);
+  }
+  console.log('1,800 turns, excerpt selection median ms',times.sort((a,b)=>a-b)[6].toFixed(2));
   await delay(2000);
   const replay = await sample();
   console.log('3h synthetic, synchronous notebook update ms',result, 'RSS MiB',replay.rssMiB, 'physical footprint MiB',replay.footprintMiB);

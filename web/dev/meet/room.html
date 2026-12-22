@@ -8,14 +8,15 @@ input,textarea,button{font:inherit;margin:5px;padding:10px;border:0;border-radiu
 section{margin:24px 0}strong{display:block;margin-top:16px}p{color:#ccc}
 </style>
 <h1>Practice meeting</h1>
-<p>No network, microphone or camera. This window plays a scripted conversation.</p>
+<p>No Google connection, microphone or camera. This window plays a scripted conversation.</p>
 <div id="lobby"><input placeholder="Your name"><button id="join">Ask to join</button></div>
 <div id="call" hidden>
   <button id="captions">Turn on captions</button><button id="chat">Chat with everyone</button>
   <button id="leave">Leave call</button>
   <p id="floor" data-participant-id="practice"></p>
   <section role="region" aria-label="Captions"></section>
-  <div id="composer" hidden><textarea placeholder="Send a message"></textarea><button id="send">Send message</button><div id="messages"></div></div>
+  <form hidden id="ask"><input aria-label="Participant message" placeholder="@Sayzen, what did we decide?" size="32"><button>Send as Maya</button></form>
+  <div id="composer" hidden><textarea placeholder="Send a message"></textarea><button id="send">Send message</button><div role="log" aria-label="In-call messages" id="inbox"></div><div id="messages"></div></div>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -24,12 +25,28 @@ $('join').onclick = () => {
   setTimeout(() => $('call').hidden = false, 400);
 };
 $('leave').onclick = () => $('call').hidden = true;
-$('chat').onclick = () => $('composer').hidden = false;
+$('chat').onclick = () => {
+  $('composer').hidden = false;
+  $('ask').hidden = false;
+};
+$('ask').onsubmit = event => {
+  event.preventDefault();
+  const input = $('ask').querySelector('input');
+  chat(input.value, 'Maya Chen');
+  input.value = '';
+};
 $('send').onclick = () => {
   const input = document.querySelector('textarea');
   $('messages').append(document.createTextNode(input.value), document.createElement('br'));
   input.value = '';
 };
+function chat(text, sender = 'Theo') {
+  const row = document.createElement('div');
+  row.dataset.messageId = String($('inbox').childElementCount + 1);
+  row.dataset.senderName = sender;
+  row.textContent = text;
+  $('inbox').append(row);
+}
 const region = document.querySelector('section');
 function speak(name, words) {
   const row = document.createElement('div');
@@ -56,6 +73,7 @@ $('captions').onclick = () => {
   let index = 0;
   const timer = setInterval(() => {
     const [who, words] = script[index++];
+    if (index === 4) chat('@Sayzen, who will send the revised script?', 'Lena Ortiz');
     $('floor').textContent = who + ' is speaking';
     $('floor').setAttribute('aria-label', $('floor').textContent);
     const line = speak(who, words.split(' ').slice(0, 4).join(' '));

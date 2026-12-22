@@ -27,6 +27,12 @@ enum LaunchMode: Equatable {
 
 @main struct SayzenApp {
     @MainActor static func main() {
+        #if DEBUG && SAYZEN_MEET_LAB
+        if CommandLine.arguments.dropFirst().first == "--meet-lab" {
+            Task { @MainActor in exit(await MeetLab.run()) }
+            dispatchMain()
+        }
+        #endif
         let mode = LaunchMode.parse(ProcessInfo.processInfo.arguments)
         // The notes MCP server never starts the app or opens windows.
         if case .mcp(let socket) = mode { exit(NotesMCPServer.run(socket: socket)) }

@@ -57,3 +57,10 @@ summary{cursor:pointer;width:fit-content}
 #name{line-height:1.2}
 #ideas h3{color:var(--secondary)}
 #work button[aria-label]{line-height:1.2;min-width:26px}
+#options label{font-weight:500;cursor:pointer}
+#options input{width:auto;margin:0 5px 0 0;vertical-align:middle;accent-color:var(--ink)}
+#provider,#instruction{display:block;margin:3px 0 10px}
+#reply{margin-left:8px}
+#summary{border-bottom:1px solid var(--line);padding-bottom:14px}
+#sources{margin-top:8px}
+#sources button{display:block;overflow-wrap:anywhere}

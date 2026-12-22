@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Guest, demoURL, meetingURL } from './guest.mjs';
+import { Assistant } from './assistant.mjs';
 import { Timeline } from './captions.mjs';
 
 const notebook = 'https://notebook.invalid/';
@@ -27,7 +28,7 @@ async function serve(route) {
   }});
 }
 
-export async function launch({demo = true, headless = false, manual = false} = {}) {
+export async function launch({demo = true, headless = false, manual = false, provider = null} = {}) {
   const env = {};
   for (const key of ['HOME','TMPDIR','USER','LANG','PATH','__CF_USER_TEXT_ENCODING']) {
     if (process.env[key]) env[key] = process.env[key];
@@ -47,6 +48,9 @@ export async function launch({demo = true, headless = false, manual = false} = {
     await ui.route('**/*', serve);
     const page = await ui.newPage();
     const session = new Session(browser, page, demo, manual);
+    session.provider = provider;
+    browser.on('disconnected', () => session.assistant?.close());
+    page.on('close', () => session.assistant?.close());
     await page.exposeBinding('command', ({frame}, op, value) => {
       if (frame !== page.mainFrame() || frame.url() !== notebook) return false;
       return session.command(op, value);
@@ -79,20 +83,33 @@ class Session {
   }
 
   async command(op, value) {
-    if (op === 'init') return {demo:this.demo, strings};
+    if (op === 'init') return {demo:this.demo, strings, selection:this.provider?.selection};
+    if (op === 'replies' && this.state === 'active') this.assistant?.setReplies(value === true);
     if (op === 'leave') return this.stop('stopped');
     if (op === 'join' && this.state === 'entry') {
       const url = this.demo ? demoURL : meetingURL(value);
       if (!url) return this.update('invalid');
       this.state = 'opening';
-      this.run(url).catch(() => this.stop(this.state === 'opening' ? 'failed' : 'interrupted'));
+      this.run(url).catch(error => this.stop(error.message === 'denied' ? 'denied' :
+        this.state === 'opening' ? 'failed' : 'interrupted'));
     }
     if (op === 'start' && this.state === 'ready') {
       this.state = 'starting';
       await this.update('starting');
       try {
-        await this.guest.start();
+        const ai = this.provider && value?.ai === true;
+        const replies = ai && value.replies === true;
+        await this.guest.start(replies);
         if (this.state !== 'starting') return;
+        if (ai) {
+          this.assistant = new Assistant({
+            generate:this.provider.generate,
+            send:(text, valid) => this.send(text, valid),
+            show:data => this.page.evaluate(data => window.assistantUpdate(data), data).catch(() => {}),
+          });
+          this.assistant.setReplies(replies && !!this.guest.chat);
+          if (replies && !this.guest.chat) this.assistant.show({reply:'noChat'});
+        }
         this.began = this.lastChange = performance.now();
         this.state = 'active';
         await this.update('listening');
@@ -102,13 +119,17 @@ class Session {
         await this.update('unavailable');
       }
     }
-    if (op === 'send' && ['ready','active'].includes(this.state) && !this.sending) {
-      this.sending = true;
-      try { await this.guest.send(value); return true; }
-      catch { return false; }
-      finally { this.sending = false; }
-    }
+    if (op === 'send') return this.send(value);
     return false;
+  }
+
+  async send(value, valid = () => true) {
+    const allowed = () => ['ready','active'].includes(this.state) && valid();
+    if (!allowed() || this.sending) return false;
+    this.sending = true;
+    try { await this.guest.send(value, allowed); return true; }
+    catch { return false; }
+    finally { this.sending = false; }
   }
 
   async run(url) {
@@ -170,6 +191,7 @@ class Session {
     const now = performance.now();
     const {patch, full} = this.timeline.apply(batch, (now - this.began) / 1000);
     if (patch.length) this.lastChange = now;
+    if (batch.inCall && !batch.overflow && !full) this.assistant?.ingest(patch, batch.messages);
     const status = now - this.lastChange > 30000 ? 'stalled' : this.timeline.turns.size ? 'taking' : 'listening';
     const label = batch.active.join(', ');
     if (patch.length || this.lastStatus !== status || label !== this.lastLabel) {
@@ -185,6 +207,7 @@ class Session {
     if (this.state === 'ended') return;
     const active = this.state === 'active';
     this.state = 'ended';
+    this.assistant?.stop();
     let patch = [];
     try {
       if (active && this.guest.pinned()) {
@@ -199,7 +222,8 @@ class Session {
     await this.context?.close().catch(() => {});
     this.timeline.turns.clear();
     this.context = this.guest = this.pendingRead = null;
-    if (status === 'failed' && !this.began) this.state = 'entry';
+    this.assistant?.finish(patch);
+    if (['failed','denied'].includes(status) && !this.began) this.state = 'entry';
     await this.update(status, patch).catch(() => {});
   }
 }

@@ -16,6 +16,18 @@
   </section>
   <div class="bar"><span id="status" role="status"></span><time id="clock"></time></div>
   <div id="controls" hidden>
+    <small id="local" data-i="noAI" hidden></small>
+    <div id="options" hidden>
+      <div id="setup">
+        <label><input type="checkbox" id="ai" checked> <span data-i="ai"></span></label>
+        <small id="provider"></small>
+      </div>
+      <div id="public">
+        <label><input type="checkbox" id="replies" checked> <span data-i="replies"></span></label>
+        <small id="reply" role="status"></small>
+        <small id="instruction" data-i="instruction"></small>
+      </div>
+    </div>
     <details id="composer" open><summary data-i="chat"></summary>
     <div class="bar"><input id="message" maxlength="500" autocomplete="off" spellcheck="false"><button id="send" data-i="send"></button></div>
     <small id="sent" role="status"></small>
@@ -29,6 +41,12 @@
     <small role="status" id="feedback"></small>
     <div class="columns">
       <section>
+        <div id="summary" hidden>
+          <h2 data-i="recap"></h2>
+          <p id="recap"></p>
+          <small id="recapStatus" role="status" data-i="interim"></small>
+          <details id="sources" hidden><summary data-i="sources"></summary><div></div></details>
+        </div>
         <h2><label for="scratch" data-i="scratch"></label></h2>
         <textarea id="scratch" spellcheck="false" maxlength="80000"></textarea>
         <h2 data-i="ideas"></h2>

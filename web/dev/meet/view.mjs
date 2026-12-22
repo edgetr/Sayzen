@@ -1,7 +1,7 @@
 import { buildNotes } from './notes.mjs';
 
 const $ = id => document.getElementById(id);
-const { strings:t, demo } = await window.command('init');
+const { strings:t, demo, selection } = await window.command('init');
 for (const node of document.querySelectorAll('[data-i]')) node.textContent = t[node.dataset.i];
 $('title').textContent = demo ? t.demo : t.live;
 $('intro').textContent = demo ? t.practice : t.intro;
@@ -9,7 +9,25 @@ $('link').placeholder = t.url;
 $('link').hidden = demo;
 $('join').textContent = demo ? t.try : t.join;
 $('scratch').placeholder = t.placeholder;
-$('message').value = t.notice;
+let notice = t.notice;
+$('message').value = notice;
+$('local').hidden = !!selection;
+$('options').hidden = !selection;
+$('provider').textContent = t.provider + ' ' + selection;
+function options() {
+  const ai = !!selection && $('ai').checked;
+  $('public').hidden = !ai;
+  const providers = [...new Set(selection?.split(' / ').map(name => name.split(' ')[0]))].join(' and ');
+  const updated = ai ? t.aiNotice.replace('{providers}', providers) + ($('replies').checked ? ' ' + t.chatNotice : '') : t.notice;
+  if ($('message').value === notice) $('message').value = updated;
+  notice = updated;
+}
+$('ai').onchange = options;
+$('replies').onchange = () => {
+  if (phase === 'active') window.command('replies', $('replies').checked);
+  else options();
+};
+options();
 $('message').setAttribute('aria-label', t.chat);
 $('filter').setAttribute('aria-label', t.all);
 const turns = new Map(), pinned = new Set(), dismissed = new Set();
@@ -151,6 +169,7 @@ function draw() {
 $('filter').onchange = () => { until = null; drawTranscript(); };
 function plainText(includeTranscript) {
   const lines = [$('title').textContent, $('status').textContent, '', $('scratch').value];
+  if ($('recap').textContent) lines.push('', t.recap, $('recap').textContent);
   for (const [key, ids] of highlights()) {
     lines.push('', t[key]);
     for (const id of ids) {
@@ -172,7 +191,7 @@ for (const key of ['copy','copyAll']) $(key).onclick = async () => {
   } catch { $('feedback').textContent = t.copyFailed; }
 };
 $('join').onclick = () => window.command('join', $('link').value);
-$('start').onclick = () => window.command('start');
+$('start').onclick = () => window.command('start', {ai:!!selection && $('ai').checked, replies:$('replies').checked});
 $('leave').onclick = () => window.command('leave');
 $('message').oninput = () => { $('send').disabled = !$('message').value.trim(); $('sent').textContent = ''; };
 $('send').onclick = async () => {
@@ -188,8 +207,17 @@ $('send').onclick = async () => {
 };
 let clock, recentTimeout;
 window.update = ({state, status, patch, elapsed, active = []}) => {
+  if (state === 'starting') {
+    $('ai').disabled = $('replies').disabled = true;
+  } else if (state === 'ready') {
+    $('ai').disabled = $('replies').disabled = false;
+  }
   if (phase !== 'active' && state === 'active') {
-    if ($('message').value === t.notice) $('message').value = '';
+    $('setup').hidden = true;
+    $('summary').hidden = !selection || !$('ai').checked;
+    $('options').hidden = $('summary').hidden || !$('replies').checked;
+    $('replies').disabled = false;
+    if ($('message').value === notice) $('message').value = '';
     $('composer').open = !!$('message').value;
   }
   phase = state;
@@ -226,3 +254,22 @@ window.update = ({state, status, patch, elapsed, active = []}) => {
   }
 };
 draw();
+
+window.assistantUpdate = ({reply, recapStatus, recap, sources}) => {
+  if (reply != null) $('reply').textContent = t[reply] || '';
+  if (reply === 'noChat') {
+    $('replies').checked = false;
+    $('instruction').hidden = true;
+    $('replies').parentElement.hidden = true;
+  }
+  if (recapStatus != null) $('recapStatus').textContent = t[recapStatus] || '';
+  if (recap) {
+    $('recap').textContent = recap;
+    $('sources').hidden = !sources.length;
+    $('sources').querySelector('div').replaceChildren(...sources.map(({id, speaker, text}) => {
+      const quote = button(speaker + ' · ' + text, () => jump(id));
+      quote.className = 'quote';
+      return quote;
+    }));
+  }
+};
