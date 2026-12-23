@@ -15,14 +15,14 @@ function WhisperRow({ model, preparing, onLoad, onCancel, onDelete }: {
 }) {
   const { t } = useT();
   const megabytes = speechModelSize(model.id);
-  const info = { name: speechModelName(model.id), size: megabytes === undefined ? "" : `${megabytes} MB` };
+  const info = { name: speechModelName(model.id), size: megabytes === undefined || model.downloaded ? "" : `${megabytes} MB` };
   const state = model.state ?? (model.ready ? "ready" : "idle");
   const progress = model.progress ?? null;
-  const status = state === "ready" ? <Status tone="success">{t("ai.in_use")}</Status>
+  const status = state === "ready" ? <Status tone="plain">{t("ai.in_use")}</Status>
     : state === "downloading" ? <Status tone="accent">{t("ai.downloading")}</Status>
     : state === "loading" ? <Status tone="accent">{t("ai.loading")}</Status>
     : state === "failed" ? <Status tone="danger">{t("ai.failed")}</Status>
-    : model.downloaded ? <Status tone="plain">{t("ai.downloaded")}</Status>
+    : model.downloaded ? null
     // Files removed or emptied outside Sayzen (AppModel.verifyWhisperFiles).
     : model.files === "incomplete" ? <Status tone="warning">{t("ai.files_incomplete")}</Status>
     : model.selected ? <Status tone="warning">{t("ai.not_on_mac")}</Status> : null;
@@ -33,7 +33,7 @@ function WhisperRow({ model, preparing, onLoad, onCancel, onDelete }: {
       control={<>
         {status}
         {state === "downloading" && <Button size="sm" variant="secondary" aria-label={t("ai.cancel_download_named", { name: info.name })} onClick={onCancel}>{t("common.cancel")}</Button>}
-        {!busy && !model.selected && <Button size="sm" variant={model.downloaded ? "secondary" : "primary"} disabled={preparing} onClick={() => onLoad(model.id)}>{model.downloaded ? t("ai.use") : t("ai.download")}</Button>}
+        {!busy && !model.selected && <Button size="sm" disabled={preparing} onClick={() => onLoad(model.id)}>{model.downloaded ? t("ai.use") : t("ai.download")}</Button>}
         {!busy && model.selected && state !== "ready" && <Button size="sm" variant="primary" disabled={preparing} onClick={() => onLoad()}>{state === "failed" ? t("common.retry") : model.downloaded ? t("ai.load") : t("ai.download")}</Button>}
         {!busy && model.downloaded && <Button size="sm" variant="ghost" aria-label={t("ai.delete_named", { name: info.name })} onClick={() => onDelete(model.id)}>{t("common.delete")}</Button>}
       </>}
@@ -94,19 +94,19 @@ export function SpeechModels() {
   };
   const row = (model: WhisperModel) => <WhisperRow key={model.id} model={model} preparing={preparing} onLoad={load} onCancel={cancel} onDelete={setDeleting} />;
   const lostNotice = (group: WhisperModel[]) => lost && group.includes(lost) && (
-    <div className="px-5 py-4">
+    <div className="px-4 py-2">
       <Callout tone="warning">{t(lost.files === "incomplete" ? "ai.whisper_incomplete" : "ai.whisper_missing", { name: speechModelName(lost.id) })}</Callout>
     </div>
   );
   return (
     <>
       {english.length > 0 && (
-        <Section title={t("ai.english")} description={t("ai.english_note")}>
+        <Section title={t("ai.english")} hint={t("ai.english_note")}>
           {lostNotice(english)}
           {english.map(row)}
         </Section>
       )}
-      <Section title={t("ai.multilingual")} description={t("ai.multilingual_note")}>
+      <Section title={t("ai.multilingual")} hint={t("ai.multilingual_note")}>
         {lostNotice(multilingual)}
         {primary.map(row)}
         {others.length > 0 && (
@@ -116,16 +116,13 @@ export function SpeechModels() {
               aria-expanded={othersOpen}
               aria-controls="sz-other-whisper-models"
               onClick={() => setOthersOpen(open => !open)}
-              className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-tint/60 focus-visible:bg-tint focus-visible:outline-none"
+              className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-tint focus-visible:bg-tint focus-visible:outline-none"
             >
-              <span className="flex-1 text-[14px] text-ink-2">{t(primary.length ? "ai.other_models" : "ai.whisper_models")}</span>
-              <span className="sz-label">{others.length}</span>
+              <span className="flex-1 text-[13.5px] font-medium text-ink">{t(primary.length ? "ai.other_models" : "ai.whisper_models")}</span>
               <RiArrowDownSLine size={18} aria-hidden className={cx("text-muted transition-transform", othersOpen && "rotate-180")} />
             </button>
             {othersOpen && (
-              <div id="sz-other-whisper-models" className="divide-y divide-line border-t border-line">
-                {others.map(row)}
-              </div>
+              <div id="sz-other-whisper-models">{others.map(row)}</div>
             )}
           </div>
         )}

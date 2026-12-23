@@ -5,13 +5,14 @@ import sayzenIcon from "@/assets/icon.png";
 import { useMemo, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { errorMessage, invoke, platform } from "@/lib/bridge";
 import { homePath } from "@/lib/paths";
+import { useRemembered } from "@/lib/remember";
 import { useAnswered, useNative } from "@/lib/useNative";
 import { Button, Callout, Dialog, FormField, IconButton, Menu, SearchField, Spinner, TextField, Toggle, cx, useToast } from "@/ui";
 import { ServerDialog } from "../commands/ServerDialog";
 import { ToolRow, policyOf } from "../commands/ToolRow";
 import { builtinServers, type Policy, type Server, type Snapshot, type Tool } from "../commands/types";
 import { BuildServerDialog } from "./BuildServer";
-import { SectionLoading, Status, useT } from "./parts";
+import { SectionLoading, useT } from "./parts";
 import { ToolSettings, toolRulesId } from "./ToolSettings";
 
 /** Swift: WebCoordinator+Connections.swift connectionsPayload(). */
@@ -81,13 +82,13 @@ function Tile({ connection }: { connection: Connection }) {
   );
 }
 
-/** One card of the page: a solid raised surface with a hairline, with room for a menu to open past its edge (a card
-    that holds an open menu sits above the cards after it, and that menu is solid). */
-const card = "relative rounded-[12px] border border-line bg-raised has-[[role=menu]]:z-20 [&_[role=menu]]:!bg-[var(--sz-raised-base)]";
-/** The button that opens a row's tools under it: how many there are, and a chevron that turns. */
-function ToolsButton({ count, open, controls, name, onClick }: { count: number; open: boolean; controls: string; name: string; onClick: () => void }) {
+/** One list of the page: its rows share a surface, and a row that holds an open menu sits above the rows after it. */
+const list = "rounded-[12px] bg-group py-1.5";
+const row = "relative has-[[role=menu]]:z-20 [&_[role=menu]]:!bg-[var(--sz-raised-base)]";
+/** The button that opens a connection's tools under it, with a chevron that turns. */
+function ToolsButton({ open, controls, name, onClick }: { open: boolean; controls: string; name: string; onClick: () => void }) {
   const { t } = useT();
-  const words = t("connections.tools", { count });
+  const words = t("connections.tools");
   return (
     <Button size="sm" variant="ghost" aria-expanded={open} aria-controls={controls} aria-label={`${name}: ${words}`} onClick={onClick} className="flex-row-reverse"
       icon={<RiArrowDownSLine size={16} className={cx("transition-transform duration-200", open && "rotate-180")} />}>
@@ -117,7 +118,7 @@ function ConnectionsSection() {
   // Where mcp.json is, for whoever edits it by hand.
   const { data: configPath } = useNative<string>("get_mcp_config_path");
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useRemembered<Filter>("connections-filter", "all", categories);
   const [adding, setAdding] = useState<"address" | "program" | "build" | null>(null);
   const [editing, setEditing] = useState<Server | null>(null);
   const [leaving, setLeaving] = useState<Connection | null>(null);
@@ -220,12 +221,11 @@ function ConnectionsSection() {
         onOpenFolder={item => { if (item.server) run(() => invoke("open_mcp_server_folder", { id: item.server?.id })); }}
         onPolicy={setPolicy} onToolEnabled={setToolEnabled} />
 
-      <BuiltinTools snapshot={snapshot} onPolicy={setPolicy} onToolEnabled={setToolEnabled} />
-      <ToolSettings snapshot={snapshot} onSnapshot={setSnapshot} />
-
       <section aria-labelledby="connections-add" className="mb-8">
-        <div className="mb-3 flex items-end justify-between gap-4 px-1">
+        <div className="mb-3 flex items-center justify-between gap-4 pl-1">
           <h2 id="connections-add" className="sz-title">{t("connections.add")}</h2>
+          <div className="flex items-center gap-2">
+          <SearchField className="w-[220px]" placeholder={t("connections.search")} aria-label={t("connections.search")} value={query} onChange={event => setQuery(event.target.value)} />
           <Menu items={[
             { label: t("connections.add_address"), onSelect: () => setAdding("address") },
             { label: t("connections.add_program"), onSelect: () => setAdding("program") },
@@ -241,16 +241,16 @@ function ConnectionsSection() {
             ), onSelect: openConfig },
             { label: t("connections.reload_config"), onSelect: reloadConfig },
           ]} trigger={(toggle, open) => (
-            <Button variant="ghost" size="sm" icon={<RiAddLine size={16} />} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>{t("connections.add_own")}</Button>
+            <Button icon={<RiAddLine size={16} />} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>{t("connections.add_own")}</Button>
           )} />
+          </div>
         </div>
-        <SearchField className="mb-3 w-[260px] max-w-full" placeholder={t("connections.search")} aria-label={t("connections.search")} value={query} onChange={event => setQuery(event.target.value)} />
         {/* The kinds as small buttons that wrap onto a second line rather than squeeze their words. */}
-        <div role="tablist" aria-label={t("connections.add")} className="mb-4 flex flex-wrap gap-2">
+        <div role="tablist" aria-label={t("connections.add")} className="mb-3 flex flex-wrap gap-1">
           {shownCategories.map(value => (
             <button key={value} type="button" role="tab" aria-selected={value === shownFilter} onClick={() => setFilter(value)}
-              className={cx("h-8 rounded-[8px] border px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150",
-                value === shownFilter ? "border-transparent bg-tint-strong text-ink" : "border-line bg-raised text-ink-2 hover:bg-tint hover:text-ink")}>
+              className={cx("h-8 rounded-[8px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150",
+                value === shownFilter ? "bg-tint-strong text-ink" : "text-ink-2 hover:bg-tint hover:text-ink")}>
               {t(`connections.categories.${value}`)}
             </button>
           ))}
@@ -258,29 +258,30 @@ function ConnectionsSection() {
         {available.length === 0 ? (
           <p className="px-1 py-6 text-[14px] text-muted">{query.trim() ? t("connections.none_found", { query: query.trim() }) : null}</p>
         ) : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-2">
             {available.map(item => (
-              <li key={item.id} className={cx(card, "flex items-center gap-4 px-5 py-4")}>
+              <li key={item.id} title={t(`connections.about.${item.id}`)} className="flex items-center gap-3 rounded-[12px] bg-group px-3 py-2.5">
                 <Tile connection={item} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[15px] font-medium text-ink">{item.name}</div>
-                  <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{item.kind === "google" && !item.available ? t("connections.not_in_build_note") : t(`connections.about.${item.id}`)}</p>
+                  <div className="truncate text-[14px] font-medium text-ink">{item.name}</div>
+                  {item.kind === "google" && !item.available && <p className="mt-0.5 text-[12.5px] text-muted">{t("connections.not_in_build_note")}</p>}
                 </div>
                 {item.connecting ? (
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <span className="flex items-center gap-2 text-[12px] text-muted"><Spinner size={13} />{t("connections.connecting")}</span>
                     <Button size="sm" variant="ghost" onClick={() => cancel(item)}>{t("connections.cancel")}</Button>
                   </div>
-                ) : item.kind === "google" && !item.available ? (
-                  <Status tone="plain">{t("connections.not_in_build")}</Status>
-                ) : (
-                  <Button size="sm" variant="secondary" onClick={() => connect(item)}>{t("connections.connect")}</Button>
+                ) : item.kind === "google" && !item.available ? null : (
+                  <Button size="sm" onClick={() => connect(item)}>{t("connections.connect")}</Button>
                 )}
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      <BuiltinTools snapshot={snapshot} onPolicy={setPolicy} onToolEnabled={setToolEnabled} />
+      <ToolSettings snapshot={snapshot} onSnapshot={setSnapshot} />
 
       {adding === "build" && <BuildServerDialog onClose={() => setAdding(null)} onBuilt={() => { reload(); reloadSnapshot(); }} />}
       {adding === "address" && <AddressDialog onClose={() => setAdding(null)} onConnected={(next, name) => { setData(next); setAdding(null); notify({ tone: "success", title: t("connections.added", { name }) }); }} />}
@@ -335,9 +336,9 @@ function ConnectedList({ items, onReorder, onMove, onToggle, onSignIn, onCancel,
     <section aria-labelledby="connections-connected" className="mb-8">
       <div className="mb-3 px-1"><h2 id="connections-connected" className="sz-title">{t("connections.connected")}</h2></div>
       {shown.length === 0 ? (
-        <div className={cx(card, "px-5 py-6 text-[14px] text-muted")}>{t("connections.empty")}</div>
+        <p className="px-1 text-[14px] text-muted">{t("connections.empty")}</p>
       ) : (
-        <ul className="flex flex-col gap-3" onDragOver={event => dragging && event.preventDefault()} onDrop={drop}>
+        <ul className={list} onDragOver={event => dragging && event.preventDefault()} onDrop={drop}>
           {shown.map((item, index) => (
             <ConnectedRow key={item.id} item={item} first={index === 0} last={index === shown.length - 1} dragging={dragging === item.id}
               onDragStart={() => setDragging(item.id)} onDragOver={event => over(event, item.id)} onDragEnd={drop}
@@ -372,17 +373,20 @@ function ConnectedRow({ item, first, last, dragging, onDragStart, onDragOver, on
   const failure = item.check_error ? describe({ code: item.check_error }) : item.server?.last_failure ? describe({ code: item.server.last_failure.code, message: item.server.last_failure.detail }) : null;
 
   const hasTools = tools.length > 0 && status !== "disabled";
-  // A sign-in that ended is said once, by the button that fixes it.
   const offersSignIn = status === "sign_in" && !item.connecting;
+  // What needs the person, in place of the line that says whose or where it is.
+  const trouble = status === "error" ? failure ?? t("connections.status.error")
+    : status === "needs_access" && !item.can_request_access ? t("connections.needs_access_note", { name: item.name }) : null;
+  const detail = status === "checking" ? t("connections.status.checking") : item.account ?? (item.kind === "custom" ? item.url ?? item.server?.command : undefined);
 
   return (
     <li draggable={draggable} onDragStart={event => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", item.id); onDragStart(); }}
       onDragOver={onDragOver} onDragEnd={() => { setDraggable(false); onDragEnd(); }}
-      className={cx(card, "transition-opacity duration-150", dragging && "opacity-50")}>
+      className={cx(row, "transition-opacity duration-150", dragging && "opacity-50")}>
       {/* Who it is on the left, its controls on the right. The name keeps its room: on a narrow window the controls
           go under it rather than squeeze it, and a status goes under the name before the name is cut. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 pr-5 pl-2">
-        <div className="flex min-w-[250px] flex-1 items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2 pr-4 pl-1.5">
+        <div className="flex min-w-[200px] flex-1 items-center gap-3">
           <span aria-label={t("connections.drag", { name: item.name })} title={t("connections.drag", { name: item.name })}
             onPointerDown={() => setDraggable(true)} onPointerUp={() => setDraggable(false)}
             className="flex h-10 w-5 shrink-0 cursor-grab items-center justify-center text-faint hover:text-ink-2 active:cursor-grabbing">
@@ -390,13 +394,9 @@ function ConnectedRow({ item, first, last, dragging, onDragStart, onDragOver, on
           </span>
           <Tile connection={item} />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h3 className="min-w-0 truncate text-[15px] font-medium text-ink">{item.name}</h3>
-              {status !== "enabled" && !offersSignIn && !item.can_request_access && <Status tone={status === "disabled" || status === "checking" ? "plain" : status === "error" ? "danger" : "warning"}>{t(`connections.status.${status}`)}</Status>}
-            </div>
-            <p data-selectable className="mt-0.5 truncate text-[13px] text-muted">
-              {item.account ? (status === "enabled" ? t("connections.account", { account: item.account }) : item.account) : item.kind === "custom" ? item.url ?? item.server?.command : t(`connections.about.${item.id}`, { defaultValue: "" })}
-            </p>
+            <h3 className="truncate text-[14px] font-medium text-ink">{item.name}</h3>
+            {trouble ? <p data-selectable className={cx("mt-0.5 text-[12.5px] break-words", status === "error" ? "text-danger" : "text-warning")}>{trouble}</p>
+              : detail && <p data-selectable className="mt-0.5 truncate text-[12.5px] text-muted">{detail}</p>}
           </div>
         </div>
         {/* The same columns in every row, from the right: the switch (or its room, for Apple's apps, which have
@@ -405,9 +405,10 @@ function ConnectedRow({ item, first, last, dragging, onDragStart, onDragOver, on
           {item.connecting ? (
             <span className="flex items-center gap-2 text-[12px] text-muted"><Spinner size={13} />{t("connections.connecting")}
               <Button size="sm" variant="ghost" onClick={onCancel}>{t("connections.cancel")}</Button></span>
-          ) : item.can_request_access ? <Button size="sm" variant="primary" onClick={onSignIn}>{t("connections.allow_access")}</Button>
-            : offersSignIn ? <Button size="sm" variant="primary" onClick={onSignIn}>{t("connections.sign_in_again")}</Button> : null}
-          {hasTools && <ToolsButton count={tools.length} open={open} controls={panel} name={item.name} onClick={() => setOpen(value => !value)} />}
+          ) : item.can_request_access ? <Button size="sm" onClick={onSignIn}>{t("connections.allow_access")}</Button>
+            : offersSignIn ? <Button size="sm" onClick={onSignIn}>{t("connections.sign_in_again")}</Button>
+            : status === "error" ? <Button size="sm" onClick={onRefresh}>{t("connections.retry")}</Button> : null}
+          {hasTools && <ToolsButton open={open} controls={panel} name={item.name} onClick={() => setOpen(value => !value)} />}
           <Menu items={[
             ...(first ? [] : [{ label: t("connections.menu.move_up"), onSelect: () => onMove(-1) }]),
             ...(last ? [] : [{ label: t("connections.menu.move_down"), onSelect: () => onMove(1) }]),
@@ -428,18 +429,8 @@ function ConnectedRow({ item, first, last, dragging, onDragStart, onDragOver, on
         </div>
       </div>
 
-      {status === "needs_access" && !item.can_request_access && (
-        <div className="px-5 pb-4">
-          <Callout tone="warning">{t("connections.needs_access_note", { name: item.name })}</Callout>
-        </div>
-      )}
-      {status === "error" && failure && (
-        <div className="px-5 pb-4">
-          <Callout tone="danger" action={<Button size="sm" onClick={onRefresh}>{t("connections.retry")}</Button>}><span data-selectable className="break-words">{failure}</span></Callout>
-        </div>
-      )}
       {hasTools && open && (
-        <div id={panel} className="divide-y divide-line border-t border-line">
+        <div id={panel} className="mb-2 pl-[76px]">
           {tools.map(tool => (
             <ToolRow key={tool.name} tool={tool} policy={policyOf(approval[tool.name])}
               onPolicy={policy => onPolicy(tool, policy)} onEnabled={enabled => onToolEnabled(tool, enabled)} />
@@ -470,25 +461,19 @@ function BuiltinTools({ snapshot, onPolicy, onToolEnabled }: {
   return (
     <section aria-labelledby="connections-builtin" className="mb-8">
       <div className="mb-3 px-1"><h2 id="connections-builtin" className="sz-title">{t("connections.builtin.title")}</h2></div>
-      <ul className="flex flex-col gap-3">
+      <ul className={list}>
         {groups.map(({ group, tools, approval }) => {
           const name = t(`connections.builtin.groups.${group}`), panel = `builtin-tools-${group}`, shown = open === group;
           return (
-            <li key={group} className={card}>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 pr-5 pl-5">
-                <div className="flex min-w-[220px] flex-1 items-center gap-4">
-                  <span aria-hidden className={cx(tile, group !== "sayzen" && "border border-line bg-surface text-ink-2")}>{builtinGlyphs[group]}</span>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-[15px] font-medium text-ink">{name}</h3>
-                    <p className="mt-0.5 truncate text-[13px] text-muted">{t(`connections.builtin.about.${group}`)}</p>
-                  </div>
-                </div>
-                <div className="ml-auto flex shrink-0 items-center">
-                  <ToolsButton count={tools.length} open={shown} controls={panel} name={name} onClick={() => setOpen(shown ? null : group)} />
-                </div>
-              </div>
+            <li key={group}>
+              <button type="button" aria-expanded={shown} aria-controls={panel} onClick={() => setOpen(shown ? null : group)}
+                className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-150 hover:bg-tint">
+                <span aria-hidden className={cx(tile, group !== "sayzen" && "bg-tint text-ink-2")}>{builtinGlyphs[group]}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{name}</span>
+                <RiArrowDownSLine aria-hidden size={18} className={cx("shrink-0 text-muted transition-transform duration-200", shown && "rotate-180")} />
+              </button>
               {shown && (
-                <div id={panel} role="group" aria-label={name} className="divide-y divide-line border-t border-line">
+                <div id={panel} role="group" aria-label={name} className="mb-2 pl-[52px]">
                   {tools.map(tool => (
                     <ToolRow key={tool.name} tool={tool} policy={policyOf(approval[tool.name])}
                       onPolicy={policy => onPolicy(tool, policy)} onEnabled={enabled => onToolEnabled(tool, enabled)} />

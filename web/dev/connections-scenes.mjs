@@ -29,23 +29,22 @@ try {
     assert.equal(new Set(catalog.map(icon => icon.src)).size, catalog.length);
     assert.ok(loaded.some(icon => icon.id === "mcp"));
     const gmail = page.locator("li", { has: page.getByRole("heading", { name: "Gmail", exact: true }) });
-    assert.doesNotMatch(await gmail.innerText(), /Signed in as/);
     await gmail.getByRole("button", { name: "Sign in again" }).click();
-    await gmail.getByText("Signed in as you@gmail.com").waitFor();
+    await gmail.getByText("you@gmail.com").waitFor();
     const calendar = page.locator("li", { has: page.getByRole("heading", { name: "Calendar", exact: true }) });
     await calendar.getByRole("button", { name: "Allow access" }).click();
     await calendar.getByRole("button", { name: "Allow access" }).waitFor({ state: "detached" });
     await page.getByRole("button", { name: "Add your own" }).click();
     await page.getByRole("menuitem", { name: "Add by address" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByPlaceholder("My connector").fill("Team tools");
+    await dialog.getByPlaceholder("My connection").fill("Team tools");
     await dialog.getByPlaceholder("https://example.com/mcp").fill("https://tools.example.com/mcp");
     await dialog.getByRole("button", { name: "Connect" }).click();
 
     // The question, in plain words, with both sites; nothing was trusted yet.
     await dialog.getByRole("heading", { name: "Sign in on another site?" }).waitFor();
     const text = await dialog.innerText();
-    assert.match(text, /This connector is at tools\.example\.com, but it signs you in through auth\.example\.net\./);
+    assert.match(text, /This connection is at tools\.example\.com, but it signs you in through auth\.example\.net\./);
     assert.match(text, /Continue only if you trust tools\.example\.com with your auth\.example\.net account\./);
     assert.deepEqual((await calls(page)).map(args => args.trusted_sign_in ?? null), [null], "the first try names no yes");
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Cancel", "Cancel has the focus, not Continue");

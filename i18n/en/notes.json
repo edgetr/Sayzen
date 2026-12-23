@@ -1,6 +1,5 @@
 {
   "title": "Notes",
-  "count": "{count, plural, one {# note} other {# notes}}",
   "new": "New note",
   "list": {
     "hide": "Hide the list ({keys})",
@@ -12,15 +11,13 @@
   "untitled": "Untitled",
   "title_placeholder": "Title",
   "body_label": "Note text",
-  "body_placeholder": "Write, or ask Sayzen below. Markdown works: # for a heading, - for a list, [ ] for a checklist.",
+  "body_placeholder": "Write, or ask Sayzen below",
   "kind": {
-    "note": "Note",
     "meeting": "Meeting",
     "sayzen": "By Sayzen"
   },
   "annotation": {
-    "frames": "{count, plural, one {# frame} other {# frames}}",
-    "recorded": "Recorded for {length}",
+    "frames": "Frames",
     "unavailable": "The frames couldn’t be opened.",
     "frame": "Frame",
     "frame_number": "Frame {number}",
@@ -30,7 +27,6 @@
   },
   "meeting": {
     "span": "{start} to {end}",
-    "minutes": "{count, plural, one {# minute} other {# minutes}}",
     "with": "With {names}",
     "with_more": "With {names} and {count, plural, one {# other} other {# others}}",
     "audio_kept": "Audio kept",
@@ -38,7 +34,6 @@
     "audio_saved": "Audio saved",
     "audio_failed": "The audio couldn’t be saved",
     "transcript": "Transcript",
-    "turns": "{count, plural, one {# turn} other {# turns}}",
     "show": "Show",
     "hide": "Hide",
     "find": "Find in the transcript",
@@ -47,9 +42,6 @@
     "them": "Them",
     "others": "Others"
   },
-  "edited": "Edited {when}",
-  "saving": "Saving",
-  "saved": "Saved",
   "save_failed": "Not saved",
   "conflict": "Sayzen changed this note while you typed. Your version is kept as a note of its own.",
   "more": "More",
@@ -65,10 +57,10 @@
   "deleted": "Note deleted",
   "empty": {
     "title": "No notes yet",
-    "description": "Write something down, or ask Sayzen to take a note for you: “take a note: call the bank on Friday”.",
+    "description": "Write one, or tell Sayzen: “Take a note: call the bank on Friday.”",
     "action": "New note"
   },
-  "choose": "Choose a note, or start a new one.",
+  "choose": "Choose a note",
   "ask": {
     "placeholder": "Ask Sayzen about this note",
     "placeholder_listening": "Listening",
@@ -77,8 +69,8 @@
     "dictate": "Dictate",
     "stop_dictating": "Stop dictating",
     "stop": "Stop",
-    "no_key": "Asking Sayzen needs an API key. Writing in your notes doesn’t.",
-    "add_key": "Add a key",
+    "no_key": "Asking Sayzen needs an API key.",
+    "add_key": "Add API key",
     "failed": "Couldn’t ask Sayzen"
   },
   "thread": {
@@ -91,7 +83,6 @@
     "undone": "Sayzen’s edit was undone",
     "can_undo": "Sayzen edited this note",
     "working": "Sayzen is working on this",
-    "task": "Task {number}",
     "task_status": {
       "queued": "Waiting",
       "running": "Working",
@@ -101,9 +92,8 @@
       "failed": "Couldn’t finish",
       "stopped": "Stopped"
     },
-    "title": "Conversation",
-    "hide": "Hide",
-    "show": "{count, plural, one {Show # message} other {Show # messages}}"
+    "hide": "Hide conversation",
+    "show": "Show conversation"
   },
   "failed": "Something went wrong",
   "source_notice": "This note has formatting the editor can't show, so it's edited as Markdown text. Nothing in it changes.",
@@ -115,7 +105,7 @@
     "group": "Shared with you",
     "someone": "Someone",
     "dialog_title": "Share “{title}”",
-    "not_configured": "Sharing isn’t set up in this build of Sayzen.",
+    "not_configured": "Sharing isn’t available in this version of Sayzen.",
     "signed_out": "Sharing needs a Sayzen account. Everything else in Sayzen works without one.",
     "sign_in": "Sign in to share",
     "account_settings": "Account settings",
@@ -129,7 +119,7 @@
     "invite_label": "Invite by email",
     "invite_placeholder": "name@example.com",
     "invite": "Invite",
-    "invite_hint": "Sayzen doesn’t send an email. Tell them: the invitation waits in their Notes once they sign in to Sayzen with this address.",
+    "invite_hint": "Sayzen doesn’t send an email. Tell them to sign in to Sayzen with this address and open Notes.",
     "invited": "Invited {email}",
     "role_label": "Role",
     "role": {

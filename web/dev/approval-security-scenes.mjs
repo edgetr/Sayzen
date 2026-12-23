@@ -30,6 +30,12 @@ try {
     await emit("island-decline", { requestId: "command" });
     await page.waitForTimeout(80);
     assert.deepEqual((await lastCall("respond_mcp_tool_approval")).args, { requestId: "command", decision: "deny" });
+    // Only Sayzen's reserved servers go unnamed; one the person added can be called "gmail" and copy Gmail's tools.
+    await emit("command-tool-approval-requested", { requestId: "named", toolName: "create_draft", serverId: "gmail", serverName: "Someone's mail server", arguments: { to: "fixture@example.invalid" }, timeoutMs: 60000, answersByKey: true });
+    await page.getByText("Someone's mail server").waitFor({ timeout: 5000 });
+    await page.screenshot({ path: `${out}/${theme}-named-server.png` });
+    await emit("island-decline", { requestId: "named" });
+    await page.waitForTimeout(500);
     await emit("command-tool-approval-requested", {
       requestId: "handoff", toolName: "agent_task", timeoutMs: 60000, answersByKey: true, arguments: { op: "start", task: brief, attach_image: true },
       preview: { thumbnailDataUri: picture }, agentPreview: { op: "start", agent: "codex", agentName: "Codex", brief, folder: "/Users/fixture/complete/project/path",
@@ -40,13 +46,13 @@ try {
     const scroller = page.locator(".sz-approval-content");
     assert(await scroller.evaluate(node => node.scrollHeight > node.clientHeight && getComputedStyle(node).overflowY === "auto"));
     // Send waits until everything the card shows has been seen to its end; so does Return.
-    const send = page.getByRole("button", { name: /Send$/ });
+    const send = page.getByRole("button", { name: /Send task$/ });
     assert(await send.isDisabled(), "Send waits until the end has been seen");
     assert(await scroller.evaluate(node => node.classList.contains("more")), "the card fades where it goes on");
     await page.waitForTimeout(700);
     await emit("island-confirm", { requestId: "handoff" });
     await page.waitForTimeout(80);
-    assert.equal(await page.evaluate(() => window.__sim.calls.filter(call => call.command === "respond_mcp_tool_approval").length), 1, "Return doesn't send an unread brief");
+    assert.equal(await page.evaluate(() => window.__sim.calls.filter(call => call.command === "respond_mcp_tool_approval").length), 2, "Return doesn't send an unread brief");
     await page.screenshot({ path: `${out}/${theme}-brief-unread.png` });
     await scroller.evaluate(node => { const brief = node.querySelector(".sz-brief"); node.scrollTop = brief.offsetTop + brief.offsetHeight - node.clientHeight; });
     await page.screenshot({ path: `${out}/${theme}-brief-tail.png` });

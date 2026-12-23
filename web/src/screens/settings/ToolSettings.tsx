@@ -36,7 +36,7 @@ export function ToolSettings({ snapshot, onSnapshot }: { snapshot: Snapshot | un
         />
         <SettingRow title={t("connections.rules.searches")}
           control={choose("searches_per_answer", t("connections.rules.searches"), searchChoices, value => (value ? String(value) : t("connections.rules.no_limit")))} />
-        <SettingRow title={t("connections.rules.pages")} description={t("connections.rules.pages_note")}
+        <SettingRow title={t("connections.rules.pages")} hint={t("connections.rules.pages_note")}
           control={choose("search_pages", t("connections.rules.pages"), pageChoices, String)} />
         <SettingRow title={t("connections.rules.page_length")}
           control={choose("page_characters", t("connections.rules.page_length"), lengthChoices, value => t(`connections.rules.lengths.${lengthNames[value as (typeof lengthChoices)[number]]}`))} />

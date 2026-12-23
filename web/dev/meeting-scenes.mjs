@@ -222,7 +222,6 @@ for (const theme of themes) {
     await page.waitForSelector(".sz-note-editor h2");
     await page.waitForTimeout(400);
     assert.match(await page.locator("article").innerText(), /ZOOM|Zoom/, "the app is named");
-    assert.match(await page.locator("article").innerText(), /42 minutes/i, "and how long it took");
     assert.match(await page.locator("article").innerText(), /With Selin Kaya, Mert Demir/, "and who was invited");
     await shot(page, "notes-1-meeting");
     await page.locator(".sz-transcript summary").click();

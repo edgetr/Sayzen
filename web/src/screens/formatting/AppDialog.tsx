@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage, invoke } from "@/lib/bridge";
-import { Button, Dialog, SearchField, Toggle, cx, useConfirm } from "@/ui";
+import { Button, Dialog, SearchField, Toggle, cx, useConfirm, useToast } from "@/ui";
 import { FieldGroup, matches } from "@/screens/library-shared";
 import { Instructions } from "./LookDialog";
 import { AppIcon, KindPicker } from "./Kinds";
@@ -71,15 +71,21 @@ export function AppDialog({ app, apps, rules, onClose, onSaved }: {
   });
 
   const confirm = useConfirm();
-  /** Asks first: the app loses its own formatting (a catalogued app goes back to its kind). */
+  const notify = useToast();
+  /** Closes this dialog and asks first: the app loses its own formatting (a catalogued app goes back to its kind). */
   const askRemove = () => {
     if (!rule || !picked) return;
     const reset = Boolean(picked.catalog);
+    const id = rule.id;
+    onClose();
     confirm({
       title: reset ? t("confirm.reset_title", { name: picked.name }) : t("confirm.remove_title", { name: picked.name }),
       description: reset ? t("confirm.reset_description", { kind: t(`kinds.${picked.catalog}.label`) }) : t("confirm.remove_description"),
       confirm: reset ? t("app.reset") : t("app.remove"),
-      onConfirm: remove,
+      onConfirm: async () => {
+        try { await invoke("delete_formatting_rule", { id }); onSaved(); }
+        catch (failure) { notify({ tone: "danger", title: errorMessage(failure) }); throw failure; }
+      },
     });
   };
   const remove = async () => {
@@ -144,7 +150,7 @@ export function AppDialog({ app, apps, rules, onClose, onSaved }: {
         {rule && <Button variant="danger" className="mr-auto" disabled={busy} onClick={askRemove}>{picked?.catalog ? t("app.reset") : t("app.remove")}</Button>}
         {error && <span role="alert" className={cx("text-[13px] text-danger", !rule && "mr-auto")}>{error}</span>}
         <Button variant="ghost" onClick={onClose}>{tApp("actions.cancel")}</Button>
-        <Button variant="primary" loading={busy} disabled={adding && !picked} onClick={() => save()}>{tApp("actions.save")}</Button>
+        <Button variant="primary" loading={busy} disabled={adding && !picked} onClick={() => save()}>{adding ? t("add") : tApp("actions.save")}</Button>
       </>}
     >
       <form onSubmit={save} className="flex flex-col gap-6 pb-2">

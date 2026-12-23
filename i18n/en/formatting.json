@@ -1,6 +1,5 @@
 {
   "title": "Formatting",
-  "count": "{count, plural, =0 {No apps} one {# app} other {# apps}}",
   "add": "Add app",
   "style": "Style",
   "looks": {
@@ -20,30 +19,28 @@
     "messages": { "label": "Messages" },
     "code": { "label": "Code" },
     "notes": { "label": "Notes and docs" },
-    "other": { "label": "Something else" },
-    "none_here": "None on this Mac.",
-    "none_here_windows": "None on this PC.",
+    "other": { "label": "Other" },
     "off": "Off",
     "edit": "Change",
     "use": "Use this style for these apps"
   },
   "app": {
     "own": "Own style",
-    "what": "What it is",
-    "custom": "Its own style",
+    "what": "Type",
+    "custom": "Use its own style",
     "reset": "Reset",
     "remove": "Remove",
     "open": "Change {name}"
   },
   "add_dialog": {
-    "title": "Add an app",
+    "title": "Add app",
     "app": "App",
     "search": "Search apps",
     "recent": "Recently dictated into",
     "all": "All apps",
     "none": "No app matches.",
-    "pick": "Pick an app first.",
-    "pick_kind": "Say what it is."
+    "pick": "Choose an app.",
+    "pick_kind": "Choose a type."
   },
   "dialog": {
     "instructions": "Extra instructions",
@@ -52,9 +49,9 @@
   },
   "confirm": {
     "reset_title": "Reset {name}?",
-    "reset_description": "Its own choices go, and it reads like the rest of {kind} again.",
+    "reset_description": "It uses the {kind} style again.",
     "remove_title": "Remove {name}?",
-    "remove_description": "Its own formatting goes, and it uses Everywhere again."
+    "remove_description": "It uses the Everywhere style again."
   },
   "errors": {
     "conflict": "That app already has its own formatting.",

@@ -12,12 +12,9 @@
     "history": "History"
   },
   "state": {
-    "label": "Sayzen is",
     "working": "Working",
     "listening": "Listening",
-    "speaking": "Speaking",
-    "watching": "Standing by",
-    "resting": "Resting"
+    "speaking": "Speaking"
   },
   "palette": {
     "search": "Search",
@@ -35,9 +32,9 @@
     },
     "actions": {
       "new_note": "New note",
-      "add_word": "Add a word",
-      "add_snippet": "Add a snippet",
-      "add_rule": "Add a formatting rule",
+      "add_word": "Add word",
+      "add_snippet": "Add snippet",
+      "add_rule": "Add app formatting",
       "talk": "Talk to Sayzen",
       "update": "Check for updates"
     },
@@ -58,7 +55,7 @@
     }
   },
   "actions": {
-    "save": "Save",
+    "save": "Save changes",
     "cancel": "Cancel",
     "delete": "Delete",
     "copy": "Copy",

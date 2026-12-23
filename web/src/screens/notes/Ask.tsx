@@ -1,4 +1,4 @@
-import { RiArrowUpLine, RiMicLine, RiStopLine } from "@remixicon/react";
+import { RiArrowDownSLine, RiArrowUpLine, RiMicLine, RiStopLine } from "@remixicon/react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@/app/navigation";
@@ -82,15 +82,14 @@ export function Ask({ thread, onAsk, onStop, onUndo }: {
   return (
     <div className="overflow-hidden rounded-[12px] border border-line-strong bg-raised shadow-[0_2px_8px_rgb(0_0_0/5%)]">
       {hasThread && (
-        <div className="flex items-center justify-between gap-3 border-b border-line py-1.5 pr-2 pl-4">
-          <span className="sz-label">{t("thread.title")}</span>
-          <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-            {open ? t("thread.hide") : t("thread.show", { count: thread.chat.length })}
-          </Button>
-        </div>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}
+          className="flex h-9 w-full items-center gap-1 px-4 text-left text-[13px] font-medium text-muted transition-colors duration-150 hover:text-ink">
+          {t(open ? "thread.hide" : "thread.show")}
+          <RiArrowDownSLine size={16} aria-hidden className={cx("transition-transform duration-150", !open && "-rotate-90")} />
+        </button>
       )}
       {hasThread && open && (
-        <div ref={scroller} className="max-h-[min(170px,22vh)] overflow-y-auto border-b border-line px-4 py-3.5" aria-live="polite">
+        <div ref={scroller} className="max-h-[min(170px,22vh)] overflow-y-auto px-4 pt-1 pb-3" aria-live="polite">
           <ol className="flex flex-col gap-4">
             {thread.chat.map((turn, index) => {
               const steps = turn.steps?.filter(step => step.name !== "mcp__sayzen__assistant_task");
@@ -99,7 +98,7 @@ export function Ask({ thread, onAsk, onStop, onUndo }: {
                   <div className="ml-auto max-w-[80%] rounded-[12px] rounded-br-[6px] bg-tint px-3 py-1.5 text-[14px] text-ink" data-selectable>{turn.said}</div>
                   <div className="max-w-[94%]">
                     {turn.pending && !!steps?.length && <ul className="mb-1.5 flex flex-col gap-0.5">{steps.map(step => <StepLine key={step.id} step={step} />)}</ul>}
-                    {turn.edited && !turn.pending && <p className="mb-1 text-[13px] text-muted">{t("thread.edited")}</p>}
+                    {turn.edited && !turn.pending && !turn.reply && <p className="mb-1 text-[13px] text-muted">{t("thread.edited")}</p>}
                     {turn.reply ? <Prose text={turn.reply} className="!text-[14px]" />
                       : turn.pending ? <span className="sz-shimmer text-[14px]">{thread.approval_waiting ? t("thread.approval") : t("thread.thinking")}</span>
                       : turn.failed ? <span className="text-[13px] text-warning">{t("thread.failed")}</span> : null}
@@ -109,11 +108,10 @@ export function Ask({ thread, onAsk, onStop, onUndo }: {
             })}
           </ol>
           {thread.tasks.length > 0 && (
-            <ul className="mt-4 flex flex-col gap-2 border-t border-line pt-3">
+            <ul className="mt-4 flex flex-col gap-2">
               {thread.tasks.map(task => (
                 <li key={task.id} className="text-[13px]">
                   <div className="flex items-baseline gap-3">
-                    <span className="sz-label shrink-0">{t("thread.task", { number: task.number })}</span>
                     <span className="min-w-0 flex-1 truncate text-ink">{task.title}</span>
                     <span className={cx("shrink-0 text-[12px]", isActiveTask(task) ? "sz-shimmer text-muted" : task.status === "failed" ? "text-warning" : "text-muted")}>
                       {t(`thread.task_status.${task.status}`)}
@@ -129,7 +127,7 @@ export function Ask({ thread, onAsk, onStop, onUndo }: {
       )}
 
       {(thread.can_undo || working) && (
-        <div className="flex items-center justify-between gap-4 border-b border-line py-1.5 pr-2 pl-4">
+        <div className="flex items-center justify-between gap-4 pt-1.5 pr-2 pl-4">
           <span className={cx("text-[13px] text-muted", !thread.can_undo && "sz-shimmer")}>{thread.can_undo ? t("thread.can_undo") : t("thread.working")}</span>
           <div className="flex items-center gap-2">
             {working && <Button size="sm" variant="ghost" icon={<RiStopLine size={14} />} onClick={onStop}>{t("ask.stop")}</Button>}
@@ -141,7 +139,7 @@ export function Ask({ thread, onAsk, onStop, onUndo }: {
       {!thread.has_key ? (
         <div className="flex items-center justify-between gap-4 px-4 py-3">
           <span className="text-[13.5px] text-ink-2">{t("ask.no_key")}</span>
-          <Button size="sm" variant="primary" onClick={() => go("settings", "ai")}>{t("ask.add_key")}</Button>
+          <Button size="sm" onClick={() => go("settings", "ai")}>{t("ask.add_key")}</Button>
         </div>
       ) : (
         <div className="flex items-end gap-2 py-2 pr-2 pl-4">

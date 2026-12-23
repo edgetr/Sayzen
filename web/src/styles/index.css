@@ -95,7 +95,6 @@
 @keyframes sz-spin { to { transform: rotate(360deg); } }
 /* A tab's content arriving from the side of the tab that was picked. */
 @keyframes sz-from-right { from { opacity: 0; transform: translateX(8px); } }
-@keyframes sz-from-left { from { opacity: 0; transform: translateX(-8px); } }
 @keyframes sz-pop { from { opacity: 0; transform: translateY(4px) scale(0.98); } }
 /* A page or tab arriving: a short fade and rise, opacity and transform only, so it stays on the compositor.
    --sz-enter-from and --sz-enter-time vary it. */

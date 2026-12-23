@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { invoke, platform } from "@/lib/bridge";
 import { useSettings } from "@/lib/settings";
 import { useAnswered, useNative } from "@/lib/useNative";
@@ -5,6 +6,7 @@ import { Button, Section, Select, SettingRow } from "@/ui";
 import { PreferenceRow, SectionLoading, useRun, useT } from "./parts";
 import { AssistantModels } from "./AssistantModels";
 import { ComputerUse } from "./ComputerUse";
+import { CaptureDialog, HotkeyRow } from "./Hotkeys";
 
 export const PULSE_CHOICES = [0, 15, 30, 60, 120, 240] as const;
 type Runner = "sayzen" | "claude" | "codex";
@@ -23,6 +25,8 @@ function AssistantSection() {
   const { t } = useT();
   const run = useRun();
   const { settings, update } = useSettings();
+  const [editing, setEditing] = useState(false);
+  const closeEditing = useCallback(() => setEditing(false), []);
   const silence = settings?.assistant_silence_minutes ?? 2;
   const wake = settings?.wake_word ?? "agents";
   const pulse = settings?.pulse_minutes ?? 60;
@@ -37,6 +41,8 @@ function AssistantSection() {
       {platform() === "macos" && <ComputerUse />}
       <AssistantModels />
       <Section title={t("assistant.conversation")}>
+        <HotkeyRow slot="persistent_command" title={t("assistant.shortcut")} onChange={() => setEditing(true)} />
+        {editing && <CaptureDialog slot="persistent_command" onClose={closeEditing} />}
         <SettingRow
           title={t("assistant.silence")}
           control={<Select aria-label={t("assistant.silence")} className="!w-[164px]" value={String(silence)} disabled={!settings}
@@ -45,7 +51,7 @@ function AssistantSection() {
         />
         <SettingRow
           title={t("assistant.wake")}
-          description={t(`assistant.wake_note.${wake}`)}
+          description={wake === "off" ? undefined : t(`assistant.wake_note.${wake}`)}
           control={<Select aria-label={t("assistant.wake")} className="!w-[220px]" value={wake} disabled={!settings}
             onChange={event => run(() => update({ type: "set_wake_word", mode: event.target.value as "off" | "agents" | "always" }))}
             options={(["off", "agents", "always"] as const).map(mode => ({ value: mode, label: t(`assistant.wake_mode.${mode}`) }))} />}
@@ -54,7 +60,7 @@ function AssistantSection() {
       <Section title={t("assistant.own")}>
         <SettingRow
           title={t("assistant.pulse")}
-          description={t("assistant.pulse_note")}
+          hint={t("assistant.pulse_note")}
           control={<Select aria-label={t("assistant.pulse")} className="!w-[180px]" value={String(pulse)} disabled={!settings}
             onChange={event => run(() => update({ type: "set_pulse_minutes", minutes: Number(event.target.value) }))}
             options={PULSE_CHOICES.map(minutes => ({ value: String(minutes), label: pulseLabel(minutes, t) }))} />}
@@ -62,16 +68,15 @@ function AssistantSection() {
         {runnerChoices.length > 1 && (
           <SettingRow
             title={t("assistant.runner")}
-            description={runner !== "sayzen" && !runners.includes(runner) ? t("assistant.runner_missing", { agent: t(`assistant.runners.${runner}`) }) : t("assistant.runner_note")}
+            description={runner !== "sayzen" && !runners.includes(runner) ? t("assistant.runner_missing", { agent: t(`assistant.runners.${runner}`) }) : undefined}
+            hint={t("assistant.runner_note")}
             control={<Select aria-label={t("assistant.runner")} className="!w-[220px]" value={runner} disabled={!settings}
               onChange={event => run(() => update({ type: "set_pulse_runner", runner: event.target.value as Runner }))}
               options={runnerChoices.map(value => ({ value, label: t(`assistant.runners.${value}`) }))} />}
           />
         )}
-        <PreferenceRow name="speak_replies" title={t("assistant.speak")} description={<>
-          {t("assistant.speak_note")}{" "}
-          <Button variant="ghost" size="sm" className="!px-1.5 align-baseline" onClick={() => invoke("assistant_speak_test", { text: t("assistant.speak_sample") }).catch(() => {})}>{t("assistant.speak_test")}</Button>
-        </>} />
+        <PreferenceRow name="speak_replies" title={t("assistant.speak")} hint={t("assistant.speak_note")}
+          action={<Button variant="ghost" size="sm" onClick={() => invoke("assistant_speak_test", { text: t("assistant.speak_sample") }).catch(() => {})}>{t("assistant.speak_test")}</Button>} />
       </Section>
       <Section title={t("assistant.approvals")}>
         <PreferenceRow name="approve_everything" title={t("assistant.approve_everything")} description={t("assistant.approve_everything_note")} />

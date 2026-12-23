@@ -2,10 +2,25 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { useTranslation } from "react-i18next";
 import { RiArrowLeftLine } from "@remixicon/react";
 import { errorMessage } from "@/lib/bridge";
+import sayzenIcon from "@/assets/icon.png";
 import { Button, cx, Kbd } from "@/ui";
 import { EASE, EASE_IN_OUT, reducedMotion } from "./motion";
 
-/** One onboarding step (its name and number sit in the top bar): a sentence-case headline, a line of context, the step's content and its footer. */
+/** The first and last screens: Sayzen's icon, a headline and what follows it, in the middle of the window. */
+export function Intro({ title, children, footer }: { title: ReactNode; children?: ReactNode; footer: ReactNode }) {
+  return (
+    <div className="flex min-h-full flex-1 flex-col">
+      <div className="flex flex-1 flex-col items-center justify-center pb-10 text-center">
+        <img alt="" src={sayzenIcon} draggable={false} className="size-24" />
+        <h1 className="mt-6 text-[34px] leading-[1.15] font-semibold tracking-[-0.025em] text-ink">{title}</h1>
+        {children}
+      </div>
+      {footer}
+    </div>
+  );
+}
+
+/** One onboarding step: a sentence-case headline, a line of context, the step's content and its footer. */
 export function StepFrame({ title, description, children, footer }: { title: ReactNode; description?: ReactNode; children?: ReactNode; footer: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   // Moving to a step moves focus to its title, so screen readers announce where the person is.
@@ -14,7 +29,7 @@ export function StepFrame({ title, description, children, footer }: { title: Rea
     <div className="flex min-h-full flex-1 flex-col">
       <header className="pb-8 [@media(max-height:760px)]:pb-5">
         <h1 ref={heading} tabIndex={-1} className="text-[34px] leading-[1.15] font-semibold tracking-[-0.025em] text-ink focus:outline-none [@media(max-height:760px)]:text-[30px]">{title}</h1>
-        {description && <p className="mt-3 max-w-[58ch] text-[15px] text-muted [@media(max-height:760px)]:mt-2">{description}</p>}
+        {description && <p className="mt-2 text-[15px] text-muted [@media(max-height:760px)]:mt-2">{description}</p>}
       </header>
       <div className="flex flex-col gap-5">{children}</div>
       <div className="min-h-8 flex-1" />
@@ -27,7 +42,7 @@ export function StepFrame({ title, description, children, footer }: { title: Rea
 export function StepFooter({ onBack, children }: { onBack?: () => void; children?: ReactNode }) {
   const { t } = useTranslation("onboarding");
   return (
-    <footer className="flex items-center justify-between gap-4 border-t border-line pt-5">
+    <footer className="flex items-center justify-between gap-4 pt-5">
       <div className="flex items-center gap-3">
         {onBack && <Button variant="ghost" icon={<RiArrowLeftLine size={16} />} onClick={onBack}>{t("back")}</Button>}
       </div>

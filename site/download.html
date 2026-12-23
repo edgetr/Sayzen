@@ -68,15 +68,8 @@
         </div>
         <button class="theme-toggle" type="button" data-toggle-theme aria-pressed="false" aria-label="Switch to dark appearance"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></svg></button>
       </div>
-      <a class="button small" href="/download" aria-current="page">Download</a>
     </div>
   </header>
-  <nav class="rail" aria-label="On this page">
-    <a href="#get"><span>Download</span></a>
-    <a href="#install"><span>Install</span></a>
-    <a href="#after"><span>After</span></a>
-  </nav>
-
   <main id="main">
     <section class="get" id="get" aria-label="Download">
       <div class="wrap">
@@ -94,10 +87,10 @@
       </div>
     </section>
 
-    <section class="install panel" id="install" aria-labelledby="install-title">
+    <section class="install" id="install" aria-labelledby="install-title">
       <div class="wrap">
       <div class="section-head">
-        <h2 id="install-title" class="display">Installing Sayzen</h2>
+        <h2 id="install-title" class="display">Install Sayzen</h2>
         <p class="lede">Signed with an Apple Developer ID and notarized by Apple.</p>
       </div>
       <ol class="guide">
@@ -107,68 +100,45 @@
         </li>
         <li>
           <h3>Open Sayzen</h3>
-          <p>Open Sayzen from Applications. macOS asks once to confirm opening an app downloaded from the internet.</p>
+          <p>macOS asks once to confirm opening an app downloaded from the internet.</p>
         </li>
         <li>
-          <h3>Allow permissions</h3>
-          <p>Follow the setup steps for Microphone, Accessibility and Input Monitoring so shortcuts and dictation work everywhere.</p>
+          <h3>Allow access</h3>
+          <p>Microphone, so Sayzen can hear you. Accessibility and Input Monitoring, so shortcuts work and text can be typed into other apps. Screen Recording and System Audio Recording are asked for only when you use Annotate, let Commands see your screen or record a meeting.</p>
+        </li>
+        <li>
+          <h3>Download a speech model</h3>
+          <p>Parakeet for English, or a Multilingual Whisper model for other languages. Transcription runs on your Mac.</p>
+        </li>
+        <li>
+          <h3>Add an AI key (optional)</h3>
+          <p>Dictation needs none. Commands and the Assistant use a key from Anthropic, OpenAI or OpenRouter, kept encrypted on your Mac. <a href="/docs/getting-started#api-key">How to add a key</a></p>
         </li>
       </ol>
-      </div>
-    </section>
-
-    <section class="after panel deep" id="after" aria-labelledby="after-title">
-      <div class="wrap">
-      <div class="section-head">
-        <h2 id="after-title" class="display">After it opens</h2>
-      </div>
-      <div class="after-list">
-        <div>
-          <h3>Allow access</h3>
-          <p>Microphone, so Sayzen can hear you. Accessibility and Input Monitoring, so fn works as a shortcut and text can be typed into other apps.</p>
-          <p>Two more are asked for only when you need them: Screen Recording, so Commands can see your screen and Annotate can record it, and System Audio Recording, the first time you record a meeting.</p>
-        </div>
-        <div>
-          <h3>Download a speech model</h3>
-          <p>Start with Parakeet, for English, or choose a Multilingual Whisper model for other languages. From then on, transcription runs on your Mac. <a href="/docs/getting-started">Getting started</a></p>
-        </div>
-        <div>
-          <h3>Add a key, if you like</h3>
-          <p>Dictation needs none, and on a Mac with Apple Intelligence it’s cleaned up on the Mac. Commands and the Assistant use a key from Anthropic, OpenAI or OpenRouter, locked in the Keychain.</p>
-        </div>
-      </div>
       </div>
     </section>
   </main>
 
   <footer class="site wrap">
-    <div class="foot-grid">
-      <div class="foot-brand">
-        <a class="brand" href="/"><span>Sayzen</span></a>
-        <p>A free voice layer for your Mac. Made by Edgetr.</p>
-      </div>
-      <div>
-        <h4>Sayzen</h4>
+    <div>
+      <nav aria-label="Footer">
         <a href="/download">Download</a>
         <a href="/docs">Docs</a>
-        <a href="/privacy">Privacy policy</a>
+        <a href="/privacy">Privacy</a>
         <a href="/docs/support">Support</a>
         <a href="https://github.com/edgetr/Sayzen">GitHub</a>
-      </div>
-      <div>
-        <h4>Edgetr</h4>
+        <a href="mailto:founder@edgetr.tech">Contact</a>
+      </nav>
+      <nav aria-label="More from Edgetr">
         <a href="https://edgetr.tech">Edgetr</a>
         <a href="https://volplane.me">Volplane</a>
         <a href="https://fitlink.page">FitLink</a>
         <a href="https://petal.codes">Petal</a>
         <a href="https://farside-six.vercel.app">Farside</a>
-      </div>
-      <div>
-        <h4>Contact</h4>
-        <a href="mailto:founder@edgetr.tech">founder@edgetr.tech</a>
-      </div>
+        <a href="https://drop-mac.vercel.app">Drop</a>
+      </nav>
     </div>
-    <p class="foot-line"><span>© 2026 Edgetr</span><span class="made"><span>Apache-2.0</span><span>Made in Istanbul</span></span></p>
+    <p>© 2026 Edgetr, Apache-2.0</p>
   </footer>
 </body>
 </html>

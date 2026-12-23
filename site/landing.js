@@ -95,7 +95,7 @@ if ($('.sample')) {
   demo.onclick = voice.onclick = play
   const examples = {
     dictate: {
-      title: 'Dictation', options: ['Standard','Casual','Lowercase'],
+      title: 'Dictation', options: ['Polished','Casual','Lowercase'],
       content: i => '<small>You said</small><p class="heard">“oh um the boat leaves at six I’ll bring the tickets”</p><small>Sayzen types</small><p>' + ['Oh, the boat leaves at six. I’ll bring the tickets.', 'Oh, the boat leaves at six. I’ll bring the tickets', 'oh the boat leaves at six i’ll bring the tickets'][i] + '</p>'
     },
     assistant: {
@@ -104,7 +104,7 @@ if ($('.sample')) {
     },
     notes: {
       title: 'Meeting notes', options: ['Summary','Next steps','Transcript'],
-      content: i => '<h3>Photo shoot by the lake</h3><small>Studio call · 18 min</small><p>' + ['We picked the east shore for the morning light. Everyone will take the last ferry home.', '• Book the 6 pm ferry.\n• Pack two camera batteries.\n• Check the weather on Friday.', 'You  “Can we get the sunrise from there?”\nThem  “Yes, the east shore has the best light.”'][i] + '</p>'
+      content: i => '<h3>Photo shoot by the lake</h3><small>Studio call</small><p>' + ['We picked the east shore for the morning light. Everyone will take the last ferry home.', '• Book the 6 pm ferry.\n• Pack two camera batteries.\n• Check the weather on Friday.', 'You  “Can we get the sunrise from there?”\nThem  “Yes, the east shore has the best light.”'][i] + '</p>'
     },
     agents: {
       title: 'Annotate', options: ['Mark up','Review brief'],

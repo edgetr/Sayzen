@@ -1386,7 +1386,7 @@ pub(super) fn permission_summary(state: &State) -> Option<Value> {
     Some(Value::Object(value))
 }
 
-/// What the island shows about the account: subscription windows used, or what an API run cost.
+/// What the Agents screen shows about the account: subscription windows used, or what an API run cost.
 fn billing(state: &State, agent: &str, row: Option<&Row>) -> Option<Value> {
     let plan = state.agents.get(agent).and_then(|r| text(r, "plan")).map(str::trim).unwrap_or("");
     if !plan.is_empty() {
@@ -1407,8 +1407,7 @@ pub(super) fn working_task_summaries(state: &State) -> Vec<Value> {
         let (id, agent) = (text(row, "id")?, text(row, "agent")?);
         let summary = object(json!({"taskId": id, "agent": agent, "agentName": kind::name(agent), "title": text(row, "title").unwrap_or(""),
             "project": text(row, "project").unwrap_or(""), "startedAtMs": row.get("runStartedAtMs").or(row.get("createdAtMs")).cloned().unwrap_or(now().into()),
-            "progress": plan::progress(row.get("steps").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])),
-            "billing": billing(state, agent, Some(row))}));
+            "progress": plan::progress(row.get("steps").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]))}));
         Some(Value::Object(summary))
     }).collect()
 }
@@ -1452,7 +1451,6 @@ pub(super) fn complete(engine: &Arc<Engine>, state: &mut MutexGuard<'_, State>, 
             "sessionId": row.get("sessionId").cloned().unwrap_or(Value::Null), "folder": row.get("project").cloned().unwrap_or(Value::Null),
             "model": row.get("model").cloned().unwrap_or(Value::Null), "reasoning": row.get("reasoning").cloned().unwrap_or(Value::Null),
             "durationMs": (finished - number(row.get("runStartedAtMs").or(row.get("createdAtMs")))).max(0.0)}));
-        if let Some(billing) = billing(state, &agent, Some(&row)) { completion.insert("billing".into(), billing); }
         if let Some(error) = error { completion.insert("errorKind".into(), (if error == "interrupted" { "agent" } else { error }).into()); }
         completion
     };

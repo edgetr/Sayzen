@@ -80,7 +80,7 @@ export function AudioPlayer({ path, durationMs }: { path: string; durationMs: nu
           className="absolute inset-0 h-full w-full cursor-default opacity-0"
         />
       </div>
-      <span className="shrink-0 text-right font-mono whitespace-nowrap text-[12px] text-faint tabular-nums">{clock(time)} / {clock(duration)}</span>
+      <span className="shrink-0 text-right whitespace-nowrap text-[12px] text-muted tabular-nums">{clock(time)} / {clock(duration)}</span>
       {url && (
         <audio
           ref={audio}

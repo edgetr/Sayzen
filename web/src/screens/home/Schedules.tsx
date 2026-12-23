@@ -1,9 +1,9 @@
-import { RiAddLine, RiMore2Fill } from "@remixicon/react";
+import { RiAddLine, RiArrowRightSLine, RiMore2Fill } from "@remixicon/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage, invoke } from "@/lib/bridge";
-import { Button, Dialog, FormField, IconButton, Menu, Select, TextArea, TextField, Toggle, cx, useConfirm, useToast } from "@/ui";
-import { describeRepeat, relative, weekdayName, type Repeat, type Schedule } from "./types";
+import { Button, Dialog, FormField, Hint, IconButton, Menu, Select, TextArea, TextField, Toggle, cx, useConfirm, useToast } from "@/ui";
+import { describeRepeat, weekdayName, type Repeat, type Schedule } from "./types";
 
 type Draft = { id?: string; title: string; prompt: string; kind: "daily" | "weekdays" | "days" | "interval" | "once"; time: string; days: number[]; minutes: number; at: string; enabled: boolean };
 
@@ -59,7 +59,7 @@ function ScheduleDialog({ draft, onClose }: { draft: Draft | null; onClose: () =
     try {
       await invoke("save_assistant_schedule", { schedule: { id: value.id, title: value.title.trim(), prompt: value.prompt.trim(), repeat: repeatOf(value), enabled: value.enabled } });
       onClose();
-    } catch (failure) { notify({ tone: "danger", title: t("dialog.save"), description: errorMessage(failure) }); }
+    } catch (failure) { notify({ tone: "danger", title: t("dialog.save_failed"), description: errorMessage(failure) }); }
     finally { setSaving(false); }
   };
 
@@ -67,14 +67,14 @@ function ScheduleDialog({ draft, onClose }: { draft: Draft | null; onClose: () =
     <Dialog open={draft !== null} onClose={onClose} width={560} title={t(value.id ? "dialog.edit" : "dialog.new")} description={t("dialog.note")}
       actions={<>
         <Button variant="ghost" onClick={onClose}>{t("dialog.cancel")}</Button>
-        <Button variant="primary" loading={saving} disabled={!valid} onClick={save}>{t("dialog.save")}</Button>
+        <Button variant="primary" loading={saving} disabled={!valid} onClick={save}>{t(value.id ? "dialog.save" : "dialog.create")}</Button>
       </>}>
       <div className="flex flex-col gap-4">
-        <FormField label={t("dialog.what")} hint={t("dialog.what_hint")}>
+        <FormField label={t("dialog.what")}>
           <TextArea rows={3} value={value.prompt} onChange={event => change({ prompt: event.target.value })} />
         </FormField>
         <FormField label={t("dialog.name")}>
-          <TextField value={value.title} placeholder={t("dialog.name_placeholder")} onChange={event => change({ title: event.target.value })} />
+          <TextField value={value.title} onChange={event => change({ title: event.target.value })} />
         </FormField>
         <div className="grid grid-cols-2 gap-3">
           <FormField label={t("dialog.when")}>
@@ -114,24 +114,22 @@ function ScheduleDialog({ draft, onClose }: { draft: Draft | null; onClose: () =
   );
 }
 
-function ScheduleRow({ schedule, running, now, onEdit }: { schedule: Schedule; running: boolean; now: number; onEdit: () => void }) {
+function ScheduleRow({ schedule, running, onEdit }: { schedule: Schedule; running: boolean; onEdit: () => void }) {
   const { t, i18n } = useTranslation("home");
   const notify = useToast();
   const confirm = useConfirm();
   const call = (command: string, args: Record<string, unknown>) => invoke(command, args).catch(failure => notify({ tone: "danger", title: schedule.title, description: errorMessage(failure) }));
   const failed = schedule.lastOutcome === "failed";
-  const state = running ? t("running") : !schedule.enabled ? t("paused") : failed ? t("last_failed")
-    : schedule.nextRunAt ? t("next_run", { when: relative(Math.max(new Date(schedule.nextRunAt).getTime(), now), i18n.language, now) }) : "";
-  // When it runs next is a label; Paused and a failed last run are status words.
-  const stateLook = running ? "sz-label sz-shimmer" : !schedule.enabled ? "sz-status" : failed ? "sz-status text-warning" : "sz-label";
+  // The switch says whether it is on, and its rule says when it runs: only what is out of the ordinary gets a word.
+  const state = running ? t("running") : schedule.enabled && failed ? t("last_failed") : "";
   return (
-    <li className="flex items-start gap-3 border-b border-line py-3.5">
-      <button type="button" className="min-w-0 flex-1 text-left" onClick={onEdit}>
+    <li className="flex items-center gap-1">
+      <button type="button" className="-mx-2.5 min-w-0 flex-1 rounded-[8px] px-2.5 py-2 text-left transition-colors hover:bg-tint" onClick={onEdit}>
         <div className={cx("truncate text-[14px] font-medium", schedule.enabled ? "text-ink" : "text-muted")}>{schedule.title}</div>
         <div className="mt-0.5 truncate text-[13px] text-muted">{describeRepeat(schedule.repeat, t, i18n.language)}</div>
-        <div className={cx("mt-1", stateLook)}>{state}</div>
+        {state && <div className={cx("mt-0.5", running ? "sz-label sz-shimmer" : "sz-status text-warning")}>{state}</div>}
       </button>
-      <div className="flex items-center gap-1 pt-0.5">
+      <div className="flex shrink-0 items-center gap-1 pl-2.5">
         <Toggle label={schedule.title} checked={schedule.enabled} onChange={enabled => call("set_assistant_schedule_enabled", { id: schedule.id, enabled })} />
         <Menu trigger={(open, isOpen) => <IconButton label={t("menu.more")} aria-haspopup="menu" aria-expanded={isOpen} onClick={open}><RiMore2Fill size={16} /></IconButton>} items={[
           { label: t("menu.run"), disabled: running, onSelect: () => call("run_assistant_schedule", { id: schedule.id }) },
@@ -146,32 +144,30 @@ function ScheduleRow({ schedule, running, now, onEdit }: { schedule: Schedule; r
   );
 }
 
-export function Schedules({ schedules, running, now }: { schedules: Schedule[]; running: string | null; now: number }) {
+export function Schedules({ schedules, running }: { schedules: Schedule[]; running: string | null }) {
   const { t } = useTranslation("home");
   const [draft, setDraft] = useState<Draft | null>(null);
   return (
     <section>
-      <header className="flex min-h-[34px] items-center justify-between border-b border-line pb-2.5">
-        <h2 className="sz-title">{t("scheduled")}</h2>
+      <header className="flex min-h-8 items-center justify-between">
+        <h2 className="sz-title flex items-center gap-0.5">{t("scheduled")}{!schedules.length && <Hint text={t("schedules_empty")} />}</h2>
         <Button size="sm" icon={<RiAddLine size={15} />} onClick={() => setDraft({ ...blank })}>{t("new_schedule")}</Button>
       </header>
       {schedules.length ? (
-        <ul>{schedules.map(schedule => <ScheduleRow key={schedule.id} schedule={schedule} running={running === schedule.id} now={now} onEdit={() => setDraft(draftOf(schedule))} />)}</ul>
+        <ul className="mt-1">{schedules.map(schedule => <ScheduleRow key={schedule.id} schedule={schedule} running={running === schedule.id} onEdit={() => setDraft(draftOf(schedule))} />)}</ul>
       ) : (
-        <div className="py-4">
-          <p className="text-[14px] text-muted">{t("schedules_empty")}</p>
-          <ul className="mt-3 flex flex-col gap-2">
-            {IDEAS.map(idea => (
-              <li key={idea.key}>
-                <button type="button" onClick={() => setDraft({ ...blank, ...idea.draft, title: t(`ideas.${idea.key}.title`), prompt: t(`ideas.${idea.key}.prompt`) })}
-                  className="w-full rounded-[8px] border border-line px-3.5 py-2.5 text-left transition-colors hover:bg-tint">
-                  <div className="text-[13.5px] font-medium text-ink">{t(`ideas.${idea.key}.title`)}</div>
-                  <div className="mt-0.5 text-[12px] text-muted">{t(`ideas.${idea.key}.when`)}</div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className="mt-2 overflow-hidden rounded-[12px] bg-group py-1">
+          {IDEAS.map(idea => (
+            <li key={idea.key}>
+              <button type="button" onClick={() => setDraft({ ...blank, ...idea.draft, title: t(`ideas.${idea.key}.title`), prompt: t(`ideas.${idea.key}.prompt`) })}
+                className="flex min-h-11 w-full items-center gap-3 px-3.5 text-left transition-colors hover:bg-tint">
+                <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink">{t(`ideas.${idea.key}.title`)}</span>
+                <span className="text-[12.5px] text-muted">{t(`ideas.${idea.key}.when`)}</span>
+                <RiArrowRightSLine size={16} aria-hidden className="shrink-0 text-faint" />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <ScheduleDialog draft={draft} onClose={() => setDraft(null)} />
     </section>

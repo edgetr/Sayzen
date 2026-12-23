@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { cx } from "@/ui";
 import { kinds, type Kind } from "./model";
 
-/** "What it is": one button per kind, then "Something else" (null). Nothing is picked while `value` is undefined. */
+/** One button per kind of app, then "Other" (null). Nothing is picked while `value` is undefined. */
 export function KindPicker({ value, onChange, labelledBy }: { value: Kind | null | undefined; onChange: (kind: Kind | null) => void; labelledBy?: string }) {
   const { t } = useTranslation("formatting");
   const options: (Kind | null)[] = [...kinds, null];
@@ -32,7 +32,6 @@ export function KindPicker({ value, onChange, labelledBy }: { value: Kind | null
   );
 }
 
-/** The app's own icon, read natively from the installed app; a lettered tile until it loads or when there is none. */
 /** An app's icon, or its first letter on a tinted tile. `letter={false}` shows nothing instead, where the name is
  *  written beside it anyway and a small tile would read as a dot. */
 export function AppIcon({ src, name, site, size = 28, className, letter = true }: { src?: string | null; name: string; site?: boolean; size?: number; className?: string; letter?: boolean }) {
@@ -41,7 +40,7 @@ export function AppIcon({ src, name, site, size = 28, className, letter = true }
   if (src && !failed) return <img src={src} alt="" aria-hidden style={box} className={cx("shrink-0 object-contain", className)} onError={() => setFailed(true)} />;
   if (!letter) return null;
   return (
-    <span aria-hidden style={{ ...box, fontSize: Math.round(size * 0.42) }} className={cx("flex shrink-0 items-center justify-center rounded-[28%] border border-line bg-surface font-semibold text-ink-2", className)}>
+    <span aria-hidden style={{ ...box, fontSize: Math.round(size * 0.42) }} className={cx("flex shrink-0 items-center justify-center rounded-[28%] bg-tint-strong font-semibold text-ink-2", className)}>
       {site ? <RiGlobalLine size={Math.round(size * 0.55)} /> : [...name.trim()][0]?.toLocaleUpperCase() ?? ""}
     </span>
   );

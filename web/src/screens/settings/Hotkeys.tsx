@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke, listen, platform } from "@/lib/bridge";
 import { useSettings, type HotkeyBinding, type HotkeySlot } from "@/lib/settings";
 import { useBindingKeys } from "@/lib/useBindingKeys";
-import { Button, Callout, Dialog, Kbd, Section, SettingRow, useConfirm } from "@/ui";
+import { Button, Callout, Dialog, Kbd, Section, SettingRow } from "@/ui";
 import { Choice, useRun, useT } from "./parts";
 
 const slots: HotkeySlot[] = ["push_to_talk", "persistent", "command", "persistent_command"];
@@ -82,12 +82,7 @@ export function CaptureDialog({ slot, onClose }: { slot: HotkeySlot; onClose: ()
     setSaving(false);
     if (result) onClose();
   };
-  const confirm = useConfirm();
-  const turnOff = () => confirm({
-    title: t("hotkeys.turn_off_title"),
-    confirm: t("hotkeys.turn_off"),
-    onConfirm: async () => { if (await run(() => update({ type: "set_hotkey", slot, binding: null }))) onClose(); },
-  });
+  const turnOff = async () => { if (await run(() => update({ type: "set_hotkey", slot, binding: null }))) onClose(); };
   const advisoryText = advisory?.kind === "bare_modifier" ? t("hotkeys.advisory_modifier")
     : advisory?.kind === "os_shortcut" ? (captured && !captured.binding.primary_is_modifier && captured.binding.required_flags === 0 ? t("hotkeys.advisory_single_key") : t("hotkeys.advisory_system", { shortcut: advisory.shortcut ?? "" }))
     : null;
@@ -100,11 +95,11 @@ export function CaptureDialog({ slot, onClose }: { slot: HotkeySlot; onClose: ()
       actions={<>
         {current && <Button variant="danger" className="mr-auto" onClick={turnOff}>{t("hotkeys.turn_off")}</Button>}
         <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-        <Button variant="primary" disabled={!binding || doubleBlocked} loading={saving} onClick={save}>{conflict ? t("hotkeys.move_here") : t("common.save")}</Button>
+        <Button variant="primary" disabled={!binding || doubleBlocked} loading={saving} onClick={save}>{conflict ? t("hotkeys.move_here") : t("hotkeys.save")}</Button>
       </>}
     >
       <div className="flex flex-col gap-4">
-        <div className="flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-[10px] border border-line bg-surface px-4 py-5" aria-live="polite">
+        <div className="flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-[10px] bg-tint px-4 py-5" aria-live="polite">
           {keys.length > 0
             ? <span className="flex items-center gap-1.5">{keys.map((key, index) => <Kbd key={index} className="!h-9 !min-w-10 !rounded-[6px] !px-3 !text-[15px]">{key}</Kbd>)}</span>
             : <span className="text-[14px] text-muted">{t("hotkeys.press_now")}</span>}
@@ -132,7 +127,8 @@ export function CaptureDialog({ slot, onClose }: { slot: HotkeySlot; onClose: ()
   );
 }
 
-function HotkeyRow({ slot, onChange }: { slot: HotkeySlot; onChange: () => void }) {
+/** A shortcut as it is set now, with its Change button. `title` names it where the slot's own name isn't needed. */
+export function HotkeyRow({ slot, title, onChange }: { slot: HotkeySlot; title?: string; onChange: () => void }) {
   const { t } = useT();
   const { settings } = useSettings();
   const binding = settings?.hotkeys?.[slot];
@@ -141,7 +137,7 @@ function HotkeyRow({ slot, onChange }: { slot: HotkeySlot; onChange: () => void 
   const how = isDoubleTap(binding) ? t("hotkeys.double_tap") : holdSlots.has(slot) ? t("hotkeys.hold") : t("hotkeys.press");
   return (
     <SettingRow
-      title={t(`hotkeys.${slot}.title`)}
+      title={title ?? t(`hotkeys.${slot}.title`)}
       control={<>
         {binding && keys.length > 0 && <span className="sz-label mr-1">{how}</span>}
         <Keys keys={binding ? keys : []} label={t("hotkeys.not_set")} />
@@ -156,7 +152,7 @@ export function Hotkeys() {
   const [editing, setEditing] = useState<HotkeySlot | null>(null);
   const close = useCallback(() => setEditing(null), []);
   return (
-    <Section title={t("hotkeys.title")} description={platform() === "macos" ? t("hotkeys.actions") : undefined}>
+    <Section title={t("hotkeys.title")} hint={platform() === "macos" ? t("hotkeys.actions") : undefined}>
       {slots.map(slot => <HotkeyRow key={slot} slot={slot} onChange={() => setEditing(slot)} />)}
       {editing && <CaptureDialog slot={editing} onClose={close} />}
     </Section>

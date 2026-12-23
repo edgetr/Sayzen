@@ -45,11 +45,10 @@ function ShortcutSetup({ usage, check }: { usage?: FnKeyUsage; check: () => void
   </Button>;
 }
 
-/** Home's composer: one raised panel with the box to tell Sayzen something, Talk and Send beside it, and a quiet
- *  footer with the dictation keys and, while Sayzen works, a word saying so. */
-export function Console({ home, working }: { home: AssistantHome | undefined; working: boolean }) {
+/** Home's composer: one raised panel with the box to tell Sayzen something, Talk and Send beside it, and the dictation
+ *  keys under it. Without a provider key it offers dictation and the way to set the Assistant up. */
+export function Console({ home }: { home: AssistantHome | undefined }) {
   const { t } = useTranslation("home");
-  const { t: ta } = useTranslation("app");
   const { go } = useNavigation();
   const { settings } = useSettings();
   const notify = useToast();
@@ -87,10 +86,12 @@ export function Console({ home, working }: { home: AssistantHome | undefined; wo
   return (
     <Feature className="!p-4">
       {home && !home.hasKey ? (
-        // As tall as the box it stands in for, so the panel keeps its shape when the engine says there is no key.
-        <div className="flex min-h-[44px] items-center justify-between gap-4 rounded-[8px] bg-tint px-3 py-1.5">
-          <span className="text-[14px] font-medium text-ink" aria-live="polite">{t(unavailable ? "composer.shortcut_off" : "composer.where")}</span>
-          <div className="text-[13.5px] text-ink-2">{dictation}</div>
+        <div className="flex min-h-8 items-center justify-between gap-4 text-[13.5px] text-ink-2">
+          <div className="flex min-w-0 items-center gap-3">
+            {unavailable && <span aria-live="polite">{t("composer.shortcut_off")}</span>}
+            {dictation}
+          </div>
+          <Button size="sm" onClick={() => go("settings", platform() === "macos" ? "assistant" : "ai")}>{t("composer.add_key")}</Button>
         </div>
       ) : (
         <div className="flex items-end gap-2">
@@ -118,20 +119,18 @@ export function Console({ home, working }: { home: AssistantHome | undefined; wo
           </div>
         </div>
       )}
-      {/* The footer's line is kept while the keys are still being asked for, so nothing above it jumps when they arrive. */}
-      <div className="mt-3 flex h-[22px] items-center justify-between gap-3 border-t border-line pt-3 text-[12px] text-faint [box-sizing:content-box]">
-        {home && !home.hasKey ? <>
-          <span className="text-muted">{t("composer.no_key")}</span>
-          <Button variant="ghost" size="sm" onClick={() => go("settings", platform() === "macos" ? "assistant" : "ai")}>{t("composer.add_key")}</Button>
-        </> : <span className="flex items-center gap-1.5">{dictation}</span>}
-        {working && <span className="sz-shimmer text-[12px] font-medium" role="status">{ta("state.working")}</span>}
-        {platform() === "macos" && home?.hasKey && (
-          <button type="button" onClick={() => go("settings", "assistant")}
-            className="-mr-1 flex h-7 items-center gap-1 rounded-[8px] px-1 text-muted transition-colors hover:bg-tint hover:text-ink">
-            {t("composer.computer")}<RiArrowRightSLine size={14} aria-hidden />
-          </button>
-        )}
-      </div>
+      {/* The line is kept while the keys are still being asked for, so nothing under it jumps when they arrive. */}
+      {(!home || home.hasKey) && (
+        <div className="mt-1 flex h-7 items-center justify-between gap-3 text-[12px] text-faint">
+          <span className="flex items-center gap-1.5">{dictation}</span>
+          {platform() === "macos" && home?.hasKey && (
+            <button type="button" onClick={() => go("settings", "assistant")}
+              className="-mr-1 flex h-7 items-center gap-1 rounded-[8px] px-1 text-muted transition-colors hover:bg-tint hover:text-ink">
+              {t("composer.computer")}<RiArrowRightSLine size={14} aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
     </Feature>
   );
 }

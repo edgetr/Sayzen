@@ -65,12 +65,7 @@ fn clipboard_item(record: &Value) -> Option<Value> {
         text(file.get("name"), 200).or_else(|| file.get("path").and_then(Value::as_str)
             .and_then(|p| text(Some(&Value::from(p.rsplit(['/', '\\']).next().unwrap_or(p))), 200)))
     }).collect();
-    let image_label = record.get("image").filter(|i| i.is_object()).map(|image| {
-        match (image.get("width").and_then(Value::as_i64), image.get("height").and_then(Value::as_i64)) {
-            (Some(w), Some(h)) if w > 0 && h > 0 => format!("Copied image · {w} × {h}"),
-            _ => "Copied image".to_owned(),
-        }
-    });
+    let image_label = record.get("image").filter(|i| i.is_object()).map(|_| "Copied image".to_owned());
     let snippet = copied.or_else(|| (!files.is_empty()).then(|| files.join(", ").chars().take(500).collect())).or(image_label)?;
     let mut item = json!({"from": "Clipboard", "snippet": snippet});
     if let Some(content) = text(record.get("text"), 2000) { item["body"] = json!([content]); }

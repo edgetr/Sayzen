@@ -33,11 +33,10 @@ export function Chat({ chat, approvalWaiting }: { chat: ChatState; approvalWaiti
 
   return (
     <Card padded={false} className="overflow-hidden">
-      <header className="flex items-center justify-between border-b border-line py-2 pr-2 pl-5">
-        <h2 className="sz-title">{t("chat.sayzen")}</h2>
+      <header className="flex justify-end px-2 pt-2">
         <Button variant="ghost" size="sm" onClick={() => invoke("assistant_chat_new").catch(() => {})}>{t("composer.new_chat")}</Button>
       </header>
-      <div ref={scroller} className="max-h-[440px] overflow-y-auto px-5 py-4">
+      <div ref={scroller} className="max-h-[440px] overflow-y-auto px-5 pt-1 pb-4">
         <ol className="flex flex-col gap-5">
           {chat.turns.map((turn, index) => {
             const steps = turn.steps?.filter(step => step.name !== "mcp__sayzen__assistant_task");

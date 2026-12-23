@@ -9,10 +9,7 @@ import { applyGlassLook } from "@/lib/glass";
 export type Phase = "idle" | "preparing" | "listening" | "transcribing" | "thinking" | "answer" | "error";
 export type AgentSummary = { taskId: string; agent: string; agentName: string; title: string; project: string; startedAtMs?: number; iconUrl?: string;
   /** The agent's own step list, reduced to the step it is on out of how many. */
-  progress?: { current: number; done: number; total: number } | null;
-  billing?: Billing | null };
-/** Subscription windows used (percent), or what an API run cost. */
-export type Billing = { kind: "subscription"; fiveHour?: number; weekly?: number } | { kind: "api"; costUsd: number };
+  progress?: { current: number; done: number; total: number } | null };
 /** A request from a running agent that waits for the person. */
 export type AgentPermission = { id: string; taskId: string; agent: string; agentName: string; kind: "command" | "edit" | "tool"; detail: string; reason: string; tool: string; allowsAlways: boolean; project: string; startedAtMs?: number; waiting: number;
   /** Files a link sends elsewhere, with where each really writes. */
@@ -239,8 +236,6 @@ export type Annotate = {
   /** The keys that hold the pen, as the engine names them ("Fn"). */
   penKeys: string[];
   resultId?: string;
-  frames?: number;
-  durationMs?: number;
   /** screen_permission, screen_failed, nothing. */
   failure?: string;
   /** copied, saved, send_failed, save_failed. */
@@ -262,7 +257,7 @@ function annotateFrom(value: unknown): Annotate | null {
     state: source.state as Annotate["state"], startedAtMs: number("startedAtMs"), maxMs: number("maxMs") ?? 180_000,
     pen: source.pen === true,
     penKeys: Array.isArray(source.penKeys) ? source.penKeys.filter((key): key is string => typeof key === "string") : [],
-    resultId: text("resultId"), frames: number("frames"), durationMs: number("durationMs"),
+    resultId: text("resultId"),
     failure: text("failure"), message: text("message"), detail: text("detail"), noteId: text("noteId"), revision: number("revision") ?? 0,
   };
 }

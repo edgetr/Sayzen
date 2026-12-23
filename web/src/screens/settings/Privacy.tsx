@@ -6,10 +6,9 @@ import { useAnswered, useNative } from "@/lib/useNative";
 import { Button, Dialog, LoadError, Section, Select, SettingRow, Toggle, useToast } from "@/ui";
 import { AccessHelp } from "./AccessHelp";
 import type { ComputerStatus } from "./ComputerUse";
-import { Path, PreferenceRow, SectionLoading, Status, useBusy, useRun, useT } from "./parts";
+import { PreferenceRow, SectionLoading, useBusy, useRun, useT } from "./parts";
 
 type Permissions = { microphone: boolean; accessibility: boolean; input_monitoring?: boolean; screen_recording?: boolean };
-type Locations = { data: string; models: string };
 /** Swift: AppBackend "get_storage_usage", in bytes. */
 type Usage = { recordings: number; history: number; models: number; worktrees: number };
 
@@ -29,7 +28,7 @@ function Retention() {
   return (
     <SettingRow
       title={t("privacy.retention")}
-      description={t("privacy.retention_note")}
+      hint={t("privacy.retention_note")}
       control={<Select aria-label={t("privacy.retention")} className="!w-[180px]" value={String(days)} disabled={!settings}
         onChange={event => run(() => update({ type: "set_recording_retention", days: Number(event.target.value) }))}
         options={[7, 30, 0, -1].map(value => ({ value: String(value), label: t(`privacy.retention_options.${value === 0 ? "forever" : value === -1 ? "never" : value}`) }))} />}
@@ -86,15 +85,21 @@ function DeleteHistory() {
   </>);
 }
 
+/** A permission that is given: said quietly, since nothing is left to do. */
+function Allowed() {
+  const { t } = useT();
+  return <span className="text-[13px] text-muted">{t("privacy.allowed")}</span>;
+}
+
 function PermissionRow({ name, granted, onRequest }: { name: Exclude<keyof Permissions, "accessibility">; granted?: boolean; onRequest: () => void }) {
   const { t } = useT();
   return (
     <SettingRow
       title={t(`privacy.${name}`)}
-      description={platform() === "windows" && name === "microphone" ? t("privacy.microphone_note_windows") : name === "screen_recording" ? t("privacy.optional") : undefined}
+      description={granted !== false ? undefined : platform() === "windows" && name === "microphone" ? t("privacy.microphone_note_windows") : name === "screen_recording" ? t("privacy.optional") : undefined}
       control={granted === undefined ? null : granted
-        ? <Status tone="success">{t("privacy.allowed")}</Status>
-        : <><Status tone="warning">{t("privacy.not_allowed")}</Status><Button size="sm" variant="primary" onClick={onRequest} aria-label={`${t("privacy.allow")} ${t(`privacy.${name}`)}`}>{t("privacy.allow")}</Button></>}
+        ? <Allowed />
+        : <Button size="sm" onClick={onRequest} aria-label={`${t("privacy.allow")} ${t(`privacy.${name}`)}`}>{t("privacy.allow")}</Button>}
     />
   );
 }
@@ -117,9 +122,8 @@ function PrivacySection() {
     window.addEventListener("focus", reload);
     return () => window.removeEventListener("focus", reload);
   }, [reload]);
-  const { data: locations } = useNative<Locations>("get_data_locations");
   const request = (command: string) => run(async () => { await invoke(command); reload(); });
-  const reveal = (kind: keyof Locations) => run(() => invoke("reveal_data_location", { kind }));
+  const reveal = (kind: "data" | "models") => run(() => invoke("reveal_data_location", { kind }));
   return (
     <>
       <Section title={t("privacy.history")}>
@@ -136,8 +140,8 @@ function PrivacySection() {
         {platform() !== "windows" && (
           <SettingRow title={t("privacy.accessibility")}
             control={!permissions ? null : permissions.accessibility
-              ? <Status tone="success">{t("privacy.allowed")}</Status>
-              : <Button size="sm" variant="primary" onClick={() => request("request_accessibility_permission")}>{t("privacy.guide")}</Button>}>
+              ? <Allowed />
+              : <Button size="sm" onClick={() => request("request_accessibility_permission")}>{t("privacy.guide")}</Button>}>
             {permissions?.accessibility === false && <AccessHelp refresh={reload} />}
           </SettingRow>
         )}
@@ -149,12 +153,10 @@ function PrivacySection() {
           <SettingRow
             key={kind}
             title={t(`privacy.location_${kind}`)}
-            description={locations && <Path>{locations[kind]}</Path>}
             control={<Button size="sm" onClick={() => reveal(kind)} aria-label={t("privacy.show_named", { name: t(`privacy.location_${kind}`) })}>{t("privacy.show")}</Button>}
           />
         ))}
         <StorageUsage />
-        <SettingRow title={t("privacy.keys")} control={<Status tone="plain">{t("privacy.keys_encrypted")}</Status>} />
       </Section>
     </>
   );
@@ -162,7 +164,7 @@ function PrivacySection() {
 
 /** Drawn once the answers its layout depends on are in, so it opens whole instead of filling in. */
 export default function Privacy() {
-  const commands = ["get_storage_usage", "check_permissions", "get_data_locations"];
+  const commands = ["get_storage_usage", "check_permissions"];
   if (platform() === "macos") commands.push("computer_status");
   return useAnswered(commands) ? <PrivacySection /> : <SectionLoading />;
 }

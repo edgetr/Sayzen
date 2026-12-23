@@ -2,21 +2,15 @@ import { RiDeleteBinLine, RiExternalLinkLine, RiReplyLine, RiStopLine } from "@r
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage, invoke } from "@/lib/bridge";
-import { Button, TextField, cx, ease, play, useConfirm, useToast } from "@/ui";
+import { Button, IconButton, TextField, cx, ease, play, useConfirm, useToast } from "@/ui";
 import { clock } from "@/lib/clock";
 import { TaskRunChoice } from "./RunChoice";
 import { agentName, folderName, isRunning, type AgentTask, type Billing } from "./types";
 
 type T = (key: string, values?: Record<string, unknown>) => string;
 
-/** What the run has used so far: subscription windows, or an API run's cost. */
-function billingParts(billing: Billing | null | undefined, t: T, running: boolean) {
-  if (!billing) return [];
-  if (billing.kind === "api") return [`$${billing.costUsd < 0.01 ? billing.costUsd.toFixed(3) : billing.costUsd.toFixed(2)}`];
-  // Subscription windows describe the account now, so they only belong beside a task that is still running.
-  if (!running) return [];
-  return [billing.fiveHour !== undefined && t("tasks.usage_five_hour", { value: Math.round(billing.fiveHour) }), billing.weekly !== undefined && t("tasks.usage_week", { value: Math.round(billing.weekly) })].filter(Boolean) as string[];
-}
+/** What an API run has cost so far. A subscription's limits stand on the agent's own line. */
+const cost = (billing: Billing | null | undefined) => billing?.kind === "api" && `$${billing.costUsd < 0.01 ? billing.costUsd.toFixed(3) : billing.costUsd.toFixed(2)}`;
 
 /** Small facts in a row as one line of labels, spaced apart rather than separated by marks. */
 function Meta({ items, className }: { items: (string | false | null | undefined)[]; className?: string }) {
@@ -37,7 +31,7 @@ function useNow(active: boolean) {
   return now;
 }
 
-/** A task that is running: how long, which step of its plan, what it is doing and what it has used. */
+/** A task that is running: how long, which step of its plan and what it is doing. */
 export function RunningTask({ task, leaving = false }: { task: AgentTask; leaving?: boolean }) {
   const { t } = useTranslation("agents");
   const notify = useToast();
@@ -71,19 +65,20 @@ export function RunningTask({ task, leaving = false }: { task: AgentTask; leavin
   });
 
   return (
-    <article ref={card} className="rounded-[12px] border border-line bg-raised p-4" aria-label={task.title}>
+    <article ref={card} className="rounded-[12px] bg-group p-4" aria-label={task.title}>
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0 flex-1">
-          <Meta items={[agentName(task.agent), folderName(task.project), task.model]} />
+          <Meta items={[agentName(task.agent), folderName(task.project), cost(task.billing)]} />
           <h3 className="mt-1 text-[15px] leading-[1.4] font-semibold text-ink" data-selectable>{task.title || t("tasks.untitled")}</h3>
           {/* While the agent works, a band of light moves through what it is doing. */}
           <p className="mt-1 text-[13px] text-muted" aria-live="polite">
             <span className={cx("inline-block", !ended && task.status !== "queued" && "sz-shimmer")} style={{ "--sz-shimmer-ink": "var(--sz-muted)" } as CSSProperties}>{activity}</span>
           </p>
         </div>
-        <div className="text-right">
-          <span className="sz-label">{t("tasks.elapsed")}</span>
-          <div className="mt-0.5 font-mono text-[13px] leading-[1.5] font-medium tabular-nums text-ink-2" role="timer" aria-label={t("tasks.elapsed_aria", { time: clock(elapsed / 1000) })}>{clock(elapsed / 1000)}</div>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="mr-1 text-[13px] tabular-nums text-muted" role="timer" aria-label={t("tasks.elapsed_aria", { time: clock(elapsed / 1000) })}>{clock(elapsed / 1000)}</div>
+          {task.canOpen && <Button variant="ghost" size="sm" icon={<RiExternalLinkLine size={15} />} onClick={() => open(task, t, notify)}>{t("tasks.open_in", { app: agentName(task.agent) })}</Button>}
+          <Button size="sm" icon={<RiStopLine size={15} />} loading={stopping} onClick={stop} disabled={ended} className={ended ? "invisible" : undefined}>{t("tasks.stop")}</Button>
         </div>
       </div>
 
@@ -95,12 +90,6 @@ export function RunningTask({ task, leaving = false }: { task: AgentTask; leavin
           </div>
         </div>
       )}
-
-      <div className="mt-3 flex items-center gap-1">
-        <Meta items={billingParts(task.billing, t, true)} className="mr-auto" />
-        {task.canOpen && <Button variant="ghost" size="sm" icon={<RiExternalLinkLine size={15} />} onClick={() => open(task, t, notify)}>{t("tasks.open_in", { app: agentName(task.agent) })}</Button>}
-        <Button variant="danger" size="sm" icon={<RiStopLine size={15} />} loading={stopping} onClick={stop} disabled={ended} className={ended ? "invisible" : undefined}>{t("tasks.stop")}</Button>
-      </div>
     </article>
   );
 }
@@ -117,9 +106,8 @@ export function FinishedTask({ task }: { task: AgentTask }) {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const confirm = useConfirm();
-  const started = task.runStartedAtMs ?? task.createdAtMs;
-  const duration = started && task.finishedAtMs ? clock((task.finishedAtMs - started) / 1000) : null;
-  const status = task.status === "done" ? "done" : task.status === "failed" ? "failed" : "stopped";
+  // A task that finished is the ordinary case; only one that didn't says so.
+  const status = task.status === "done" ? null : task.status === "failed" ? "failed" : "stopped";
   const failure = task.status === "failed" && task.errorKind ? t(`tasks.errors.${task.errorKind}`, { defaultValue: "" }) : "";
   const when = task.finishedAtMs ?? task.updatedAtMs;
 
@@ -143,30 +131,29 @@ export function FinishedTask({ task }: { task: AgentTask }) {
 
   return (
     // The data-handoff parts are what handOff (index.tsx) writes in when the task has just finished on screen.
-    <div className="grid grid-cols-[88px_1fr_auto] gap-x-4 px-4 py-3.5">
-      <span data-handoff="status" className={cx("sz-status w-fit pt-0.5", status === "done" ? "text-success" : status === "failed" ? "text-danger" : "")}>{t(`tasks.status.${status}`)}</span>
+    <div className="grid grid-cols-[1fr_auto] gap-x-6 py-3">
       <div className="min-w-0">
-        <h3 data-handoff="title" className="w-fit max-w-full truncate text-[14px] font-medium text-ink" data-selectable>{task.title || t("tasks.untitled")}</h3>
+        <div className="flex items-baseline gap-3">
+          <h3 data-handoff="title" className="min-w-0 truncate text-[14px] font-medium text-ink" data-selectable>{task.title || t("tasks.untitled")}</h3>
+          {status && <span data-handoff="status" className={cx("sz-status shrink-0", status === "failed" && "text-danger")}>{t(`tasks.status.${status}`)}</span>}
+        </div>
         {(failure || task.finalText) && <p data-handoff="text" className="mt-1 line-clamp-2 text-[13px] text-muted" data-selectable>{failure || task.finalText}</p>}
-        <div data-handoff="meta"><Meta className="mt-1.5" items={[agentName(task.agent), folderName(task.project), duration && t("tasks.took", { time: duration }), ...billingParts(task.billing, t, false)]} /></div>
+        <div data-handoff="meta"><Meta className="mt-1.5" items={[agentName(task.agent), folderName(task.project), cost(task.billing), when ? relative(when, i18n.language) : null]} /></div>
       </div>
-      <div data-handoff="meta" className="flex flex-col items-end justify-between gap-2">
-        {when && <time className="sz-label whitespace-nowrap" dateTime={new Date(when).toISOString()}>{relative(when, i18n.language)}</time>}
-        <div className="flex items-center gap-1">
+      <div data-handoff="meta" className="flex items-center gap-1">
           {task.sessionId && !replying && <Button variant="ghost" size="sm" icon={<RiReplyLine size={15} />} onClick={() => setReplying(true)}>{t("tasks.reply")}</Button>}
           {task.canOpen && <Button variant="ghost" size="sm" icon={<RiExternalLinkLine size={15} />} onClick={() => open(task, t, notify)}>{t("tasks.open")}</Button>}
-          <Button variant="ghost" size="sm" icon={<RiDeleteBinLine size={15} />} onClick={remove} className="hover:!bg-danger-tint hover:!text-danger">{t("tasks.delete")}</Button>
-        </div>
+          <IconButton label={t("tasks.delete")} onClick={remove} className="hover:!bg-danger-tint hover:!text-danger"><RiDeleteBinLine size={16} /></IconButton>
       </div>
       {replying && (
-        <form onSubmit={send} className="col-start-2 col-end-4 mt-3 flex items-center gap-2">
+        <form onSubmit={send} className="col-span-2 mt-3 flex items-center gap-2">
           <TextField autoFocus value={message} onChange={event => setMessage(event.target.value)} aria-label={t("tasks.reply_label", { agent: agentName(task.agent) })}
             placeholder={t("tasks.reply_placeholder")} onKeyDown={event => { if (event.key === "Escape") setReplying(false); }} />
           <Button variant="ghost" size="sm" onClick={() => setReplying(false)}>{t("cancel")}</Button>
           <Button type="submit" variant="primary" size="sm" loading={sending} disabled={!message.trim()}>{t("tasks.send")}</Button>
         </form>
       )}
-      {replying && <div className="col-start-2 col-end-4 mt-2"><TaskRunChoice taskId={task.id} agentName={agentName(task.agent)} /></div>}
+      {replying && <div className="col-span-2 mt-2"><TaskRunChoice taskId={task.id} agentName={agentName(task.agent)} /></div>}
     </div>
   );
 }

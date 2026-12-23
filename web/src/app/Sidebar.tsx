@@ -72,7 +72,8 @@ function SearchRow() {
   );
 }
 
-/** What Sayzen is doing, in words, at the sidebar's foot so it shows from every screen. It leads to Home. */
+/** What Sayzen is doing, in a word, at the sidebar's foot so it shows from every screen. It leads to Home. Its place is
+ *  kept while Sayzen does nothing, so nothing moves. */
 function StateLine() {
   const { t } = useTranslation("app");
   const { go } = useNavigation();
@@ -81,7 +82,6 @@ function StateLine() {
   return (
     <button type="button" onClick={() => go("home")} onPointerEnter={() => preloadScreen("home")} aria-live="polite"
       className="flex h-8 w-full shrink-0 items-center gap-1 rounded-[8px] px-2.5 text-left text-[12.5px] font-medium transition-colors duration-150 hover:bg-tint">
-      <span className="text-faint">{t("state.label")}</span>
       <span className={cx("text-ink-2", state === "working" && "sz-shimmer")}
         style={state === "working" ? { "--sz-shimmer-ink": "var(--sz-ink-2)" } as CSSProperties : undefined}>
         {t(`state.${state}`)}

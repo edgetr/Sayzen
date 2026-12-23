@@ -1,6 +1,5 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RiCursorLine, RiKeyboardLine, RiMicLine } from "@remixicon/react";
 import { invoke, platform } from "@/lib/bridge";
 import { Button, Callout, SettingRow } from "@/ui";
 import { AccessHelp } from "@/screens/settings/AccessHelp";
@@ -15,9 +14,6 @@ const requests: Record<Kind, string> = {
   microphone: "request_microphone_permission",
   accessibility: "request_accessibility_permission",
   input_monitoring: "request_input_monitoring_permission",
-};
-const icons: Record<Kind, ReactNode> = {
-  microphone: <RiMicLine size={20} />, accessibility: <RiCursorLine size={20} />, input_monitoring: <RiKeyboardLine size={20} />,
 };
 /** Only what dictation needs. Optional pictures are explained and requested separately in Settings. */
 const required: Kind[] = platform() === "windows" ? ["microphone"] : ["microphone", "accessibility", "input_monitoring"];
@@ -63,11 +59,10 @@ export function PermissionsStep({ next, back }: StepProps) {
         </StepFooter>
       }
     >
-      <div className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-raised" aria-live="polite">
+      <div className="overflow-hidden rounded-[12px] bg-group py-1" aria-live="polite">
         {required.map(kind => (
           <SettingRow
             key={kind}
-            icon={icons[kind]}
             title={t(`permissions.${kind}.title`)}
             description={t(`permissions.${kind}.body`)}
             control={permissions === undefined ? null : (

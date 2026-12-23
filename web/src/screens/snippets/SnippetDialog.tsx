@@ -57,7 +57,7 @@ export function SnippetDialog({ snippet, onClose, onSaved }: { snippet: Snippet 
       actions={<>
         {error && <span role="alert" className="mr-auto text-[13px] text-danger">{error}</span>}
         <Button variant="ghost" onClick={onClose}>{tApp("actions.cancel")}</Button>
-        <Button variant="primary" loading={busy} onClick={() => save()}>{tApp("actions.save")}</Button>
+        <Button variant="primary" loading={busy} onClick={() => save()}>{existing ? tApp("actions.save") : t("add")}</Button>
       </>}
     >
       <form onSubmit={save} className="flex flex-col gap-5 pb-2">
@@ -74,7 +74,7 @@ export function SnippetDialog({ snippet, onClose, onSaved }: { snippet: Snippet 
           </div>
         </FieldGroup>
         {hasTags && (
-          <div className="rounded-[10px] border border-line bg-surface px-4 py-3">
+          <div className="rounded-[10px] bg-tint px-4 py-3">
             <div className="sz-label mb-1.5">{t("dialog.preview")}</div>
             <p className="text-[14px] leading-relaxed whitespace-pre-wrap text-ink-2" data-selectable><SnippetText text={content} previews={previews} /></p>
           </div>

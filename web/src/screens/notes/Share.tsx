@@ -59,7 +59,7 @@ export function SharedLine({ note }: { note: Note }) {
   const here = (details?.here ?? []).filter(person => now - person.at < hereWindow).map(person => person.name || person.email || t("share.someone"));
   if (here.length) parts.push(t("share.line.here", { count: here.length, names: here.slice(0, 3).join(", ") }));
   return (
-    <p className={cx("mt-2 flex flex-wrap gap-x-5 text-[13px]", sharing.live ? "text-accent-ink" : "text-muted")} aria-live="polite">
+    <p className="mt-2 flex flex-wrap gap-x-5 text-[13px] text-muted" aria-live="polite">
       {parts.map(part => <span key={part}>{part}</span>)}
     </p>
   );
@@ -102,14 +102,14 @@ export function Invitations({ onOpen }: { onOpen: (sharedId: string) => void }) 
       <h3 className="sz-title mb-2">{t("share.invitations.title")}</h3>
       <ul className="flex flex-col gap-2">
         {invitations.map(invitation => (
-          <li key={invitation.id} className="rounded-[8px] border border-line bg-raised px-3 py-2.5">
+          <li key={invitation.id} className="rounded-[8px] bg-group px-3 py-2.5">
             {/* The inviter picks their own name, so their verified email address is always shown with it. */}
             <p className="text-[13px] text-ink">{invitation.from?.name && invitation.from.email
               ? t("share.invitations.from_named", { name: invitation.from.name, email: invitation.from.email, title: invitation.note.title || t("untitled") })
               : t("share.invitations.from", { name: invitation.from?.email || invitation.from?.name || t("share.someone"), title: invitation.note.title || t("untitled") })}</p>
             <p className="mt-0.5 text-[12px] text-muted">{t(`share.role.${invitation.role}`)}</p>
             <div className="mt-2 flex gap-2">
-              <Button size="sm" variant="primary" loading={busy === invitation.id} onClick={() => answer(invitation, true)}>{t("share.invitations.accept")}</Button>
+              <Button size="sm" loading={busy === invitation.id} onClick={() => answer(invitation, true)}>{t("share.invitations.accept")}</Button>
               <Button size="sm" variant="ghost" disabled={busy === invitation.id} onClick={() => answer(invitation, false)}>{t("share.invitations.decline")}</Button>
             </div>
           </li>
@@ -181,6 +181,7 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
   const stop = () => {
     if (!backend || !sharing.link) return;
     const id = sharing.link.id;
+    onClose();
     confirm({
       title: t(owner ? "share.stop_confirm.title" : "share.leave_confirm.title", { title: note.title || t("untitled") }),
       description: t(owner ? "share.stop_confirm.description" : "share.leave_confirm.description"),
@@ -190,7 +191,6 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
           await backend.mutation(owner ? "notes:unshare" : "notes:leave", { id });
           await invoke("notes_unlink_shared", { id: note.id });
           notify({ tone: "success", title: t(owner ? "share.stopped" : "share.left") });
-          onClose();
         } catch (failure) { notify({ tone: "danger", title: t("share.failed_action"), description: shareError(t, failure) }); throw failure; }
       },
     });
@@ -241,9 +241,9 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
       <div>
         <span className="sz-title">{t("share.people")}</span>
         {!details ? <div className="flex justify-center py-4 text-muted"><Spinner size={16} /></div> : (
-          <ul className="mt-2 divide-y divide-line">
+          <ul className="mt-1">
             {details.members.map(member => (
-              <li key={member.id} className="flex items-center gap-3 py-2.5">
+              <li key={member.id} className="flex min-h-11 items-center gap-3 py-1.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] text-ink">{member.name || member.email}{member.you && <span className="ml-2 text-[12px] text-muted">{t("share.you")}</span>}</p>
                   {member.name && member.email && <p className="truncate text-[12px] text-muted">{member.email}</p>}
@@ -259,7 +259,7 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
               </li>
             ))}
             {details.invitations.map(invitation => (
-              <li key={invitation.id} className="flex items-center gap-3 py-2.5">
+              <li key={invitation.id} className="flex min-h-11 items-center gap-3 py-1.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] text-ink-2">{invitation.email}</p>
                   <p className="flex gap-3 text-[12px] text-muted"><span>{t("share.pending")}</span><span>{t(`share.role.${invitation.role}`)}</span></p>

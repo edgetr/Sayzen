@@ -12,16 +12,16 @@ export function Kbd({ children, className }: { children: ReactNode; className?: 
   );
 }
 
-/** A quiet tag: what something is, or its state in a word. */
+/** A state in a word, for an exception the person should notice. The usual case gets no tag. */
 export function Chip({ tone = "plain", children, className }: { tone?: "plain" | "accent" | "success" | "warning" | "danger"; children: ReactNode; className?: string }) {
   const tones = {
-    plain: "border-line bg-surface text-ink-2",
-    accent: "border-transparent bg-tint text-accent-ink",
-    success: "border-transparent bg-success-tint text-success",
-    warning: "border-transparent bg-warning-tint text-warning",
-    danger: "border-transparent bg-danger-tint text-danger",
+    plain: "bg-tint text-ink-2",
+    accent: "bg-tint text-accent-ink",
+    success: "bg-success-tint text-success",
+    warning: "bg-warning-tint text-warning",
+    danger: "bg-danger-tint text-danger",
   };
-  return <span className={cx("inline-flex h-[22px] items-center gap-1 rounded-[6px] border px-2 text-[12px] font-medium whitespace-nowrap", tones[tone], className)}>{children}</span>;
+  return <span className={cx("inline-flex h-[22px] items-center gap-1 rounded-[6px] px-2 text-[12px] font-medium whitespace-nowrap", tones[tone], className)}>{children}</span>;
 }
 
 export function ProgressBar({ value, className }: { value: number | null; className?: string }) {
@@ -38,7 +38,7 @@ export function ProgressBar({ value, className }: { value: number | null; classN
 /** A segmented control for switching between a few views; the raised segment slides to the chosen one. */
 export function Tabs<T extends string>({ value, onChange, options, className }: { value: T; onChange: (value: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
   return (
-    <div role="tablist" className={cx("relative inline-flex rounded-[8px] border border-line bg-surface p-0.5", className)}>
+    <div role="tablist" className={cx("relative inline-flex rounded-[8px] bg-track p-0.5", className)}>
       <SelectionIndicator selected={value} className="rounded-[6px] bg-raised shadow-[0_1px_2px_rgb(0_0_0/8%),0_0_0_0.5px_var(--color-line)]" />
       {options.map(option => (
         <button

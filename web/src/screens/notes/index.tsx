@@ -7,7 +7,7 @@ import { useShared } from "@/lib/shared";
 import { useNative } from "@/lib/useNative";
 import { Button, ConfirmDialog, EmptyState, IconButton, LoadError, Menu, PageHeader, SearchField, Spinner, cx, useToast } from "@/ui";
 import { NoMatch } from "@/screens/library-shared";
-import { relative, useNow } from "../home/types";
+import { useNow } from "../home/types";
 import { Ask } from "./Ask";
 import { NoteEditor, type Replacement } from "./Editor";
 import { MeetingFacts, MeetingTranscript, meetingInfo } from "./Meeting";
@@ -124,7 +124,6 @@ export default function Notes() {
               <RiLayoutLeftLine size={18} />
             </IconButton>
             <h1 className="text-[18px] leading-none font-semibold tracking-[-0.015em] text-ink">{t("title")}</h1>
-            <span className="sz-label truncate">{t("count", { count: all.length })}</span>
           </div>
           <Button variant="primary" size="sm" icon={<RiAddLine size={16} />} loading={creating} onClick={create}>{t("new")}</Button>
         </header>
@@ -148,8 +147,8 @@ export default function Notes() {
                             <time className="sz-label shrink-0" dateTime={new Date(note.updated_at).toISOString()}>{shortWhen(note.updated_at, now, i18n.language)}</time>
                           </span>
                           <span className="mt-0.5 flex items-baseline gap-2.5">
-                            <span className={cx("sz-label shrink-0", note.kind !== "note" && "!text-accent-ink")}>{t(`kind.${note.kind}`)}</span>
-                            {note.shared && <span className="sz-label shrink-0 !text-accent-ink">{t("share.shared")}</span>}
+                            {note.kind !== "note" && <span className="sz-label shrink-0 !text-ink-2">{t(`kind.${note.kind}`)}</span>}
+                            {note.shared && <span className="sz-label shrink-0 !text-ink-2">{t("share.shared")}</span>}
                             <span className="truncate text-[12.5px] text-muted">{note.preview}</span>
                           </span>
                         </button>
@@ -222,8 +221,6 @@ function shortWhen(at: number, now: number, language: string) {
   return shortWhenFormat(language, "day").format(date);
 }
 
-type SaveState = "saved" | "saving" | "failed";
-
 /** The chat part of notes_get (and notes_undo, which answers the same way). */
 const threadOf = (value: Note): NoteThread => ({
   id: value.id, chat: value.chat ?? [], thinking: !!value.thinking, error: value.error ?? null, tasks: value.tasks ?? [],
@@ -232,14 +229,13 @@ const threadOf = (value: Note): NoteThread => ({
 
 /** One note: its title, its text, and Sayzen at its foot. Typing saves on its own a moment after it stops. */
 function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObject<boolean>; onDelete: () => void }) {
-  const { t, i18n } = useTranslation("notes");
+  const { t } = useTranslation("notes");
   const notify = useToast();
-  const now = useNow(30_000);
   const [note, setNote] = useState<Note | null>(null);
   const [thread, setThread] = useState<NoteThread | null>(null);
   const [title, setTitle] = useState("");
   const [replacement, setReplacement] = useState<Replacement | null>(null);
-  const [save, setSave] = useState<SaveState>("saved");
+  const [saveFailed, setSaveFailed] = useState(false);
   const titleField = useRef<HTMLInputElement>(null);
   // What waits to be saved, the version the engine last confirmed, and the save under way.
   const pending = useRef<{ title?: string; body?: string } | null>(null);
@@ -285,13 +281,12 @@ function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObj
     const change = pending.current;
     if (!change) return !failed.current;
     pending.current = null;
-    setSave("saving");
     let ok = true;
     saving.current = invoke<Note>("notes_update", { id, ...change, base_updated_at: base.current }).then(saved => {
       failed.current = false;
       base.current = saved.updated_at; setNote(current => current ? { ...current, ...saved, chat: current.chat } : current);
       setThread(current => current ? { ...current, can_undo: saved.can_undo } : current);
-      if (!pending.current) setSave("saved");
+      if (!pending.current) setSaveFailed(false);
     }, async (failure: BridgeError) => {
       if (failure?.code === "conflict") {
         // Sayzen changed the note since this page last saw it: its version stays, and the person's own version is kept
@@ -308,16 +303,16 @@ function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObj
             await invoke<Note>("notes_update", { id: created.id, ...kept });
           }
           notify({ tone: "danger", title: t("conflict") });
-        } catch { pending.current = { ...draft, ...(pending.current ?? {}) }; ok = false; setSave("failed"); return; }
+        } catch { pending.current = { ...draft, ...(pending.current ?? {}) }; ok = false; setSaveFailed(true); return; }
         // What was typed is in the draft; this note shows Sayzen's version, and nothing waits to overwrite it.
         pending.current = null; window.clearTimeout(timer.current);
-        setSave("saved");
+        setSaveFailed(false);
         invoke<Note>("notes_get", { id }).then(show, () => {});
       } else {
         // Kept to be saved again, under anything typed since.
         pending.current = { ...change, ...pending.current };
         failed.current = true; ok = false;
-        setSave("failed");
+        setSaveFailed(true);
         window.clearTimeout(timer.current);
         // Tried again while the note is open; leaving it tries once more (below), then stops.
         if (shown.current) timer.current = window.setTimeout(() => { void flush(); }, 3_000);
@@ -329,7 +324,6 @@ function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObj
 
   const schedule = (change: { title?: string; body?: string }) => {
     pending.current = { ...pending.current, ...change };
-    setSave("saving");
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => { void flush(); }, 500);
   };
@@ -416,7 +410,6 @@ function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObj
     renaming.current = { timer: window.setTimeout(send, 600), send };
   };
 
-  const meta = useMemo(() => note ? relative(note.updated_at, i18n.language, now) : "", [note, i18n.language, now]);
   const meeting = useMemo(() => note?.kind === "meeting" ? meetingInfo(note.meeting) : null, [note?.kind, note?.meeting]);
   const annotation = useMemo(() => annotationInfo(note?.annotation), [note?.annotation]);
   if ((!note || !thread) && loadError) return <div className="min-w-0"><LoadError error={loadError} onRetry={open} /></div>;
@@ -429,18 +422,14 @@ function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObj
   return (
     // From under the bar to the window's foot, so a short note still has the ask box at the bottom of the window.
     <article className="flex min-h-[calc(100vh-52px)] min-w-0 flex-col">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 items-baseline gap-4 whitespace-nowrap">
-          <span className={cx("sz-label", note.kind !== "note" && "!text-accent-ink")}>{t(`kind.${note.kind}`)}</span>
-          {/* The three states share one cell, as wide as the longest, and come before the edited time, whose length
-              changes as you type: so neither moves the other. */}
-          <span className={cx("sz-status inline-grid", save === "failed" && "!text-warning")}>
-            {(["saved", "saving", "save_failed"] as const).map(word => <span key={word} aria-hidden className="invisible [grid-area:1/1]">{t(word)}</span>)}
-            <span className="[grid-area:1/1]" aria-live="polite">{t(save === "saving" ? "saving" : save === "failed" ? "save_failed" : "saved")}</span>
-          </span>
-          <span className="sz-label truncate">{t("edited", { when: meta })}</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
+      <div className="flex items-start gap-4">
+        <input ref={titleField} value={title} placeholder={t("title_placeholder")} aria-label={t("title_placeholder")} spellCheck readOnly={!writable}
+          onChange={event => retitle(event.target.value)}
+          onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); document.querySelector<HTMLElement>("[data-note-body]")?.focus(); } }}
+          className="min-w-0 flex-1 bg-transparent text-[32px] leading-[1.15] font-semibold tracking-[-0.015em] text-ink outline-none placeholder:text-faint" />
+        <div className="flex h-9 shrink-0 items-center gap-1">
+          {/* Typing saves by itself; only a save that failed is said. */}
+          <span className="sz-status mr-2 !text-warning" aria-live="polite">{saveFailed && t("save_failed")}</span>
           <Button size="sm" variant="ghost" icon={<RiUserSharedLine size={15} />} onClick={() => setSharingOpen(true)}>{t("share.share")}</Button>
           <Menu
             items={[{ label: t("delete"), icon: <RiDeleteBinLine size={17} />, danger: true, onSelect: onDelete }]}
@@ -450,10 +439,6 @@ function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObj
       </div>
       <SharedLine note={note} />
       <ShareDialog open={sharingOpen} onClose={() => setSharingOpen(false)} note={note} flush={flush} />
-      <input ref={titleField} value={title} placeholder={t("title_placeholder")} aria-label={t("title_placeholder")} spellCheck readOnly={!writable}
-        onChange={event => retitle(event.target.value)}
-        onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); document.querySelector<HTMLElement>("[data-note-body]")?.focus(); } }}
-        className="mt-3 w-full bg-transparent text-[32px] leading-[1.15] font-semibold tracking-[-0.015em] text-ink outline-none placeholder:text-faint" />
       {meeting && <MeetingFacts info={meeting} noteId={note.id} />}
       {sharing.synced && sharing.link ? (
         <SharedEditorView link={sharing.link} editable={sharing.canWrite} placeholder={t("body_placeholder")} label={t("body_label")} className="mt-5 flex-1 pb-10"

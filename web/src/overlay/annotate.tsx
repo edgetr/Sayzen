@@ -13,7 +13,7 @@ type T = (key: string, values?: Record<string, unknown>) => string;
 /** WebCoordinator.annotateResultPayload. */
 export type AnnotationResult = {
   /** Which card this is: Send names it, so a card the result changed under can't send. */
-  id: string; state: string; revision?: number; durationMs: number; summary: string; transcript: string;
+  id: string; state: string; revision?: number; summary: string; transcript: string;
   frames: { id: string; timeMs: number; reason: "ink" | "change" | "pause" | "start" | "end"; thumbnail: string }[];
   agents: { id: string; name: string; connected: boolean }[];
   defaultAgent: string | null;
@@ -75,7 +75,7 @@ export function AnnotateWorking({ notchWidth, t }: { notchWidth: number; t: T })
   );
 }
 
-/** The frames picked, each with its time and why; × takes one out before anything is sent. */
+/** The frames picked, Remove takes one out before anything is sent. */
 function Frames({ result, t, removable }: { result: AnnotationResult; t: T; removable: boolean }) {
   const remove = (id: string) => () => { invoke("annotate_remove_frame", { id }).catch(() => {}); };
   if (!result.frames.length) return <p className="sz-context">{t("annotate.no_frames")}</p>;
@@ -84,7 +84,6 @@ function Frames({ result, t, removable }: { result: AnnotationResult; t: T; remo
       {result.frames.map((frame, index) => (
         <figure key={frame.id} className="sz-frame">
           <img src={frame.thumbnail} alt={t("annotate.frame_alt", { number: index + 1, time: formatDuration(frame.timeMs) })} />
-          <figcaption><b>{formatDuration(frame.timeMs)}</b> {t(`annotate.reason.${frame.reason}`)}</figcaption>
           {removable && <button className="sz-mini" aria-label={t("annotate.remove_frame", { number: index + 1 })} onClick={remove(frame.id)}>{t("annotate.remove")}</button>}
         </figure>
       ))}
@@ -103,7 +102,7 @@ export function AnnotateResultCard({ annotate, result, t }: { annotate: Annotate
   const message = annotate.message ? t(`annotate.message.${annotate.message}`, { detail: annotate.detail ?? "" }) : "";
   return (
     <Card
-      meta={<Meta items={[t("annotate.label"), formatDuration(annotate.durationMs ?? result?.durationMs ?? 0), t("annotate.frames", { count: annotate.frames ?? 0 })]} />}
+      meta={<Meta items={[t("annotate.label")]} />}
       body={result?.summary ?? t("annotate.loading")}
       extra={result && <div className="sz-approval-content">
         <Frames result={result} t={t} removable />
@@ -160,7 +159,7 @@ export function AnnotateSendCard({ result, onSend, onBack, t }: { result: Annota
       </div>}
       actions={<>
         {/* Clicked, like every confirmation but the held-key question's own: Return stays with the app in front. */}
-        <KeyButton primary onClick={onSend}>{t("send")}</KeyButton>
+        <KeyButton primary onClick={onSend}>{t("annotate.send_to", { agent: confirmation.agentName })}</KeyButton>
         <KeyButton onClick={onBack}>{t("annotate.back")}</KeyButton>
       </>} />
   );

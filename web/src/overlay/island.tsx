@@ -12,14 +12,14 @@ import { agentNames } from "@/lib/agents";
 import { folderName } from "@/lib/paths";
 import { describeRepeat, type Repeat } from "@/screens/home/types";
 import { FOLD_EASE, Row, Step, ToolLine, decisionMs, measurePress, primaryArgument, toolName, toolWords, type Pressed, type ToolCall } from "./activity";
-import { Answer, Card, Elapsed, Island, KeyButton, Listen, Meta, Progress, Roll, formatDuration, type Ease, type TurnMemory } from "./components";
+import { Answer, Card, Elapsed, Island, KeyButton, Listen, Meta, Progress, type Ease, type TurnMemory } from "./components";
 import { useInterfaceLanguage } from "./language";
 import { ConversationView } from "./conversation";
 import { AssistantWorkView, sessionTasks, taskWorking } from "./tasks";
-import { AgentMarker, Usage } from "./marker";
+import { AgentMarker } from "./marker";
 import { MeetingCard, MeetingDone, MeetingMarker, MeetingOffer, MeetingStrip } from "./meeting";
 import { AnnotateBar, AnnotateFailed, AnnotateResultCard, AnnotateSendCard, AnnotateWorking, useAnnotationResult, type AnnotationResult } from "./annotate";
-import { capturing, currentSnapshot, setHooks, useSnapshot, type AgentPermission, type Billing, type Computer, type ComputerPractice, type Snapshot } from "./native";
+import { capturing, currentSnapshot, setHooks, useSnapshot, type AgentPermission, type Computer, type ComputerPractice, type Snapshot } from "./native";
 import { reducedMotion } from "./stream";
 import { lineParts, namedHidden, returnAnswers, shownLines } from "./approvals";
 
@@ -58,7 +58,7 @@ type Notice = {
   /** Sayzen's own notes (agent "sayzen"): from the pulse or a schedule, and whether the pulse found nothing new. */
   source?: "pulse" | "schedule"; quiet?: boolean;
   taskTitle?: string; summary?: string; line?: string; answer?: string; folder?: string; canOpen?: boolean; modelLabel?: string;
-  durationMs?: number; iconUrl?: string; billing?: Billing;
+  iconUrl?: string;
 };
 type ReplyKey = { keys?: string[]; press?: boolean; doubleTap?: boolean } | null;
 type TaskRow = { id: string; agent?: string; title?: string; project?: string };
@@ -648,22 +648,6 @@ function useSeenToEnd<E extends HTMLElement>(key: string, onSeen: (key: string, 
   return [ref, seen] as const;
 }
 
-/** What the account has left (5-hour and weekly windows) on a subscription, or what an API run cost. */
-function billingText(billing: Billing | null | undefined, t: T): string[] {
-  if (!billing) return [];
-  if (billing.kind === "api") return [`$${billing.costUsd < 0.01 ? billing.costUsd.toFixed(3) : billing.costUsd.toFixed(2)}`];
-  return [billing.fiveHour !== undefined ? t("usage_five_hour", { value: Math.round(billing.fiveHour) }) : "",
-          billing.weekly !== undefined ? t("usage_week", { value: Math.round(billing.weekly) }) : ""].filter(Boolean);
-}
-
-/** The marker's usage: the first window left on a subscription, or the cost so far, its number rolling. */
-function usageNode(billing: Billing | null | undefined, t: T): ReactNode {
-  if (!billing) return undefined;
-  if (billing.kind === "api") return <span className="sz-usage"><Roll value={billingText(billing, t)[0]} /></span>;
-  const [key, value] = billing.fiveHour !== undefined ? ["usage_five_hour", billing.fiveHour] : billing.weekly !== undefined ? ["usage_week", billing.weekly] : [];
-  return key ? <Usage text={mark => t(key, { value: mark })} value={String(Math.round(value as number))} /> : undefined;
-}
-
 type Respond = (requestId: string, decision: "allow_once" | "always_allow" | "deny") => void;
 type RespondPermission = (request: AgentPermission, decision: "allow" | "always" | "deny") => void;
 type OnSeen = (key: string, seen: boolean) => void;
@@ -787,7 +771,7 @@ function chooseView({ snapshot, approval, permission, decided, notice, tasks, ca
     ) };
   }
 
-  // An agent finished: who, how long it took, its summary, and what you can do next.
+  // An agent finished: who, its summary, and what you can do next.
   if (notice) {
     const { notice: n, replyKey } = notice;
     const agent = n.agentName || agentNames[n.agent ?? ""] || t("agent_fallback");
@@ -795,7 +779,7 @@ function chooseView({ snapshot, approval, permission, decided, notice, tasks, ca
     const open = () => invoke("open_agent_task", { taskId: n.taskId }).then(() => invoke("close_command_modal")).catch(() => {});
     return { key: `notice:${n.id}`, node: (
       <Card
-        meta={<Meta items={[agent, ...billingText(n.billing, t), !finished && t("failed_short")]} />}
+        meta={<Meta items={[agent, !finished && t("failed_short")]} />}
         text={n.answer || n.summary || n.line || n.taskTitle}
         actions={<>
           {n.canOpen && <KeyButton primary onClick={open}>{t("open")}</KeyButton>}
@@ -803,7 +787,6 @@ function chooseView({ snapshot, approval, permission, decided, notice, tasks, ca
           <span className="spacer" />
           {replyHint(replyKey, t)}
         </>}
-        time={n.durationMs ? <span className="sz-elapsed">{formatDuration(n.durationMs)}</span> : undefined}
         follow
       />
     ) };
@@ -832,7 +815,7 @@ function agentsView(snapshot: Snapshot, tasks: Record<string, TaskRow>, t: T): V
   if (snapshot.agentsWorking.length && snapshot.agentsExpanded) {
     return { key: "agents-expanded", node: <AgentCards working={snapshot.agentsWorking.slice(0, 3)} tasks={tasks} t={t} /> };
   }
-  // Minimised: the agents' icons left of the notch; the step and the usage of the one that started first right of
+  // Minimised: the agents' icons left of the notch; the step of the one that started first right of
   // it; its clock on a slim row below.
   if (snapshot.agentsWorking.length) {
     const working = snapshot.agentsWorking;
@@ -840,7 +823,7 @@ function agentsView(snapshot: Snapshot, tasks: Record<string, TaskRow>, t: T): V
     const since = Math.min(...working.map(agent => agent.startedAtMs ?? Date.now()));
     const agents = [...new Map(working.map(agent => [agent.agent, agent])).values()].map(agent => ({ key: agent.agent, iconUrl: agent.iconUrl, label: agent.agentName }));
     return { key: "agents", compact: true, ease: MARKER_EASE, node: (
-      <AgentMarker agents={agents} progress={lead.progress} usage={usageNode(lead.billing, t)} since={since} notchWidth={snapshot.notchWidth}
+      <AgentMarker agents={agents} progress={lead.progress} since={since} notchWidth={snapshot.notchWidth}
         title={t("agents_working", { count: working.length })} awake={snapshot.awake ? t("awake") : undefined} />
     ) };
   }
@@ -854,7 +837,6 @@ function AgentCards({ working, tasks, t }: { working: Snapshot["agentsWorking"];
   const summary = working.find(item => item.taskId === chosen) ?? working[0];
   const row = tasks[summary.taskId];
   const project = summary.project || row?.project;
-  const billing = billingText(summary.billing, t);
   const open = () => invoke("open_agent_task", { taskId: summary.taskId }).catch(() => {});
   const stop = () => invoke("stop_agent_task", { taskId: summary.taskId }).catch(() => {});
   const name = summary.agentName || agentNames[summary.agent] || t("agent_fallback");
@@ -871,7 +853,7 @@ function AgentCards({ working, tasks, t }: { working: Snapshot["agentsWorking"];
         </div>
       )}
       <Card key={summary.taskId}
-        meta={<Meta items={[name, ...(billing.length ? billing : [project && { project: folderName(project) }])]} />}
+        meta={<Meta items={[name, project && { project: folderName(project) }]} />}
         corner={summary.progress && <Progress current={summary.progress.current} total={summary.progress.total} />}
         body={summary.title || row?.title}
         actions={<><KeyButton onClick={open}>{t("open_task")}</KeyButton><KeyButton onClick={stop}>{t("stop")}</KeyButton></>}
@@ -921,7 +903,7 @@ function drawingMark(mark: unknown): string {
   if (mark && typeof mark === "object") {
     const { kind, label, x, y, w, h } = mark as Record<string, unknown>;
     if (typeof kind === "string" && typeof label === "string" && [x, y, w, h].every(Number.isInteger)) {
-      return [kind, label && JSON.stringify(label), "·", "x=" + x, "y=" + y, "w=" + w, "h=" + h].filter(Boolean).join(" ");
+      return [kind, label && JSON.stringify(label), "x=" + x, "y=" + y, "w=" + w, "h=" + h].filter(Boolean).join(" ");
     }
   }
   return JSON.stringify(mark);
@@ -1019,6 +1001,7 @@ function WindowPicture({ src, loaded, onReady, t, drawing }: { src: string; draw
 function ToolCard({ approval, respond, onSeen, t, pressed, inline }: { approval: Approval; respond: Respond; onSeen: OnSeen; t: T; pressed?: string; inline?: boolean }) {
   const subject = approval.subject;
   const computer = subject?.kind === "computer";
+  const own = toolName(approval.serverId ?? "", approval.toolName ?? "", "", t, approval.arguments ?? {});
   // Sending an image is a separate approval. An absent or unreadable preview must never be sent.
   const [image, setImage] = useState<{ id: string; loaded: boolean }>();
   const sending = computer && !!approval.preview;
@@ -1049,16 +1032,19 @@ function ToolCard({ approval, respond, onSeen, t, pressed, inline }: { approval:
     || (subject?.kind === "schedule" && subject.op === "delete");
   return (
     <Card inline={inline}
-      meta={computer ? undefined : <Meta items={[approval.serverName, approval.toolName]} />}
+      // Sayzen's own tools say what they do in the question. Any other server is always named: only these three ids are
+      // reserved, so a server of the person's own can be called "gmail" and offer Gmail's tool names.
+      meta={computer || (own && ["sayzen", "system", "web"].includes(approval.serverId ?? "")) ? undefined
+        : <Meta items={[approval.serverName, !own && approval.toolName]} />}
       body={computer ? computerQuestion(approval, t)
         : subject ? t(subject.kind === "schedule" ? `schedule_card.${subject.op}` : `shared_note.${subject.op}`)
-        : t("tool_title", { tool: toolName(approval.serverId ?? "", approval.toolName ?? "", approval.toolTitle || approval.toolName || "", t, approval.arguments ?? {}) })}
+        : own ? `${own}?` : t("tool_title", { tool: approval.toolTitle || approval.toolName || "" })}
       extra={subject ? <SubjectLines subject={subject} args={approval.arguments} box={detail as RefObject<HTMLDivElement | null>} t={t} preview={preview} />
         : <ArgumentLines args={approval.arguments} box={detail as RefObject<HTMLPreElement | null>} t={t} />}
       actions={<>
         <KeyButton primary danger={removes} keyLabel={keys.allow} choice="allow_once" pressed={pressed === "allow_once"}
           clickOnly={computer} disabled={!seen || failed} onClick={answer("allow_once")}>{t(computer ? "allow_once" : "allow")}</KeyButton>
-        {!computer && approval.allowsAlwaysAllow !== false && <KeyButton choice="always_allow" pressed={pressed === "always_allow"} disabled={!seen} onClick={answer("always_allow")}>{t("always")}</KeyButton>}
+        {!computer && approval.allowsAlwaysAllow !== false && <KeyButton choice="always_allow" pressed={pressed === "always_allow"} disabled={!seen} onClick={answer("always_allow")}>{t("always_allow")}</KeyButton>}
         <KeyButton keyLabel={keys.deny} choice="deny" pressed={pressed === "deny"} clickOnly={computer} onClick={answer("deny")}>{t("deny")}</KeyButton>
         {computer && ready && !seen && <KeyButton onClick={review}>{t("computer.scroll")}</KeyButton>}
       </>} />
@@ -1122,9 +1108,9 @@ function PictureCard({ approval, respond, onSeen, t }: { approval: Approval; res
     its end. */
 function PermissionCard({ permission, respond, onSeen, t, pressed }: { permission: AgentPermission; respond: RespondPermission; onSeen: OnSeen; t: T; pressed?: string }) {
   const [detail, seen] = useSeenToEnd<HTMLPreElement>(`permission:${permission.id}`, onSeen);
-  const body = permission.kind === "command" ? t("wants_command", { agent: permission.agentName })
-    : permission.kind === "edit" ? t("wants_edit", { agent: permission.agentName })
-    : t("wants_tool", { agent: permission.agentName, tool: permission.tool });
+  const body = permission.kind === "command" ? t("wants_command")
+    : permission.kind === "edit" ? t("wants_edit")
+    : t("wants_tool", { tool: permission.tool });
   const [head, ...rest] = permission.detail.split("\n");
   const links = Array.isArray(permission.throughLinks) ? permission.throughLinks.filter(link => typeof link?.path === "string" && typeof link.target === "string") : [];
   return (
@@ -1139,7 +1125,7 @@ function PermissionCard({ permission, respond, onSeen, t, pressed }: { permissio
       </>}
       actions={<>
         <KeyButton primary choice="allow" pressed={pressed === "allow"} disabled={!seen} onClick={() => respond(permission, "allow")}>{t("allow")}</KeyButton>
-        {permission.allowsAlways && <KeyButton choice="always" pressed={pressed === "always"} disabled={!seen} onClick={() => respond(permission, "always")}>{t("always")}</KeyButton>}
+        {permission.allowsAlways && <KeyButton choice="always" pressed={pressed === "always"} disabled={!seen} onClick={() => respond(permission, "always")}>{t("always_allow")}</KeyButton>}
         <KeyButton choice="deny" pressed={pressed === "deny"} onClick={() => respond(permission, "deny")}>{t("deny")}</KeyButton>
       </>}
       time={<Elapsed since={permission.startedAtMs} />} />

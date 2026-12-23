@@ -65,7 +65,7 @@ export function ComputerUse() {
   };
   return <>
     {!hasKey && (
-      <Section title={t("computer.provider")} description={t("computer.free")}>
+      <Section title={t("computer.provider")}>
         {/* A provider change must discard any draft before showing the next form. */}
         <ApiKey key={selected} provider={selected} saved={false} onChanged={reloadProvider}
           missingTitle={t("computer.key", { provider: name })} />
@@ -74,11 +74,11 @@ export function ComputerUse() {
     <Section title={t("computer.title")}>
       <SettingRow
         title={t("computer.control")}
-        description={t("computer.scope")}
+        hint={t("computer.scope")}
         control={<Toggle checked={data.enabled} disabled={busy === "toggle" || (!data.enabled && !canUse)}
           label={t("computer.control")} onChange={configure} />}
       >
-        <div className="space-y-1 text-[13px] leading-5 text-ink-2">
+        <div className="space-y-1 text-[12.5px] leading-[1.45] text-muted">
           <p>{t("computer.privacy", { provider: name })}</p>
           <p>{t(!data.enabled && !data.screen && settings?.commands_see_screen ? "computer.commands_off" : "computer.commands")}</p>
         </div>
@@ -86,16 +86,16 @@ export function ComputerUse() {
       {error || permissionError ? (
         <LoadError error={error ?? permissionError!} onRetry={refresh} />
       ) : !hasKey ? null : !data.accessibility ? (
-        <SettingRow title={t("computer.access")} description={t("computer.access_note")} control={allow("accessibility")}>
+        <SettingRow title={t("computer.access")} control={allow("accessibility")}>
           <AccessHelp refresh={refresh} />
         </SettingRow>
       ) : data.enabled && permissions?.microphone === false ? (
-        <SettingRow title={t("computer.mic")} description={t("computer.mic_note")} control={allow("microphone")} />
+        <SettingRow title={t("computer.mic")} control={allow("microphone")} />
       ) : data.enabled && missingModel ? (
-        <SettingRow title={t("computer.speech")} description={t("computer.speech_note")}
+        <SettingRow title={t("computer.speech")}
           control={<Button size="sm" onClick={() => go("settings", "dictation")}>{t("nav.dictation")}</Button>} />
       ) : data.enabled && (
-        <SettingRow title={t("computer.sample")} description={t("computer.sample_note")}
+        <SettingRow title={t("computer.sample")} hint={t("computer.sample_note")}
           control={<Button size="sm" loading={busy === "sample"} disabled={!!busy} onClick={sample}>{t("computer.open")}</Button>}>
           <div className="space-y-2 text-[13px] leading-5">
             <p className="flex flex-wrap items-center gap-1.5 text-ink-2">
@@ -104,25 +104,14 @@ export function ComputerUse() {
                 {t(conversation?.activation === "double_tap_toggle" ? "computer.double" : "computer.press")}
               </> : t("computer.talk")}
             </p>
-            <div className="space-y-1 border-l-2 border-line-strong pl-3 text-ink" data-selectable>
-              <p>{t("computer.show")}</p>
-              <p>{t("computer.change")}</p>
-              <p>{t("computer.correct")}</p>
-            </div>
+            <Says lines={["show", "change", "correct"]} />
             <p className="text-muted">{t("computer.stop")}</p>
-            <p className="pt-1 text-ink-2">{t("computer.background")}</p>
-            <p className="border-l-2 border-line-strong pl-3 text-ink" data-selectable>{t("computer.replace")}</p>
           </div>
         </SettingRow>
       )}
       {data.enabled && (
-        <SettingRow title={t("computer.drawing")} description={t("computer.drawing_note")}>
-          <div className="space-y-1 border-l-2 border-line-strong pl-3 text-[13px] leading-5 text-ink" data-selectable>
-            <p>{t("computer.circle")}</p>
-            <p>{t("computer.explain")}</p>
-            <p>{t("computer.sketch")}</p>
-            <p>{t("computer.editor")}</p>
-          </div>
+        <SettingRow title={t("computer.drawing")} hint={t("computer.drawing_note")}>
+          <Says lines={["circle", "explain", "sketch", "editor"]} />
         </SettingRow>
       )}
       {data.enabled && !data.screen && (
@@ -130,4 +119,10 @@ export function ComputerUse() {
       )}
     </Section>
   </>;
+}
+
+/** Things to say, as the person would say them. */
+function Says({ lines }: { lines: string[] }) {
+  const { t } = useT();
+  return <ul className="space-y-1 text-[13px] leading-5 text-ink-2" data-selectable>{lines.map(line => <li key={line}>{t(`computer.${line}`)}</li>)}</ul>;
 }

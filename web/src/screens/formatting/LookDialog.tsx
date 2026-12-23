@@ -9,11 +9,12 @@ import type { BuiltInRule } from "./model";
 /** The engine keeps at most this many characters of extra instructions (FormattingRules.validated). */
 export const PROMPT_LIMIT = 500;
 
-/** Extra instructions for the AI, with a character count. */
+/** Extra instructions for the AI. The character count shows only once the limit is near. */
 export function Instructions({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) {
   const { t } = useTranslation("formatting");
+  const used = [...value].length;
   return (
-    <FieldGroup label={t("dialog.instructions")} htmlFor={id} hint={t("dialog.instructions_count", { used: [...value].length, limit: PROMPT_LIMIT })}>
+    <FieldGroup label={t("dialog.instructions")} htmlFor={id} hint={used >= PROMPT_LIMIT * 0.9 && t("dialog.instructions_count", { used, limit: PROMPT_LIMIT })}>
       <TextArea id={id} value={value} onChange={event => onChange([...event.target.value].slice(0, PROMPT_LIMIT).join(""))}
         placeholder={t("dialog.instructions_placeholder")} rows={3} aria-describedby={`${id}-hint`} />
     </FieldGroup>

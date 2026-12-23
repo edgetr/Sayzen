@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Sayzen — Just say it.</title>
-  <meta name="description" content="Hold fn and talk into any Mac app. Private dictation, quick answers, meeting notes, and hands-off coding. Free for Apple silicon Macs.">
-  <meta property="og:title" content="Sayzen — Just say it.">
-  <meta property="og:description" content="Talk into any Mac app, ask questions, capture meetings, and hand off edits by voice. Free and open source.">
+  <title>Sayzen: dictation and voice commands for Mac</title>
+  <meta name="description" content="Hold fn and talk to type in any Mac app. Ask questions, record meetings and give coding agents work by voice. Free for Apple silicon Macs.">
+  <meta property="og:title" content="Sayzen: dictation and voice commands for Mac">
+  <meta property="og:description" content="Type in any Mac app by talking. Ask questions, record meetings and give coding agents work. Free and open source.">
   <meta name="theme-color" content="#fff8e9">
   <link rel="icon" href="/favicon.svg">
   <link rel="preload" href="assets/lake.webp" as="image">
@@ -26,11 +26,11 @@
 </svg>
 <a class="skip" href="#main">Skip to content</a>
 <header>
-  <a class="brand" href="index.html" aria-label="Sayzen home"><img src="/icon-384.webp" alt="" width="36" height="36">Sayzen</a>
+  <a class="brand" href="/" aria-label="Sayzen home"><img src="/icon-384.webp" alt="" width="36" height="36">Sayzen</a>
   <nav id="menu" aria-label="Main">
     <a href="#features">What it does</a>
     <a href="#privacy">Privacy</a>
-    <a href="https://sayzen-app.vercel.app/docs">Docs <svg class="external" aria-hidden="true"><use href="#arrow"/></svg></a>
+    <a href="/docs">Docs</a>
   </nav>
   <a class="github" href="https://github.com/edgetr/Sayzen"><svg aria-hidden="true"><use href="#git"/></svg>GitHub</a>
   <button id="toggle" aria-label="Menu" aria-controls="menu" aria-expanded="false"><span></span><span></span></button>
@@ -39,13 +39,13 @@
   <section class="hero" aria-labelledby="title">
     <div class="landscape"></div>
     <div class="headline">
-      <h1 id="title">Just <em>say it.</em></h1>
-      <p>Hold <kbd>fn</kbd> and talk into any Mac app. Get clean dictation,<br> quick answers, and meeting notes. Free and open source.</p>
+      <h1 id="title">Type by <em>voice.</em></h1>
+      <p>Hold <kbd>fn</kbd> and talk to type in any Mac app. Ask questions,<br> record meetings and give coding agents work. Free and open source.</p>
       <div class="actions">
         <a class="button" href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
         <button class="button play" id="demo"><svg aria-hidden="true"><use href="#play"/></svg><span>Play demo</span></button>
       </div>
-      <span class="install-link">Free · Apple silicon · macOS 14+</span>
+      <span class="install-link">For Apple silicon Macs with macOS 14 or later</span>
     </div>
     <div class="sample" role="group" aria-label="Dictation examples">
       <div class="composer">
@@ -61,18 +61,17 @@
     </div>
   </section>
   <section class="wrap features" id="features">
-    <h2>Press, speak, <em>done.</em></h2>
-    <p class="lede">Hold <kbd>fn</kbd> to talk. Let go and your words land right where your cursor is.</p>
+    <h2>What Sayzen <em>does</em></h2>
     <div class="showcase">
       <div class="choices">
         <button aria-expanded="true" aria-controls="specimen" data-mode="dictate"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mic"/></svg>Dictation</button>
-        <div><p>Pause, ramble, or start over. Sayzen can drop filler words and match the tone of the app you’re in. Teach it names you use often or press fn + Space to go hands-free.</p><a href="https://sayzen-app.vercel.app/docs/personalization/dictionary">Personalize how it writes <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+        <div><p>Hold fn, talk and let go. The text appears at your cursor, without filler words and in the style you set for that app. Press fn + Space to go hands-free.</p><a href="/docs/personalization/dictionary">Teach it names and words <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
         <button aria-expanded="false" aria-controls="specimen" data-mode="assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-3l-5 3v-3M7 11h.1m5 0h.1m5 0h.1"/></svg>Ask &amp; Assistant</button>
-        <div><p>Hold Right ⌘ to ask a question without switching tabs. Tap twice or say “Hey Sayzen” to keep talking. Connect your calendar and mail for daily check-ins.</p><a href="https://sayzen-app.vercel.app/docs/features/built-in-commands">See what you can ask <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+        <div><p>Hold Right ⌘ and ask a question. Tap twice or say “Hey Sayzen” to keep talking. Connect your calendar and mail to ask about them.</p><a href="/docs/features/built-in-commands">See what you can ask <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
         <button aria-expanded="false" aria-controls="specimen" data-mode="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5q0-2 2-2h12q2 0 2 2v10l-6 6H6q-2 0-2-2ZM14 21v-6h6M8 8h8m-8 4h5"/></svg>Notes &amp; meetings</button>
-        <div><p>Sayzen asks before recording a call and transcribes both sides on your Mac. Catch up on decisions and next steps, ask about a note later, or share one to write together.</p><a href="https://sayzen-app.vercel.app/docs/features/meetings">Explore notes &amp; meetings <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+        <div><p>Sayzen asks before recording a call and transcribes both sides on your Mac. It writes down decisions and next steps. Ask about any note, or share one and write together.</p><a href="/docs/features/meetings">See how meetings work <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
         <button aria-expanded="false" aria-controls="specimen" data-mode="agents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Coding agents</button>
-        <div><p>Circle what looks off and talk through the change. Review the brief, then send it with pictures to Claude Code or Codex. Keep working while they make the edits.</p><a href="https://sayzen-app.vercel.app/docs/features/annotate">See how to mark up your screen <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+        <div><p>Draw on the screen and say what to change. Review the brief, then send it with pictures to Claude Code or Codex.</p><a href="/docs/features/annotate">See how Annotate works <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
       </div>
       <div class="desktop" id="specimen" aria-live="polite">
         <div class="menubar" aria-hidden="true"><svg><use href="#apple"/></svg><b>Sayzen</b><i></i><img src="/icon-384.webp" alt="" width="16" height="16">9:41 AM</div>
@@ -83,30 +82,30 @@
   </section>
   <section id="privacy" class="privacy">
     <div class="wrap">
-      <div><img class="seal" src="/icon-384.webp" alt="" width="68" height="68"><h2>Your voice stays<br> <em>on your Mac.</em></h2><a class="inline" href="privacy.html">Read the privacy policy <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+      <div><h2>Your voice stays<br> <em>on your Mac.</em></h2><a class="inline" href="/privacy">Read the privacy policy <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
       <div class="facts">
-        <h3>Heard on your computer</h3>
-        <p>Speech turns into text on your Mac, in English and dozens of other languages, even offline. No account needed, no subscription, and no tracking.</p>
-        <h3>Bring your own tools</h3>
-        <p>Clean up dictation on your Mac where supported. For questions and conversations, Sayzen sends text and context to the AI provider you choose. Your provider may charge for use.</p>
-        <h3>Private until you share</h3>
-        <p>Notes and transcripts stay encrypted on your Mac. You only need an account if you choose to share a note and write together.</p>
+        <h3>Transcription</h3>
+        <p>Speech turns into text on your Mac, in English and dozens of other languages, even offline. No account, subscription or tracking.</p>
+        <h3>AI providers</h3>
+        <p>Dictation is cleaned up on your Mac where supported. Questions and conversations go, with their context, to the AI provider you choose, which may charge for use.</p>
+        <h3>Notes and transcripts</h3>
+        <p>Both stay encrypted on your Mac. You need an account only to share a note.</p>
       </div>
     </div>
   </section>
   <section class="closing">
     <img src="/icon-384.webp" alt="" width="100" height="100" loading="lazy">
-    <h2>Try talking <em>instead.</em></h2>
+    <h2>Download <em>Sayzen</em></h2>
     <a class="button" href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
-    <a class="install-link" href="https://sayzen-app.vercel.app/docs">Read the docs <svg aria-hidden="true"><use href="#next"/></svg></a>
+    <a class="install-link" href="/docs">Read the docs <svg aria-hidden="true"><use href="#next"/></svg></a>
   </section>
 </main>
 <footer>
   <div class="wrap">
-    <a class="brand" href="index.html"><img src="/icon-384.webp" alt="" width="36" height="36">Sayzen</a>
-    <nav aria-label="Footer"><a href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg">Download</a><a href="https://sayzen-app.vercel.app/docs">Docs</a><a href="privacy.html">Privacy</a><a href="https://sayzen-app.vercel.app/docs/support">Support</a><a href="https://github.com/edgetr/Sayzen">GitHub</a></nav>
+    <a class="brand" href="/"><img src="/icon-384.webp" alt="" width="36" height="36">Sayzen</a>
+    <nav aria-label="Footer"><a href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg">Download</a><a href="/docs">Docs</a><a href="/privacy">Privacy</a><a href="/docs/support">Support</a><a href="https://github.com/edgetr/Sayzen">GitHub</a></nav>
     <div class="credits">© 2026 <a href="https://edgetr.tech">Edgetr</a></div>
-    <div class="family"><span>More from Edgetr</span><a href="https://volplane.me">Volplane</a><a href="https://fitlink.page">FitLink</a><a href="https://petal.codes">Petal</a><a href="https://farside-six.vercel.app">Farside</a><a href="mailto:founder@edgetr.tech">Contact</a></div>
+    <div class="family"><span>More from Edgetr</span><a href="https://volplane.me">Volplane</a><a href="https://fitlink.page">FitLink</a><a href="https://petal.codes">Petal</a><a href="https://farside-six.vercel.app">Farside</a><a href="https://drop-mac.vercel.app">Drop</a><a href="mailto:founder@edgetr.tech">Contact</a></div>
   </div>
 </footer>
 </body>

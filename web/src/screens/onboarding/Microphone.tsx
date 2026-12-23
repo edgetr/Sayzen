@@ -99,7 +99,7 @@ export function MicrophoneStep({ next, back, goTo }: StepProps) {
         </StepFooter>
       }
     >
-      <Card className="!p-7">
+      <Card className="!p-6">
         <div className="mb-6 flex items-end justify-between gap-6">
           <div className="w-[360px]">
             <FormField label={t("microphone.input")}>
@@ -119,7 +119,7 @@ export function MicrophoneStep({ next, back, goTo }: StepProps) {
         <Callout
           tone="danger"
           action={denied
-            ? <Button size="sm" onClick={() => goTo("permissions")}>{t("microphone.to_permissions")}</Button>
+            ? <Button size="sm" onClick={() => goTo("permissions")}>{t("done.fix_permissions")}</Button>
             : <Button size="sm" onClick={retry}>{t("retry")}</Button>}
         >
           {denied ? t("microphone.denied") : error === NO_REASON ? t("microphone.failed_plain") : t("microphone.failed", { message: error })}

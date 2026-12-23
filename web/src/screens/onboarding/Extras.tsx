@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage, invoke } from "@/lib/bridge";
 import { useNative } from "@/lib/useNative";
-import { Button, Callout, Card } from "@/ui";
+import { Button, Callout, Section, SettingRow } from "@/ui";
 import type { Term } from "@/screens/dictionary";
 import { WisprImport } from "@/screens/dictionary/WisprImport";
 import type { Agent } from "@/screens/agents/types";
@@ -31,34 +31,26 @@ export function ExtrasStep({ next, back }: StepProps) {
   const state = (agent: Agent) => agent.connected ? "connected" : agent.status === "ready" ? "ready" : agent.status === "missing" ? "missing" : "signed_out";
 
   return (
-    <StepFrame title={t("extras.title")} description={t("extras.description")}
+    <StepFrame title={t("extras.title")}
       footer={<StepFooter onBack={back}><Button variant="primary" onClick={next}>{t("continue")}</Button></StepFooter>}>
       {wispr?.available && (
-        <Card className="flex items-center justify-between gap-6 !p-6">
-          <div>
-            <h2 className="text-[15px] font-medium text-ink">{t("extras.wispr_title")}</h2>
-            <p className="mt-1 text-[13px] text-muted">{imported ? t("extras.wispr_done") : t("extras.wispr_body")}</p>
-          </div>
-          <Button onClick={() => setImporting(true)}>{t("extras.wispr_choose")}</Button>
-        </Card>
+        <Section className="!mb-0">
+          <SettingRow title={t("extras.wispr_title")}
+            control={<Button size="sm" onClick={() => setImporting(true)}>{t(imported ? "extras.wispr_more" : "extras.wispr_import")}</Button>} />
+        </Section>
       )}
-      <Card className="!p-6">
-        <h2 className="text-[15px] font-medium text-ink">{t("extras.agents_title")}</h2>
-        <p className="mt-1 text-[13px] text-muted">{t("extras.agents_body")}</p>
-        <ul className="mt-4 border-t border-line">
-          {(agents ?? []).map(agent => {
+      {!!agents?.length && (
+        <Section title={t("extras.agents_title")} hint={t("extras.agents_body")} className="!mb-0">
+          {agents.map(agent => {
             const current = state(agent);
             return (
-              <li key={agent.id} className="flex min-h-[52px] items-center justify-between gap-4 border-b border-line py-2 last:border-b-0 last:pb-0">
-                <span className="text-[14px] text-ink">{agent.name}</span>
-                {current === "ready"
-                  ? <Button size="sm" loading={connecting === agent.id} onClick={() => connect(agent)}>{t("extras.connect")}</Button>
-                  : <span className={current === "connected" ? "sz-status text-success" : "sz-label"}>{t(`extras.agent_${current}`)}</span>}
-              </li>
+              <SettingRow key={agent.id} title={agent.name} control={current === "ready"
+                ? <Button size="sm" loading={connecting === agent.id} onClick={() => connect(agent)}>{t("extras.connect")}</Button>
+                : <span className="text-[13px] text-muted">{t(`extras.agent_${current}`)}</span>} />
             );
           })}
-        </ul>
-      </Card>
+        </Section>
+      )}
       {error && <Callout tone="danger">{error}</Callout>}
       <WisprImport open={importing} onClose={() => setImporting(false)} terms={terms ?? []} onImported={() => { setImported(true); reloadTerms(); }} />
     </StepFrame>

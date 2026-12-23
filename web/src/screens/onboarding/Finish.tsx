@@ -1,9 +1,10 @@
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { useNative } from "@/lib/useNative";
 import { useSettings } from "@/lib/settings";
 import { dictationShortcut, useFnKeyUsage } from "@/lib/dictationShortcut";
-import { Button, Callout, Feature } from "@/ui";
-import { Keys, StepFooter, useAction } from "./parts";
+import { Button, Callout } from "@/ui";
+import { Intro, Keys, StepFooter, useAction } from "./parts";
 import { useBindingKeys } from "@/lib/useBindingKeys";
 import { assistantProvider, hasKey, type Permissions } from "./engine";
 import { useProviderSettings } from "./Model";
@@ -35,36 +36,28 @@ export function Finish({ back, goTo, onFinish }: StepProps & { onFinish: () => P
   ].filter(item => item.keys.length > 0);
 
   return (
-    <div className="flex min-h-full flex-1 flex-col gap-8">
-      <Feature className="flex min-h-[360px] flex-1 flex-col !p-10 [&>div:last-child]:flex-1">
-        <div className="sz-label">{t(incomplete ? "welcome.label" : "steps.done")}</div>
-        <div>
-          <h1 className="text-[36px] leading-[1.12] font-semibold tracking-[-0.025em] text-ink">
-            {t(incomplete ? "done.incomplete" : provider && permissions ? "done.title" : "welcome.label")}
-          </h1>
-          {incomplete ? (
-            <div className="mt-6 space-y-3">
-              <p className="text-[14px] text-ink-2">{t("done.resume")}</p>
-              <div className="flex gap-2">
-                {missingPermission && <Button onClick={() => goTo("permissions")}>{t("tryit.to_permissions")}</Button>}
-                {missingModel && <Button onClick={() => goTo("model")}>{t("tryit.to_model")}</Button>}
-                {missingShortcut && <Button onClick={() => goTo("tryit")}>{t("tryit.choose_key")}</Button>}
-              </div>
-            </div>
-          ) : <div className="mt-6 flex flex-col gap-2.5">
-            {shortcuts.map(item => (
-              <div key={item.label} className="flex items-center gap-3 text-[14px] text-ink-2">
-                <Keys keys={item.keys} />{item.label}
-              </div>
-            ))}
-          </div>}
+    <Intro title={t(incomplete ? "done.incomplete" : provider && permissions ? "done.title" : "welcome.title")}
+      footer={<>
+        {error && <Callout tone="danger">{t("done.failed", { message: error })}</Callout>}
+        <StepFooter onBack={back}>
+          <Button variant="primary" loading={busy} onClick={finish}>{error ? t("retry") : t("done.open")}</Button>
+        </StepFooter>
+      </>}>
+      {incomplete ? (
+        <div className="mt-6 flex gap-2">
+          {missingPermission && <Button onClick={() => goTo("permissions")}>{t("done.fix_permissions")}</Button>}
+          {missingModel && <Button onClick={() => goTo("model")}>{t("done.fix_model")}</Button>}
+          {missingShortcut && <Button onClick={() => goTo("tryit")}>{t("tryit.choose_key")}</Button>}
         </div>
-      </Feature>
-      {error && <Callout tone="danger">{t("done.failed", { message: error })}</Callout>}
-      <StepFooter onBack={back}>
-        <span className="sz-label mr-3">{t("done.later")}</span>
-        <Button variant="primary" loading={busy} onClick={finish}>{error ? t("retry") : t("done.open")}</Button>
-      </StepFooter>
-    </div>
+      ) : (
+        <div className="mt-6 grid grid-cols-[auto_auto] items-center gap-x-3 gap-y-2.5 text-[15px] text-ink-2">
+          {shortcuts.map(item => (
+            <Fragment key={item.label}>
+              <span className="justify-self-end"><Keys keys={item.keys} large /></span><span className="text-left">{item.label}</span>
+            </Fragment>
+          ))}
+        </div>
+      )}
+    </Intro>
   );
 }

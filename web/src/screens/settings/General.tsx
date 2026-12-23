@@ -19,7 +19,7 @@ export default function General() {
       </Section>
       {/* On by default; the engine offers the agent tool only while it is on (WebCoordinator availableTools). */}
       <Section title={t("general.beta")}>
-        <PreferenceRow name="beta_features_enabled" title={t("general.beta_features")} description={t("general.beta_features_note")} />
+        <PreferenceRow name="beta_features_enabled" title={t("general.beta_features")} />
       </Section>
     </>
   );

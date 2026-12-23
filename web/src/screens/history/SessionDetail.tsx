@@ -17,8 +17,8 @@ function Message({ label, children, copy, tone }: { label: ReactNode; children: 
   const { t } = useTranslation("history");
   const notify = useToast();
   return (
-    <div className="group border-b border-line py-5">
-      <div className="mb-2 flex min-h-8 items-center justify-between gap-3">
+    <div className="group pb-7">
+      <div className="mb-1 flex min-h-8 items-center justify-between gap-3">
         <span className={tone === "danger" ? "sz-status !text-danger" : "sz-label"}>{label}</span>
         {copy && (
           <IconButton label={t("detail.copy_message")} className="opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
@@ -88,7 +88,7 @@ export function SessionDetail({ id, onBack, onDeleted }: { id: string; onBack: (
       const tool = toolPayload(value);
       const failed = ["error", "failed", "blocked"].includes(tool.status ?? "");
       return (
-        <div key={value.id} className="flex items-center gap-2.5 border-b border-line py-3 text-[13px] text-muted">
+        <div key={value.id} className="flex items-center gap-2.5 pb-5 text-[13px] text-muted">
           <RiToolsLine size={15} className="shrink-0 text-faint" aria-hidden />
           <span className="min-w-0 truncate">{t(failed ? "detail.tool_failed" : "detail.tool", { tool: toolName(tool.serverId ?? "", tool.toolName ?? "", tool.toolTitle || tool.label || value.content, words) })}</span>
         </div>
@@ -125,7 +125,7 @@ export function SessionDetail({ id, onBack, onDeleted }: { id: string; onBack: (
     return (
       <Message key={value.id} label={value.is_error ? t("detail.failed") : conversation ? t("detail.said") : command ? (index === 0 ? t("detail.you_asked") : t("detail.you_said")) : t("detail.transcript")} copy={value.is_error ? undefined : value.content} tone={value.is_error ? "danger" : undefined}>
         {context?.selectedText && (
-          <blockquote className="mb-3 border-l-2 border-line-strong pl-3 text-[13px] text-muted">
+          <blockquote className="mb-3 rounded-[8px] bg-tint px-3 py-2 text-[13px] text-muted">
             <span className="sz-label mb-1 block">{context.source?.name ? t("detail.selected_in", { app: context.source.name }) : t("detail.selected")}</span>
             <span className="line-clamp-4 whitespace-pre-wrap" data-selectable>{context.selectedText}</span>
           </blockquote>
@@ -164,14 +164,18 @@ export function SessionDetail({ id, onBack, onDeleted }: { id: string; onBack: (
     <div>
       <Button variant="ghost" size="sm" icon={<RiArrowLeftLine size={16} />} onClick={onBack} className="-ml-3 mb-4">{t("title")}</Button>
       <PageHeader
-        label={<>{when}{app && <span className="ml-3 inline-flex items-center gap-1.5 align-middle text-ink-2"><AppIcon src={item.session.app_icon_path} name={app} size={16} letter={false} />{app}</span>}</>}
         title={t(`kind.${item.session.mode}`)}
         actions={<>
           {item.session.running && <Button icon={<RiStopLine size={17} />} onClick={stop} className="hover:!bg-danger-tint hover:!text-danger">{t("detail.stop")}</Button>}
-          <Menu items={more} trigger={(open, isOpen) => <IconButton label={t("detail.more")} aria-haspopup="menu" aria-expanded={isOpen} onClick={open} className="size-10"><RiMore2Fill size={18} /></IconButton>} />
+          <Menu items={more} trigger={(open, isOpen) => <IconButton label={t("detail.more")} aria-haspopup="menu" aria-expanded={isOpen} onClick={open} className="size-9"><RiMore2Fill size={18} /></IconButton>} />
           <Button icon={<RiFileCopyLine size={17} />} onClick={copy} disabled={!copyText}>{tApp("actions.copy")}</Button>
         </>}
       />
+
+      <p className="-mt-5 mb-6 flex items-center gap-4 text-[13px] text-muted">
+        <span>{when}</span>
+        {app && <span className="flex items-center gap-1.5"><AppIcon src={item.session.app_icon_path} name={app} size={16} letter={false} />{app}</span>}
+      </p>
 
       {audioPath && !conversation && (
         <Card className="mb-8 !px-5 !py-4">
@@ -179,10 +183,10 @@ export function SessionDetail({ id, onBack, onDeleted }: { id: string; onBack: (
         </Card>
       )}
 
-      <div className="border-t border-line">{item.entries.map(entry)}</div>
+      {item.entries.map(entry)}
 
       {handoff && (
-        <form onSubmit={send} className="mt-8">
+        <form onSubmit={send} className="mt-2">
           <label htmlFor="agent-reply" className="sz-label mb-2 block">{t("detail.reply_label", { agent: agentName(handoff.agent) })}</label>
           <TextArea id="agent-reply" value={reply} onChange={event => setReply(event.target.value)} placeholder={t("detail.reply_placeholder")} rows={3}
             onKeyDown={event => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) send(); }} />

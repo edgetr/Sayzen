@@ -1,15 +1,10 @@
 {
-  "label": "Assistant",
   "title": "Agents",
-  "settings_link": "Permissions and defaults",
+  "settings_link": "Agent settings",
   "refresh": "Check agents again",
-  "load_failed": "This could not be loaded.",
-  "retry": "Try again",
   "cancel": "Cancel",
   "cards": {
     "state": {
-      "connected": "Connected",
-      "ready": "Ready",
       "signedOut": "Signed out",
       "missing": "Not installed"
     },
@@ -28,21 +23,20 @@
     "failed": "That did not work",
     "install_opened_web": "Download page opened",
     "install_page": "Installs from {host}",
-    "web_hint": "Install it there, open it once, then check again."
+    "web_hint": "Install it there, open it once, then check again.",
+    "usage_five_hour": "{value}% of the 5-hour limit used",
+    "usage_week": "{value}% of the weekly limit used"
   },
   "tasks": {
     "working": "Working",
-    "working_count": "{count, plural, one {# task} other {# tasks}}",
     "recent": "Recent tasks",
+    "show_more": "Show more",
     "untitled": "Task",
     "starting": "Starting",
-    "queued": "Waiting for a free slot",
-    "elapsed": "Elapsed",
+    "queued": "Waiting for another task to finish",
     "elapsed_aria": "Running for {time}",
     "plan": "Plan",
     "step": "Step {current} of {total}",
-    "usage_five_hour": "5-hour {value}%",
-    "usage_week": "Week {value}%",
     "open_in": "Open in {app}",
     "open": "Open",
     "stop": "Stop",
@@ -50,7 +44,6 @@
     "stop_description": "{agent} stops working on “{title}”. What it already changed stays.",
     "stop_failed": "The task could not be stopped",
     "open_failed": "The task could not be opened",
-    "took": "Took {time}",
     "delete": "Delete",
     "delete_title": "Delete this task?",
     "delete_description": "“{title}” leaves Recent tasks. Its conversation in History and what {agent} changed stay.",
@@ -64,15 +57,14 @@
     "run_default_model": "Default model",
     "run_default_reasoning": "Default reasoning",
     "run_failed": "Couldn't change how this task runs",
-    "send": "Send",
+    "send": "Send reply",
     "reply_failed": "The reply was not sent",
     "status": {
-      "done": "Done",
       "failed": "Failed",
       "stopped": "Stopped"
     },
     "errors": {
-      "rateLimited": "The usage limit for this window was reached.",
+      "rateLimited": "The usage limit was reached.",
       "signInNeeded": "The agent needs you to sign in again.",
       "timedOut": "The agent did not answer in time."
     },
@@ -83,14 +75,13 @@
       "editing_files": "Editing files",
       "running_commands": "Running commands",
       "searching_web": "Searching the web",
-      "running_subagent": "Working with a helper",
+      "running_subagent": "Working with another agent",
       "making_image": "Making an image",
       "using_tool": "Using a tool",
       "finished": "Finished",
       "followup_received": "Follow-up sent"
     },
     "empty_title": "No tasks yet",
-    "none_finished_title": "Nothing finished yet",
     "empty_body": "Try “Ask Claude Code to fix the failing test”."
   }
 }

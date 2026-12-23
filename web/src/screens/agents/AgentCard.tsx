@@ -3,14 +3,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage, invoke } from "@/lib/bridge";
 import { Button, Card, IconButton, cx, useToast } from "@/ui";
-import type { Agent } from "./types";
+import type { Agent, Usage } from "./types";
 
 type State = "connected" | "ready" | "signedOut" | "missing";
 const stateOf = (agent: Agent): State => (agent.status === "missing" ? "missing" : agent.status === "signedOut" ? "signedOut" : agent.connected ? "connected" : "ready");
-const tones: Record<State, string> = { connected: "text-success", signedOut: "text-warning", ready: "text-accent-ink", missing: "" };
 
 /** Whether an agent waits for the person: to install it, sign in to it or connect it. A connected one doesn't, and
- *  takes one line (AgentRow) instead of a card. */
+ *  takes a row (AgentRow) instead of a card. */
 export const needsPerson = (agent: Agent) => stateOf(agent) !== "connected";
 
 /** The commands an agent's card or line can run, with the one that is running now. */
@@ -44,10 +43,11 @@ function Account({ agent, className }: { agent: Agent; className?: string }) {
 }
 
 /** An agent that waits for the person: what it is waiting for, and the one step that gets it working. In a row of
- *  cards it stacks; alone, across the page, the step sits at its right on the same line. */
-export function AgentCard({ agent, onChanged }: { agent: Agent; onChanged: (result: unknown) => void }) {
+ *  cards it stacks; alone (`only`), across the page, the step is the filled button at its right on the same line. */
+export function AgentCard({ agent, onChanged, only }: { agent: Agent; onChanged: (result: unknown) => void; only: boolean }) {
   const { busy, run, notify, t } = useAgentCommands(agent, onChanged);
   const state = stateOf(agent);
+  const step = only ? "primary" : "secondary";
   // Without npm or Homebrew, Install opens the agent's download page instead of Terminal.
   const page = !agent.installCommand && agent.installUrl ? agent.installUrl : null;
 
@@ -56,7 +56,7 @@ export function AgentCard({ agent, onChanged }: { agent: Agent; onChanged: (resu
       <div className="max-w-full min-w-0">
         <div className="flex items-baseline gap-2.5">
           <h3 className="text-[15px] leading-[1.35] font-semibold whitespace-nowrap text-ink">{agent.name}</h3>
-          <span className={cx("sz-status", tones[state])}>{t(`cards.state.${state}`)}</span>
+          {state !== "ready" && <span className={cx("sz-status", state === "signedOut" && "text-warning")}>{t(`cards.state.${state}`)}</span>}
         </div>
         {state === "ready" && <Account agent={agent} className="mt-1" />}
         {state === "missing" && page && <p className="sz-label mt-1">{t("cards.install_page", { host: new URL(page).host })}</p>}
@@ -65,7 +65,7 @@ export function AgentCard({ agent, onChanged }: { agent: Agent; onChanged: (resu
 
       <div className="flex max-w-full min-w-0 flex-col gap-2">
         {state === "missing" && agent.installCommand && (
-          <div className="flex max-w-[380px] min-w-0 items-center gap-1 rounded-[8px] border border-line bg-kbd py-0.5 pr-0.5 pl-2.5">
+          <div className="flex max-w-[380px] min-w-0 items-center gap-1 rounded-[8px] bg-kbd py-0.5 pr-0.5 pl-2.5">
             <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-ink-2" title={agent.installCommand} data-selectable>{agent.installCommand}</code>
             <IconButton label={t("cards.copy_command")} onClick={() => invoke("clipboard_write_text", { text: agent.installCommand }).then(() => notify({ tone: "success", title: t("cards.copied") }), () => {})}>
               <RiFileCopyLine size={16} />
@@ -73,9 +73,9 @@ export function AgentCard({ agent, onChanged }: { agent: Agent; onChanged: (resu
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          {state === "ready" && <Button variant="primary" size="sm" loading={busy === "connect_agent"} onClick={() => run("connect_agent")}>{t("cards.connect")}</Button>}
-          {state === "signedOut" && <Button variant="primary" size="sm" loading={busy === "sign_in_agent"} onClick={() => run("sign_in_agent", t("cards.sign_in_opened"))}>{t("cards.sign_in")}</Button>}
-          {state === "missing" && <Button variant="primary" size="sm" loading={busy === "install_agent"} onClick={() => page ? run("install_agent", t("cards.install_opened_web"), t("cards.web_hint")) : run("install_agent", t("cards.install_opened"))}>{t("cards.install")}</Button>}
+          {state === "ready" && <Button variant={step} size="sm" loading={busy === "connect_agent"} onClick={() => run("connect_agent")}>{t("cards.connect")}</Button>}
+          {state === "signedOut" && <Button variant={step} size="sm" loading={busy === "sign_in_agent"} onClick={() => run("sign_in_agent", t("cards.sign_in_opened"))}>{t("cards.sign_in")}</Button>}
+          {state === "missing" && <Button variant={step} size="sm" loading={busy === "install_agent"} onClick={() => page ? run("install_agent", t("cards.install_opened_web"), t("cards.web_hint")) : run("install_agent", t("cards.install_opened"))}>{t("cards.install")}</Button>}
           {(state === "signedOut" || state === "missing" || agent.checkError) && (
             <Button variant="ghost" size="sm" loading={busy === "refresh_agents"} onClick={() => run("refresh_agents")}>{t("cards.check_again")}</Button>
           )}
@@ -85,17 +85,23 @@ export function AgentCard({ agent, onChanged }: { agent: Agent; onChanged: (resu
   );
 }
 
-/** A connected agent, in one line: its name, whose account it uses, that it is connected, and the way out. */
-export function AgentRow({ agent, onChanged }: { agent: Agent; onChanged: (result: unknown) => void }) {
+/** A connected agent, in one row: its name, whose account it uses, how much of its plan's limits is used while it
+ *  works, and the way out. */
+export function AgentRow({ agent, usage, onChanged }: { agent: Agent; usage?: Usage; onChanged: (result: unknown) => void }) {
   const { busy, run, t } = useAgentCommands(agent, onChanged);
   return (
-    <li className="flex min-h-[52px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
-      <h3 className="shrink-0 text-[15px] leading-[1.35] font-semibold whitespace-nowrap text-ink">{agent.name}</h3>
-      <div className="min-w-0 flex-1">
-        <Account agent={agent} />
+    <li className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
+      <div className="min-w-[200px] flex-1">
+        <h3 className="text-[15px] leading-[1.35] font-semibold text-ink">{agent.name}</h3>
+        <Account agent={agent} className="mt-1" />
         {agent.checkError && <p className="text-[13px] text-warning">{t("cards.check_error")}</p>}
       </div>
-      <span className={cx("sz-status shrink-0", tones.connected)}>{t("cards.state.connected")}</span>
+      {usage && (
+        <span className="flex shrink-0 gap-4 text-[13px] text-muted tabular-nums">
+          {usage.fiveHour !== undefined && <span>{t("cards.usage_five_hour", { value: Math.round(usage.fiveHour) })}</span>}
+          {usage.weekly !== undefined && <span>{t("cards.usage_week", { value: Math.round(usage.weekly) })}</span>}
+        </span>
+      )}
       <div className="flex shrink-0 items-center gap-1">
         {agent.checkError && <Button variant="ghost" size="sm" loading={busy === "refresh_agents"} onClick={() => run("refresh_agents")}>{t("cards.check_again")}</Button>}
         <Button variant="ghost" size="sm" loading={busy === "disconnect_agent"} onClick={() => run("disconnect_agent")}>{t("cards.disconnect")}</Button>

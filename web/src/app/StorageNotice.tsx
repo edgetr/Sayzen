@@ -27,9 +27,9 @@ export function StorageNotice({ problems, onFixed }: { problems: StorageProblem[
             action={
               <div className="flex items-center gap-2">
                 {keychain
-                  ? <Button size="sm" variant="primary" onClick={() => invoke("app_restart").catch(() => {})}>{t("storage.restart")}</Button>
-                  : <Button size="sm" variant="primary" onClick={() => startOver(problem)}>{t(`storage.${problem.part}.start_over`)}</Button>}
-                <Button size="sm" onClick={() => reveal(problem.part)}>{t("storage.reveal")}</Button>
+                  ? <Button size="sm" onClick={() => invoke("app_restart").catch(() => {})}>{t("storage.restart")}</Button>
+                  : <Button size="sm" onClick={() => startOver(problem)}>{t(`storage.${problem.part}.start_over`)}</Button>}
+                <Button size="sm" variant="ghost" onClick={() => reveal(problem.part)}>{t("storage.reveal")}</Button>
               </div>
             }>
             {t(keychain ? `storage.${problem.part}.keychain` : `storage.${problem.part}.body`)}

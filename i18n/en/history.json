@@ -1,29 +1,22 @@
 {
   "title": "History",
-  "count": "{count, plural, one {# session} other {# sessions}}",
   "more": "More",
   "search": "Search history",
   "no_match": "Nothing matches “{query}”.",
   "clear_search": "Clear",
   "today": "Today",
+  "failed": "Failed",
   "yesterday": "Yesterday",
-  "load_more": "Load more",
+  "load_more": "Show more",
   "empty_session": "Nothing was heard",
+  "empty": "Nothing here yet",
   "delete_all": "Delete all history",
   "deleted_all": "History deleted",
   "tabs": { "all": "All", "dictation": "Dictation", "command": "Commands", "assistant": "Assistant" },
   "kind": {
     "dictation": "Dictation",
     "command": "Command",
-    "assistant": "Assistant",
-    "failed": "Failed"
-  },
-  "empty": {
-    "title": "Nothing here yet",
-    "description": "What you dictate and ask shows up here.",
-    "dictation": "What you dictate shows up here.",
-    "command": "Questions you ask while holding the key show up here.",
-    "assistant": "Your hands-free conversations show up here."
+    "assistant": "Assistant"
   },
   "confirm_all": {
     "title": "Delete all history?",
@@ -58,7 +51,7 @@
     "refused": "This task has to be continued in the agent's own app.",
     "reply_label": "Reply to {agent}",
     "reply_placeholder": "Tell the agent what to do next",
-    "send": "Send",
+    "send": "Send reply",
     "reply_sent": "Sent to {agent}",
     "copy_message": "Copy this message",
     "copied": "Copied",

@@ -54,21 +54,18 @@ function SaveAudio({ noteId }: { noteId: string }) {
   );
 }
 
-/** One line of labels under the title, all written the same way: the app, the time, how long, who was invited, and
- *  the kept audio with the way to take it out. */
+/** One line of labels under the title, all written the same way: the app, the time, who was invited, and the way to
+ *  take the kept audio out. */
 export function MeetingFacts({ info, noteId }: { info: MeetingInfo; noteId?: string }) {
   const { t, i18n } = useTranslation("notes");
-  const minutes = info.durationMs ? Math.max(1, Math.round(info.durationMs / 60_000)) : null;
   return (
     <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
       {info.serviceName && <span className="sz-label">{info.serviceName}</span>}
       {info.startedAt && info.endedAt && <span className="sz-label">{t("meeting.span", { start: time(info.startedAt, i18n.language), end: time(info.endedAt, i18n.language) })}</span>}
-      {minutes !== null && <span className="sz-label">{t("meeting.minutes", { count: minutes })}</span>}
       {info.attendees.length > 0 && <span className="sz-label">{info.attendees.length > 6
         ? t("meeting.with_more", { names: info.attendees.slice(0, 5).join(", "), count: info.attendees.length - 5 })
         : t("meeting.with", { names: info.attendees.join(", ") })}</span>}
-      {info.audioKept && <span className="sz-label">{t("meeting.audio_kept")}</span>}
-      {info.audioKept && noteId && platform() !== "windows" && <SaveAudio noteId={noteId} />}
+      {info.audioKept && noteId && platform() !== "windows" ? <SaveAudio noteId={noteId} /> : info.audioKept && <span className="sz-label">{t("meeting.audio_kept")}</span>}
     </div>
   );
 }
@@ -84,22 +81,21 @@ export function MeetingTranscript({ info, recordedBy }: { info: MeetingInfo; rec
   }, [info.transcript, query]);
   if (!info.transcript.length) return null;
   return (
-    <details className="sz-transcript group mt-8 border-t border-line pt-5">
-      <summary className="flex cursor-default list-none items-baseline gap-4 select-none">
+    <details className="sz-transcript group mt-8">
+      <summary className="flex h-9 cursor-default list-none items-center gap-4 rounded-[8px] select-none">
         <span className="text-[15px] font-semibold text-ink">{t("meeting.transcript")}</span>
-        <span className="sz-label">{t("meeting.turns", { count: info.transcript.length })}</span>
         <span className="ml-auto text-[13px] text-muted group-open:hidden">{t("meeting.show")}</span>
         <span className="ml-auto hidden text-[13px] text-muted group-open:inline">{t("meeting.hide")}</span>
       </summary>
-      <div className="mt-4">
+      <div className="mt-2">
         <SearchField value={query} onChange={event => setQuery(event.target.value)} placeholder={t("meeting.find")} aria-label={t("meeting.find")} />
         <ol className="mt-4 flex flex-col gap-3">
           {shown.map((turn, index) => (
             <li key={`${turn.start}-${index}`} className={cx("grid items-baseline gap-3", recordedBy ? "grid-cols-[52px_96px_minmax(0,1fr)]" : "grid-cols-[52px_52px_minmax(0,1fr)]")}>
-              <time className="font-mono text-[11px] text-faint tabular-nums">{clock(turn.start)}</time>
+              <time className="sz-label">{clock(turn.start)}</time>
               {recordedBy
                 ? <span className="sz-label truncate" title={turn.speaker === "you" ? recordedBy : undefined}>{turn.speaker === "you" ? recordedBy : t("meeting.others")}</span>
-                : <span className={cx("sz-label", turn.speaker === "you" && "!text-accent-ink")}>{t(turn.speaker === "you" ? "meeting.you" : "meeting.them")}</span>}
+                : <span className={cx("sz-label", turn.speaker === "you" && "!text-ink")}>{t(turn.speaker === "you" ? "meeting.you" : "meeting.them")}</span>}
               <p data-selectable className="text-[14px] leading-[1.55] text-ink-2">{turn.text}</p>
             </li>
           ))}

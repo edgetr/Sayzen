@@ -1,19 +1,14 @@
 {
-  "label": "All time",
   "title": "Insights",
-  "load_failed": "Your numbers could not be loaded.",
-  "retry": "Try again",
-  "empty_title": "Nothing to count yet",
-  "empty_body": "Your words, speed and streak show up here.",
+  "all_time": "All time",
+  "empty_title": "No dictations yet",
   "figures": {
     "words": "Words",
-    "words_week": "{value} this week",
     "saved": "Time saved",
     "saved_note": "Compared with typing at {wpm} wpm",
     "speed": "Speed",
-    "speed_note": "About {times}× your typing",
     "streak": "Streak",
-    "best": "{count, plural, one {Best # day} other {Best # days}}"
+    "best": "{count, plural, one {Your best is # day} other {Your best is # days}}"
   },
   "days": "{count, plural, one {# day} other {# days}}",
   "minutes": "{minutes}m",
@@ -34,23 +29,10 @@
   "sessions": {
     "title": "Sessions",
     "dictation": "Dictation",
-    "commands": "Commands"
+    "command": "Commands"
   },
   "apps": {
-    "title": "Top apps",
-    "empty": "Apps you dictate into show up here."
+    "title": "Top apps"
   },
-  "wpm_unit": "wpm",
-  "milestones": {
-    "title": "Milestones",
-    "words": "Words",
-    "saved": "Time saved",
-    "streak": "Best streak",
-    "none": "None yet",
-    "words_value": "{count, plural, one {{value} word} other {{value} words}}",
-    "hours": "{count, plural, one {# hour} other {# hours}}",
-    "next": "{remaining} to {next}",
-    "all": "Every milestone reached",
-    "passed": "Since you last looked: {list}"
-  }
+  "wpm_unit": "wpm"
 }
