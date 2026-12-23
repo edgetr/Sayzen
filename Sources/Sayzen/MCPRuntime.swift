@@ -652,7 +652,7 @@ private actor MCPConnection {
             approval.deadline.cancel()
             // Retire the card before the next step can emit another request. Two consecutive
             // approvals can arrive within the same coalesced island snapshot.
-            if approval.server == "sayzen", approval.tool == "computer" {
+            if approval.server == "sayzen", ["computer", "voice_action"].contains(approval.tool) {
                 eventSink?("command-tool-approval-closed", ["requestId": id])
             }
             if decision == "always_allow" { do { try setPolicy(approval.server,approval.tool,"auto") } catch { approval.continuation.resume(throwing:error); throw error } }
@@ -681,10 +681,14 @@ private actor MCPConnection {
             }
         }
         for (key,builtin) in builtins where builtinEnabled[key] != false && builtinApproval[key] != "deny" { values.append(["name":exportedName(builtin.server,builtin.name),"description":builtin.description,"input_schema":builtin.schema]) }
-        values.removeAll { $0["name"] as? String == ComputerTool.name }
+        values.removeAll { [ComputerTool.name, VoiceAction.name].contains($0["name"] as? String ?? "") }
         return values.sorted { ($0["name"] as? String ?? "") < ($1["name"] as? String ?? "") }
     }
     func toolMetadata(name: String) -> [String:Any] {
+        if name == VoiceAction.name {
+            return ["serverId":"sayzen", "serverName":"Sayzen", "toolName":"voice_action",
+                    "toolTitle":MenuStrings(language: "en")["voice_action.title"], "name":name]
+        }
         if name == ComputerTool.name {
             return ["serverId": "sayzen", "serverName": "Sayzen", "toolName": "computer",
                     "toolTitle": MenuStrings(language: "en")["computer.title"], "name": name]
@@ -716,6 +720,13 @@ private actor MCPConnection {
               builtinEnabled["sayzen:computer"] != false else { throw MCPRuntimeError.changed }
     }
 
+    func authorizeVoiceAction(_ operation: UUID, title: String, detail: String) async throws {
+        try await authorize(server: "sayzen", tool: "voice_action", title: title, arguments: ["destination": detail],
+                            policy: "ask", operationID: operation, allowsAlwaysAllow: false)
+        try Task.checkCancellation()
+        guard !unattendedOperations.contains(operation) else { throw MCPRuntimeError.unattended }
+    }
+
     func computerApprovalID(for operation: UUID) -> String? {
         approvals.first { id, pending in
             pending.operationID == operation && isComputerApproval(id)
@@ -727,7 +738,7 @@ private actor MCPConnection {
     }
 
     func callTool(name: String, arguments: [String:Any], operationID: UUID? = nil) async throws -> String {
-        guard name != ComputerTool.name else { throw MCPRuntimeError.unavailable }
+        guard name != ComputerTool.name, name != VoiceAction.name else { throw MCPRuntimeError.unavailable }
         try Task.checkCancellation()
         guard (try mcpJSON(arguments)).count <= 1024*1024 else { throw MCPRuntimeError.outputLimit }
         if let (key,builtin) = builtins.first(where:{exportedName($0.value.server,$0.value.name) == name}) {
@@ -863,7 +874,7 @@ private actor MCPConnection {
         approvalPayloads[id] = nil
         guard let value = approvals.removeValue(forKey: id) else { return }
         value.deadline.cancel()
-        if value.server == "sayzen", value.tool == "computer" { eventSink?("command-tool-approval-closed", ["requestId": id]) }
+        if value.server == "sayzen", ["computer", "voice_action"].contains(value.tool) { eventSink?("command-tool-approval-closed", ["requestId": id]) }
         value.continuation.resume(throwing: error)
     }
     private func setPolicy(_ id: String,_ name: String,_ policy: String) throws {

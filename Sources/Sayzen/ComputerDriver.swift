@@ -229,7 +229,7 @@ actor ComputerDriver {
         case "select_all":
             guard let value = target.control.value else { throw ComputerDriverError.unsupported }
             try target.reference.select(NSRange(location: 0, length: value.utf16.count))
-        case "replace", "append":
+        case "select", "replace", "append":
             guard var selected = intent.selection, let range = selected.control.selection, let bound else {
                 throw ComputerDriverError.stale
             }
@@ -244,7 +244,7 @@ actor ComputerDriver {
                 throw ComputerDriverError.stale
             }
             try checkApp()
-            try selected.reference.set("AXSelectedText", intent.input as CFString)
+            if plan.action != "select" { try selected.reference.set("AXSelectedText", intent.input as CFString) }
         case "type":
             try target.reference.set("AXSelectedText", intent.input as CFString)
         case "set", "format_all":
@@ -493,7 +493,7 @@ actor ComputerDriver {
             let item = node.control.description(id: offerActions ? id : nil, background: background,
                                                 includeText: !filter.isEmpty, hasSizeField: hasSizeField)
             if !filter.isEmpty && !item.localizedCaseInsensitiveContains(filter) {
-                guard node.control.isTextEditDocument, node.control.value?.localizedCaseInsensitiveContains(filter) == true else { continue }
+                guard node.control.isTextEditDocument || node.control.supportsRangeEdits, node.control.value?.localizedCaseInsensitiveContains(filter) == true else { continue }
                 // The match is beyond the preview. Leave unrelated opening lines out of that result.
                 line = node.control.description(id: offerActions ? id : nil, background: background,
                                                 includeText: false, hasSizeField: hasSizeField) + " query match"

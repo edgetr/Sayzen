@@ -131,27 +131,12 @@ import ServiceManagement
     /// The model ID sent to the provider, with "latest" picker choices resolved to the newest version.
     func selectedModel(for provider: LLMProvider) -> String { modelID(in: preferences, provider: provider) }
     func assistantModel(task: Bool = false) -> (provider: LLMProvider, saved: String, model: String) {
-        let separate = task && preferences.assistantSharedModel == false
-        let rawProvider = separate ? preferences.assistantTaskProvider : preferences.assistantOrchestratorProvider
-        let rawModel = separate ? preferences.assistantTaskModel : preferences.assistantOrchestratorModel
-        let provider = rawProvider.flatMap(LLMProvider.init(rawValue:)) ?? selectedProvider
-        let saved = rawModel.flatMap { $0.isEmpty ? nil : $0 } ?? savedModelValue(for: provider)
-        return (provider, saved, ModelCatalogBuilder.resolve(saved, provider: provider, catalog: modelCatalogs.catalog(for: provider)))
+        preferences.assistantChoice(task: task, catalogs: modelCatalogs)
     }
     /// The picker value as saved, which may be a `latest:<family>` choice.
-    func savedModelValue(for provider: LLMProvider) -> String { savedModelValue(in: preferences, provider: provider) }
-    private func savedModelValue(in options: Preferences, provider: LLMProvider) -> String {
-        let saved: String?
-        switch provider {
-        case .anthropic: saved = options.anthropicModel
-        case .openAI: saved = options.openAIModel
-        case .openRouter: saved = options.openRouterModel
-        }
-        guard let saved, !saved.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return ModelCatalogBuilder.defaultValue(for: provider) }
-        return saved
-    }
+    func savedModelValue(for provider: LLMProvider) -> String { preferences.savedModelValue(for: provider) }
     private func modelID(in options: Preferences, provider: LLMProvider) -> String {
-        ModelCatalogBuilder.resolve(savedModelValue(in: options, provider: provider), provider: provider, catalog: modelCatalogs.catalog(for: provider))
+        ModelCatalogBuilder.resolve(options.savedModelValue(for: provider), provider: provider, catalog: modelCatalogs.catalog(for: provider))
     }
     private var conversationID = UUID()
     var currentTurnID: String { operation.uuidString }
@@ -1135,17 +1120,22 @@ import ServiceManagement
         pendingToolContext = CommandToolContext()
         let allDefinitions = try await availableTools?(.coordinator) ?? []
         var definitions = allDefinitions.contains { $0["name"] as? String == AssistantTasks.name }
-            ? allDefinitions.filter { [AssistantTasks.name, AgentToolDefinition.name, "mcp__sayzen__analyze_image", "mcp__sayzen__use_clipboard_image"].contains($0["name"] as? String ?? "") } : allDefinitions
+            ? MacControl.direct(allDefinitions, and: AssistantTasks.name, AgentToolDefinition.name, "mcp__sayzen__analyze_image", "mcp__sayzen__use_clipboard_image") : allDefinitions
         try Task.checkCancellation()
         guard operation == current else { throw CancellationError() }
         let result: String
         let hasAgentTool = definitions.contains { $0["name"] as? String == AgentToolDefinition.name }
         var effectiveSystem = hasAgentTool ? system + "\n\n" + AgentToolDefinition.systemInstructions : system
-        if definitions.contains(where: { $0["name"] as? String == AssistantTasks.name }) { effectiveSystem += "\n\n" + AssistantTasks.instructions + "\nFor this held Commands request, keep picture analysis and coding handoffs that need the captured selection, web page or picture on this foreground tool path so their exact attachment and approval remain intact. Route other work through assistant_task." }
+        if definitions.contains(where: { $0["name"] as? String == AssistantTasks.name }) { effectiveSystem += "\n\n" + AssistantTasks.instructions + "\nFor this held Commands request, keep picture analysis and coding handoffs that need the captured selection, web page or picture on this foreground tool path so their exact attachment and approval remain intact. Longer work goes through assistant_task." }
+        if executeTool != nil, !definitions.isEmpty { effectiveSystem += MacControl.instructions(for: definitions) }
         if let computer {
             definitions.append(ComputerTool.definition)
             effectiveSystem += computer.instructions
-        } else if self.computer != nil { effectiveSystem += ComputerTool.unavailable }
+        } else if let access = self.computer { effectiveSystem += access.enabled ? ComputerTool.needsFreshSpeech : ComputerTool.unavailable }
+        if voiceSession.active && voiceSession.turnID == current && !voiceSession.capturing {
+            definitions.append(VoiceAction.definition)
+            effectiveSystem += "\nFor Sayzen’s own annotation or last dictation, use its voice_action tool directly."
+        }
         // Which browser to script: worth saying only when scripts can run.
         if definitions.contains(where: { $0["name"] as? String == "mcp__system__run_script" }) {
             let browsers = Browsers.context()
@@ -1201,12 +1191,14 @@ import ServiceManagement
         if screenSent, let image = screen?.image {
             onImageAccepted?(["turnId": current.uuidString, "identity": image.identity, "thumbnailDataUri": image.thumbnail, "source": ["name": image.source.rawValue]])
         }
-        commandPasteSuppressed = agentHandoff != nil || computer?.used == true
+        commandPasteSuppressed = agentHandoff != nil || computer?.used == true || turnTools.contains { $0.name == VoiceAction.name }
         answer = result
         phase = .answer
         followUpCheckpoint = nil
         finishVoice(.completed(answer))
-        if computer?.used == true { appendCompletedCommand(prompt: transcript, answer: ComputerTool.privateReply) }
+        if let notice = PersonalTools.privateReply(for: turnTools.map(\.name)) {
+            appendCompletedCommand(prompt: transcript, answer: notice)
+        } else if computer?.used == true { appendCompletedCommand(prompt: transcript, answer: ComputerTool.privateReply) }
         else { appendCompletedCommand(prompt: prompt, answer: result, tools: pendingToolContext) }
         pendingToolContext = CommandToolContext()
     }
@@ -1244,8 +1236,13 @@ import ServiceManagement
             if let response = await computer?.route(name, arguments) { return response }
             let result = try await executeTool(name, arguments)
             guard operation == current, !Task.isCancelled else { return "Error: Request cancelled." }
+            computer?.ran(name, arguments, result: result)
             return result
-        } catch { return "Error: \(error.localizedDescription)" }
+        } catch {
+            let result = "Error: \(error.localizedDescription)"
+            computer?.ran(name, arguments, result: result)
+            return result
+        }
     }
     private func beginOperation(continuingDrawing: UUID? = nil) {
         finishVoice(.cancelled)
@@ -1469,18 +1466,18 @@ import ServiceManagement
     private func appendHistory(text: String, answer: String, mode: VoiceMode, duration: Double, keep: Bool, rawText: String? = nil, audioURL: URL? = nil, prepared: PreparedRecording? = nil, failure: String? = nil) {
         sessionKey = ""; sessionDynamicContext = .init()
         guard keep else { pendingAgentResults[conversationID.uuidString] = nil; return }
-        let usedComputer = turnTools.contains { $0.name == ComputerTool.name }
-        var item = HistoryEntry(mode: mode, text: text, answer: usedComputer ? ComputerTool.privateReply : answer, duration: duration)
+        let notice = PersonalTools.privateReply(for: turnTools.map(\.name))
+        var item = HistoryEntry(mode: mode, text: text, answer: notice ?? answer, duration: duration)
         item.sessionID = conversationID; item.rawText = rawText; item.error = failure
-        item.answerRawContent = agentAnswerRawContent
-        if !usedComputer {
+        item.answerRawContent = notice == nil ? agentAnswerRawContent : nil
+        if notice == nil {
             item.sourceName = target?.application.localizedName
             item.sourceBundleID = target?.application.bundleIdentifier
         }
-        item.toolEntries = turnTools.isEmpty ? nil : turnTools
-        item.selectedTextContext = usedComputer || sessionSelection.isEmpty ? nil : String(sessionSelection.prefix(32_000))
+        item.toolEntries = StoredToolEntry.history(turnTools)
+        item.selectedTextContext = notice != nil || sessionSelection.isEmpty ? nil : String(sessionSelection.prefix(32_000))
         // The picture that travelled: one handed to an agent, the copied one the model looked at, or the screen.
-        if !usedComputer {
+        if notice == nil {
             let picture = agentAcceptedImage ?? commandImages.approvedCurrentImage ?? (screenSent ? turnScreen?.image : nil)
             item.imageThumbnail = picture?.thumbnail
             item.imageSourceName = picture?.source.rawValue
@@ -1607,7 +1604,9 @@ import ServiceManagement
                 return await execute(name, [:])
             }
             if let response = await computer?.route(name, arguments) { return response }
-            return await execute(name, arguments)
+            let result = await execute(name, arguments)
+            computer?.ran(name, arguments, result: result)
+            return result
         }
         // Changing state belongs to the newest message, after the reusable history prefix.
         let contextual = AnthropicPromptCache.contextualMessages(messages, context: systemContext)
@@ -1639,11 +1638,11 @@ import ServiceManagement
     /// Keeps a conversation turn in History: what was said, the reply, the tools it used and the audio.
     func appendConversationTurn(conversation: UUID, said: String, reply: String, error: String? = nil, audio: [Float], tools: [StoredToolEntry]) {
         guard preferences.keepHistory, !said.isEmpty else { return }
-        let usedComputer = tools.contains { $0.name == ComputerTool.name }
-        var item = HistoryEntry(mode: .assistant, text: said, answer: usedComputer ? ComputerTool.privateReply : reply, duration: Double(audio.count) / 16_000)
+        let notice = PersonalTools.privateReply(for: tools.map(\.name))
+        var item = HistoryEntry(mode: .assistant, text: said, answer: notice ?? reply, duration: Double(audio.count) / 16_000)
         // A turn that failed is saved as one, so History says so instead of showing the error as an answer.
         item.sessionID = conversation; item.conversation = true; item.error = error
-        item.toolEntries = tools.isEmpty ? nil : tools
+        item.toolEntries = StoredToolEntry.history(tools)
         if !audio.isEmpty, recordingRetentionDays >= 0 {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("sayzen-turn-\(item.id.uuidString).wav")
             defer { try? FileManager.default.removeItem(at: url) }
@@ -1716,8 +1715,8 @@ import ServiceManagement
             guard self.operation == current, !Task.isCancelled, let index = self.history.firstIndex(where: { $0.id == original.id }) else { throw CancellationError() }
             self.history[index].text = self.transcript; self.history[index].rawText = text
             if !wordsOnly {
-                self.history[index].answer = original.mode == .assistant ? self.answer : ""
-                self.history[index].error = nil; self.history[index].toolEntries = self.turnTools.isEmpty ? nil : self.turnTools
+                self.history[index].answer = original.mode == .assistant ? (PersonalTools.privateReply(for: self.turnTools.map(\.name)) ?? self.answer) : ""
+                self.history[index].error = nil; self.history[index].toolEntries = StoredToolEntry.history(self.turnTools)
             }
             self.retryingHistoryID = nil; self.persistHistory()
         }
@@ -1794,17 +1793,18 @@ import ServiceManagement
     /// History off and is gone when Sayzen quits.
     private(set) var lastDictation: String?
 
-    /// Types the last dictation again into the focused text box, or copies it when there is none. Nothing happens
-    /// while a recording or answer is under way, or before the first dictation.
-    func pasteLastDictation() {
-        guard !phase.isBusy, let text = lastDictation, !text.isEmpty else { return }
-        let target = systemIntegrationEnabled ? DesktopInsertion.captureTarget() : nil
-        Task { @MainActor in
-            let verdict = target.map { DesktopInsertion.insertionVerdict(for: $0) } ?? .notText
-            if let target, verdict != .notText,
-               await DesktopInsertion.paste(text, target: target, retainClipboard: preferences.copyToClipboard || verdict == .unknown) { return }
-            copyInstead(text, source: "dictation", pasteFailed: target != nil && verdict != .notText, concealed: target.map { $0.secureField || DesktopInsertion.focusIsSecure(for: $0) } ?? false)
+    /// The approval names either an app or the clipboard. Never change destinations on failure.
+    func pasteLastDictation(_ text: String, into target: DesktopInsertion.Target?) async -> String {
+        guard !Task.isCancelled, text == lastDictation else { return "Error: That dictation is no longer current." }
+        guard let target else {
+            copyInstead(text, source: "dictation", pasteFailed: false, concealed: false)
+            return "Copied the last dictation to the clipboard."
         }
+        guard !target.secureField, !DesktopInsertion.focusIsSecure(for: target),
+              await DesktopInsertion.paste(text, target: target, retainClipboard: preferences.copyToClipboard) else {
+            return "Error: The focused field changed. Nothing was retried."
+        }
+        return "Sent the last dictation to the approved field."
     }
 
     /// Sayzen's window had no text field focused for dictation: copy it like anywhere else.
@@ -1936,4 +1936,26 @@ import ServiceManagement
         speech.unload(); loadedModel = nil
     }
     func shutdown() { memoryPressure?.cancel(); memoryPressure = nil; cancel(); privateClipboard?.releaseGlobally(); privateClipboard = nil }
+}
+
+extension Preferences {
+    @MainActor func assistantChoice(task: Bool, catalogs: ModelCatalogStore) -> (provider: LLMProvider, saved: String, model: String) {
+        let separate = task && assistantSharedModel == false
+        let rawProvider = separate ? assistantTaskProvider : assistantOrchestratorProvider
+        let rawModel = separate ? assistantTaskModel : assistantOrchestratorModel
+        let provider = rawProvider.flatMap(LLMProvider.init(rawValue:)) ?? LLMProvider(rawValue: llmProvider ?? "") ?? .anthropic
+        let saved = rawModel.flatMap { $0.isEmpty ? nil : $0 } ?? savedModelValue(for: provider)
+        return (provider, saved, ModelCatalogBuilder.resolve(saved, provider: provider, catalog: catalogs.catalog(for: provider)))
+    }
+
+    func savedModelValue(for provider: LLMProvider) -> String {
+        let saved: String?
+        switch provider {
+        case .anthropic: saved = anthropicModel
+        case .openAI: saved = openAIModel
+        case .openRouter: saved = openRouterModel
+        }
+        guard let saved, !saved.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return ModelCatalogBuilder.defaultValue(for: provider) }
+        return saved
+    }
 }

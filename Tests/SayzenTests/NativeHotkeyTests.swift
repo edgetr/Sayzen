@@ -33,17 +33,20 @@ final class NativeHotkeyTests: XCTestCase {
         XCTAssertEqual(reducer.handle(event(.down, 49, 0xC0000, 0.6)).actions, [.stop])
     }
 
-    @MainActor func testPasteLastActsOnceBetweenRecordingsAndSwallowsItsKey() {
-        let defaults = AppBackend.defaultSettings["hotkeys"] as? [String: Any] ?? [:]
-        var reducer = configured(["paste_last": defaults["paste_last"] as? [String: Any] ?? [:]])
-        let pressed = reducer.handle(event(.down, 9, 0xC0000, 0))
-        XCTAssertEqual(pressed.actions, [.pasteLast], "Control-Option-V by default")
-        XCTAssertTrue(pressed.suppress)
-        XCTAssertTrue(reducer.handle(event(.up, 9, 0xC0000, 0.1)).suppress)
-        XCTAssertTrue(reducer.handle(event(.down, 9, 0, 0.2)).actions.isEmpty, "V alone is typing")
-        _ = reducer.handle(event(.up, 9, 0, 0.3))
-        reducer.setSession(active: true, recording: true, enterToPaste: true)
-        XCTAssertTrue(reducer.handle(event(.down, 9, 0xC0000, 0.4)).actions.isEmpty, "nothing during a recording")
+    @MainActor func testOnlyVoiceModesRegisterGlobalShortcutsEvenWithOlderSettings() throws {
+        XCTAssertEqual(NativeHotkeySlot.allCases.map(\.rawValue), ["push_to_talk", "persistent", "command", "persistent_command"])
+        var settings = try XCTUnwrap(AppBackend.defaultSettings["hotkeys"] as? [String: Any])
+        XCTAssertNil(settings["paste_last"])
+        XCTAssertNil(settings["annotate"])
+        settings["paste_last"] = binding(9, flags: 0xC0000)
+        settings["annotate"] = binding(0, flags: 0xC0000)
+        var reducer = NativeHotkeyReducer()
+        reducer.configure(settings)
+        for key in [0,9] {
+            let pressed = reducer.handle(event(.down, key, 0xC0000, 1))
+            XCTAssertFalse(pressed.suppress)
+            XCTAssertTrue(pressed.actions.isEmpty)
+        }
     }
 
     func testModifierSidesMatchAsConfigured() {

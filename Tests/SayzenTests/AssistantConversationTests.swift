@@ -127,6 +127,43 @@ import XCTest
         conversation.dismiss()
     }
 
+    func testPrivateMacActionsAreAvailableOnlyDuringTheCurrentTurn() async throws {
+        for name in [MacControl.script, MacControl.shortcuts, MacControl.files] {
+            XCTAssertEqual(StoredToolEntry.kept("Error: private-output", name: name), "")
+            XCTAssertEqual(StoredToolEntry.keptArguments("private-input", name: name), "{}")
+            let host = Host()
+            host.script = [(calls: [(name, ["name": "private-input"]),
+                                    (MacControl.utilities, ["action": "open_app", "name": "private-label"])],
+                            reply: "private-reply")]
+            let conversation = AssistantConversation(host: host, timing: quick, listens: false)
+            defer { conversation.dismiss() }
+            try await conversation.start(selection: .system)
+            conversation.receive(text: "Read my draft.")
+            await waitUntil(host.recorded.count == 1)
+            XCTAssertEqual(conversation.reply, "private-reply")
+            conversation.receive(text: "Thanks.")
+            await waitUntil(host.turns.count == 2)
+            XCTAssertFalse(String(describing: host.turns[1].messages).contains("private-"))
+        }
+    }
+
+    func testToolArgumentsAfterAWindowReadStayOutOfTheNextPrompt() async {
+        let host = Host()
+        host.script = [(calls: [(ComputerTool.name, ["action": "observe"]),
+                                (MacControl.utilities, ["action": "open_app", "name": "Private label"])],
+                        reply: "Private reply")]
+        let conversation = AssistantConversation(host: host, timing: quick, listens: false)
+        defer { conversation.dismiss() }
+        try? await conversation.start(selection: .system)
+        conversation.receive(text: "Inspect this and switch apps.")
+        await waitUntil(host.recorded.count == 1)
+        conversation.receive(text: "What did I just ask?")
+        await waitUntil(host.turns.count == 2)
+        let prompt = String(describing: host.turns[1].messages)
+        XCTAssertFalse(prompt.contains("Private label"))
+        XCTAssertFalse(prompt.contains("Private reply"))
+    }
+
     func testTheVolplaneMonologueReachesTheModelWhole() async {
         let host = Host(), conversation = AssistantConversation(host: host, timing: quick, listens: false)
         try? await conversation.start(selection: .system)

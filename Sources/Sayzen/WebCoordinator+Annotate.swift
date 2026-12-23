@@ -112,8 +112,9 @@ extension WebCoordinator {
     var annotateOnScreen: Bool { annotate?.isActive ?? false }
     var annotateRecording: Bool { annotate?.isRecording ?? false }
 
-    /// The shortcut or the menu: starts, or stops a recording under way (a result on screen is replaced by a new one).
-    func toggleAnnotate() {
+    /// An approved voice request, Settings or the menu: starts, or stops a recording under way (a result on screen is replaced by a new one).
+    /// `display` is the one an approval named; without it, the one under the pointer is recorded.
+    func toggleAnnotate(on display: (id: CGDirectDisplayID, screen: NSScreen?)? = nil) {
         guard let annotate else { return }
         if annotate.isRecording { annotate.stop(); return }
         // Not over a dictation, a question, a conversation or a meeting being recorded: each has the microphone.
@@ -121,7 +122,7 @@ extension WebCoordinator {
             NSSound.beep(); return
         }
         guard AnnotateSettings(settings: backend.settings).enabled else { openScreen("settings/annotate"); return }
-        annotate.start()
+        annotate.start(on: display)
     }
 
     func annotateStatus() -> [String: Any] {

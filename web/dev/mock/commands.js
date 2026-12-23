@@ -29,7 +29,7 @@
     ["web", "fetch_url", "Read a page", "Read a public webpage and return its readable text with source URL."],
     ["web", "deep_research", "Deep research", "Investigate a public-web question with several complementary searches and source pages."],
     ["web", "youtube_summary", "Summarize a YouTube video", "Read public YouTube video metadata and available caption tracks."],
-    ["system", "utilities", "Math and dates", "List or open installed Mac apps, calculate arithmetic, or get the current date and time."],
+    ["system", "utilities", "Apps, math and dates", "List or open installed Mac apps, calculate arithmetic, or get the current date and time."],
     ["system", "find_read_open", "Files and apps", "Find files in a named folder, read a text file, or open a file, folder or URL."],
     ["system", "clipboard_history", "Search clipboard history", "Find text, file URLs and image previews copied earlier today."],
     ["system", "run_command", "Run a command", "Run a shell command on this Mac with the user's terminal PATH (zsh)."],

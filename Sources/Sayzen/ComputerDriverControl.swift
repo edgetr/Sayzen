@@ -191,6 +191,12 @@ struct ComputerControl: Equatable {
         return true
     }
 
+    /// Native editable text areas can expose the same exact range operations in any app.
+    /// A web view, search field or missing selection never qualifies.
+    var supportsRangeEdits: Bool {
+        role == "AXTextArea" && enabled && !webContent && canSelect && canType && selectedText != nil
+    }
+
     /// Selecting a phrase or the end of an overflowing TextEdit document may scroll
     /// it into view. Only the vertical offset can change before the exact recheck.
     func matchesAfterSelectionScroll(_ current: Self, in window: CGRect) -> Bool {
@@ -305,8 +311,8 @@ struct ComputerControl: Equatable {
             }
             if canType, let selectedText {
                 if !isTextEditDocument || value.isEmpty || selectedText.utf8.count != value.utf8.count { result.append("type") }
-                if isTextEditDocument && canSelect {
-                    if !value.isEmpty { result.append("replace") }
+                if supportsRangeEdits {
+                    if !value.isEmpty { result += ["select", "replace"] }
                     if value.utf8.count < Self.valueLimit { result.append("append") }
                 }
             }
@@ -320,7 +326,7 @@ struct ComputerControl: Equatable {
     @discardableResult
     func validate(_ action: String, input: String, background: Bool, query: String = "", hasSizeField: Bool = false) throws -> Self? {
         guard actions(background: background, hasSizeField: hasSizeField).contains(action) else { throw ComputerDriverError.unsupported }
-        guard action == "replace" || query.isEmpty else { throw ComputerDriverError.unsupported }
+        guard action == "replace" || action == "select" || query.isEmpty else { throw ComputerDriverError.unsupported }
         if action == "format_all" || (action == "set" && isFontSize) {
             guard let number = Int(input), String(number) == input, (6...144).contains(number) else { throw ComputerDriverError.size }
             guard action == "format_all", let value else { return nil }
@@ -329,6 +335,9 @@ struct ComputerControl: Equatable {
             return selected
         }
         switch action {
+        case "select":
+            guard input.isEmpty else { throw ComputerDriverError.unsupported }
+            return try selecting(query: query, replacement: nil)
         case "replace":
             return try selecting(query: query, replacement: input)
         case "append":
@@ -364,7 +373,7 @@ struct ComputerControl: Equatable {
         return nil
     }
 
-    private func selecting(query: String, replacement: String) throws -> Self {
+    private func selecting(query: String, replacement: String?) throws -> Self {
         func plain(_ phrase: String) -> Bool {
             !phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
                 !phrase.unicodeScalars.contains {
@@ -372,8 +381,7 @@ struct ComputerControl: Equatable {
                         $0.properties.generalCategory == .format
                 }
         }
-        guard let value, query.utf8.count <= 512, replacement.utf8.count <= 4096, query != replacement,
-              plain(query), plain(replacement) else { throw ComputerDriverError.phrase }
+        guard let value, query.utf8.count <= 512, plain(query) else { throw ComputerDriverError.phrase }
 
         // Literal bytes, no case folding or regex. Start the second search one byte after the first start
         // so that "ana" in "banana" is ambiguous too. Never split a visible character at either boundary.
@@ -384,11 +392,13 @@ struct ComputerControl: Equatable {
               let upper = value.utf8.index(value.utf8.startIndex, offsetBy: match.upperBound).samePosition(in: value) else {
             throw ComputerDriverError.match
         }
-        guard match.count < bytes.count else { throw ComputerDriverError.entire_document }
         let span = NSRange(lower..<upper, in: value)
         var selected = self
         selected.selection = span
-        guard selected.selectedText?.utf8.elementsEqual(query.utf8) == true,
+        guard selected.selectedText?.utf8.elementsEqual(query.utf8) == true else { throw ComputerDriverError.match }
+        guard let replacement else { return selected }
+        guard match.count < bytes.count else { throw ComputerDriverError.entire_document }
+        guard replacement.utf8.count <= 4096, query != replacement, plain(replacement),
               let edited = selected.editedValue("replace", input: replacement), edited.utf8.count <= Self.valueLimit,
               Self.characters(NSRange(location: span.location, length: replacement.utf16.count), in: edited) != nil else {
             throw ComputerDriverError.phrase
@@ -412,6 +422,10 @@ struct ComputerControl: Equatable {
         case "type", "set", "replace", "append":
             guard let expected = editedValue(action, input: input), let received = after.value else { return false }
             return expected.utf8.elementsEqual(received.utf8)
+        case "select":
+            guard let value, let received = after.value else { return false }
+            return supportsRangeEdits && after.supportsRangeEdits && selection == after.selection &&
+                value.utf8.elementsEqual(received.utf8)
         case "select_all", "shortcut":
             guard action == "select_all" || input == "command+a" else { return false }
             guard let value, after.value?.utf8.elementsEqual(value.utf8) == true else { return false }
@@ -445,7 +459,7 @@ struct ComputerControl: Equatable {
             if let value, !value.isEmpty { lines.append("\(words["computer_driver.current"]) \(value.debugDescription)") }
         }
         if action == "format_all" || verb == "font" { lines.append(words["computer_driver.font_steps"]) }
-        if let target = document ?? (["type", "replace", "append", "shortcut"].contains(action) ? self : nil),
+        if let target = document ?? (["type", "select", "replace", "append", "shortcut"].contains(action) ? self : nil),
            let value = target.value, let selection = target.selection, let range = Self.characters(selection, in: value) {
             // AX counts UTF-16 code units. Count what the person sees, so an emoji occupies one place.
             let offset = value[..<range.lowerBound].count

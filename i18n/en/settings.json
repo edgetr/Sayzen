@@ -118,23 +118,18 @@
   "hotkeys": {
     "title": "Shortcuts",
     "push_to_talk": {
-      "title": "Dictate"
+      "title": "Dictation"
     },
     "persistent": {
       "title": "Hands-free dictation"
     },
     "command": {
-      "title": "Command"
+      "title": "Commands"
     },
     "persistent_command": {
-      "title": "Hands-free command"
+      "title": "Hands-free Commands"
     },
-    "paste_last": {
-      "title": "Paste last dictation"
-    },
-    "annotate": {
-      "title": "Annotate the screen"
-    },
+    "actions": "Use either Commands shortcut to say “Annotate my screen” or “Paste my last dictation.”",
     "not_set": "Off",
     "change": "Change",
     "change_named": "Change {name} shortcut",
@@ -254,7 +249,7 @@
     "explain": "“Explain this window.” Then ask “Tell me more about 2.”",
     "sketch": "“Sketch a sign-up screen with a name field and a Continue button.”",
     "editor": "“Open this sketch in Excalidraw.”",
-    "scope": "Ask Sayzen to draw, explain a window or use a control for you. For another open app, say its name and “in the background.”",
+    "scope": "Ask Sayzen to use controls, edit text or explain a window. Try “Replace Friday with Monday in this draft.” For another open app, say its name and “in the background.”",
     "provider": "Assistant provider",
     "privacy": "Sayzen asks before reading a window or making a change. {provider} receives control names and text excerpts, including selected text you ask about. Each picture needs separate approval.",
     "commands": "While computer use is on, Commands skip automatic screenshots.",
@@ -634,10 +629,10 @@
     "description": "Show a coding agent what to change: record your screen while you draw on it and talk, then send it, copy it or keep it as a note.",
     "section": "Annotate",
     "enable": "Annotate the screen",
-    "enable_note": "Its shortcut or the menu bar starts a recording of the display under the pointer. Nothing is recorded until then.",
-    "shortcut": "Shortcut",
-    "shortcut_note": "Press it again to stop. Change it in Dictation › Shortcuts.",
-    "not_set": "Off",
+    "enable_note": "Record the display under your pointer and your voice while you draw.",
+    "start_title": "Start annotating",
+    "voice": "Say “Annotate my screen” in Commands, or choose Start here. Choose Stop in the notch to finish.",
+    "start_note": "Choose Start here or use the tray menu. Choose Stop to finish.",
     "start": "Start",
     "stop": "Stop",
     "discard": "Discard",

@@ -75,7 +75,7 @@ final class ComputerDriverTests: XCTestCase {
     }
 
     func testBackgroundHasNoForegroundFallbackOrUnverifiableButtonPress() throws {
-        XCTAssertEqual(Set(field.actions(background: true)), Set(["select_all", "type", "set"]))
+        XCTAssertEqual(Set(field.actions(background: true)), Set(["select_all", "select", "replace", "append", "type", "set"]))
         XCTAssertThrowsError(try field.validate("shortcut", input: "command+a", background: true))
         XCTAssertThrowsError(try field.validate("point", input: "", background: true))
         let button = ComputerControl(role: "AXButton", label: "Show sidebar", frame: frame, canPress: true)
@@ -193,6 +193,35 @@ final class ComputerDriverTests: XCTestCase {
         return area
     }
 
+    func testNativeTextAreasCanSelectReplaceAndAppendWithoutAnAppSpecificDriver() throws {
+        var area = field
+        area.value = "A short draft"
+        let selected = try XCTUnwrap(area.validate("select", input: "", background: false, query: "short"))
+        XCTAssertEqual(selected.selectedText, "short")
+        XCTAssertTrue(selected.approval(action: "select", input: "", document: nil).contains("short"))
+        XCTAssertTrue(selected.verified("select", input: "", after: selected))
+        XCTAssertFalse(selected.verified("select", input: "", after: area))
+        let planned = try XCTUnwrap(area.validate("replace", input: "long", background: false, query: "short"))
+        var edited = area
+        edited.value = "A long draft"
+        XCTAssertTrue(planned.verified("replace", input: "long", after: edited))
+        XCTAssertFalse(area.actions(background: false).contains("shortcut"))
+        XCTAssertThrowsError(try area.validate("select", input: "", background: false, query: "r"))
+        for unavailable in ["web", "readOnly", "field", "unknownSelection"] {
+            var unsafe = area
+            switch unavailable {
+            case "web": unsafe.webContent = true
+            case "readOnly": unsafe.canType = false
+            case "field": unsafe = ComputerControl(role: "AXTextField", label: "Search", frame: frame, value: "A short draft",
+                                                  selection: NSRange(location: 0, length: 0), canType: true, canSelect: true)
+            default: unsafe.selection = nil
+            }
+            for action in ["select", "replace", "append"] {
+                XCTAssertFalse(unsafe.actions(background: false).contains(action))
+            }
+        }
+    }
+
     func testAppendMovesPastTheEntireSelectionAndVerifiesEverythingItPreserves() throws {
         let original = "Pick up 🎒."
         var area = document(original)
@@ -210,7 +239,7 @@ final class ComputerDriverTests: XCTestCase {
         XCTAssertFalse(planned.verified("append", input: addition, after: document(addition)))
         XCTAssertFalse(planned.verified("append", input: addition, after: document(original + addition + addition)))
         XCTAssertFalse(planned.verified("append", input: addition, after: document(original)))
-        XCTAssertThrowsError(try field.validate("append", input: addition, background: true))
+        XCTAssertNoThrow(try field.validate("append", input: addition, background: true))
         area.canSelect = false
         XCTAssertThrowsError(try area.validate("append", input: addition, background: false))
     }
@@ -275,7 +304,7 @@ final class ComputerDriverTests: XCTestCase {
         area.canSelect = true
         area.canType = false
         XCTAssertThrowsError(try area.validate("replace", input: "New", background: false, query: "Short"))
-        XCTAssertThrowsError(try field.validate("replace", input: "New", background: false, query: "A"))
+        XCTAssertNoThrow(try field.validate("replace", input: "New", background: false, query: "A"))
     }
 
     func testFontStepsRequireAUniformStartingSizeAndExactIntermediateResults() throws {

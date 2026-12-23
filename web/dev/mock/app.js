@@ -52,9 +52,6 @@
       persistent: windows ? binding(0x20, false, "press", 1, 1) : binding(49, false, "press", 8388608),
       command: windows ? binding(0xA5, true) : binding(54, true),
       persistent_command: windows ? binding(0xA5, true, "double_tap_toggle") : binding(54, true, "double_tap_toggle"),
-      paste_last: windows ? binding(0x56, false, "press", 6) : binding(9, false, "press", 0xC0000),
-      // Control-Option-A on the Mac, Ctrl+Shift+F8 on Windows (windows/src/engine/settings.rs).
-      annotate: windows ? binding(0x77, false, "press", 5) : binding(0, false, "press", 0xC0000),
       enter_to_paste: true,
     },
   };

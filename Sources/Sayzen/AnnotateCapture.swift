@@ -125,7 +125,15 @@ final class AnnotateScreenStream: NSObject, SCStreamOutput, AnnotateStartableScr
     @MainActor static func displayUnderPointer() -> (id: CGDirectDisplayID, screen: NSScreen?) {
         let point = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main
-        let id = (screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? CGMainDisplayID()
-        return (id, screen)
+        return (screen.flatMap(displayID) ?? CGMainDisplayID(), screen)
+    }
+
+    /// A display chosen earlier and its screen, or nil once it is no longer connected.
+    @MainActor static func display(_ id: CGDirectDisplayID) -> (id: CGDirectDisplayID, screen: NSScreen?)? {
+        NSScreen.screens.first { displayID($0) == id }.map { (id, $0) }
+    }
+
+    @MainActor private static func displayID(_ screen: NSScreen) -> CGDirectDisplayID? {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
 }

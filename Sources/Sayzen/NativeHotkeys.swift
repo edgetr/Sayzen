@@ -5,11 +5,8 @@ import CoreGraphics
 import Foundation
 
 enum NativeHotkeySlot: String, CaseIterable {
-    case pushToTalk = "push_to_talk", persistent, command, persistentCommand = "persistent_command", pasteLast = "paste_last", annotate
+    case pushToTalk = "push_to_talk", persistent, command, persistentCommand = "persistent_command"
     var persistent: Bool { self == .persistent || self == .persistentCommand }
-    /// A key that does something at once instead of recording: typing the last dictation again, or starting and
-    /// stopping Annotate.
-    var isAction: Bool { self == .pasteLast || self == .annotate }
     var mode: VoiceMode { self == .command || self == .persistentCommand ? .assistant : .dictation }
 }
 
@@ -90,7 +87,7 @@ struct NativeHotkeyEvent {
 
 enum NativeHotkeyAction: Equatable {
     case start(VoiceMode, Bool), startBlocked(VoiceMode), promoteToPersistent(VoiceMode), replaceWithPersistent(VoiceMode)
-    case stop, cancelRecording, paste, cancel, captured(NativeHotkeyBinding), captureCancelled, pasteLast, annotate
+    case stop, cancelRecording, paste, cancel, captured(NativeHotkeyBinding), captureCancelled
 }
 
 struct NativeHotkeyResult {
@@ -260,17 +257,6 @@ struct NativeHotkeyReducer {
         return [.cancelRecording]
     }
     private mutating func activate(_ slot: NativeHotkeySlot, key: Int, time: TimeInterval, result: inout NativeHotkeyResult) {
-        if slot == .annotate {
-            // Starts Annotate, and stops it while it records (a session of its own): the coordinator decides which,
-            // and ignores it during a dictation or a question.
-            if !recording { result.actions.append(.annotate) }
-            return
-        }
-        if slot.isAction {
-            // Only between recordings; during one the key is swallowed and does nothing.
-            if !recording && !sessionActive { result.actions.append(.pasteLast) }
-            return
-        }
         if slot.persistent {
             if let owner = holdOwner, owner.slot.mode == slot.mode, holdReleasedAt == nil, bindings[slot]?.isDoubleTap == false,
                time - owner.pressedAt > chordWindow {
@@ -331,8 +317,6 @@ struct NativeHotkeyReducer {
     var onStop: (() -> Void)?
     var onCancelRecording: (() -> Void)?
     var onPaste: (() -> Void)?
-    var onPasteLast: (() -> Void)?
-    var onAnnotate: (() -> Void)?
     var onCancel: (() -> Void)?
     /// Whether Esc (53) or Return (36, 76) belongs to the current session rather than the app in front.
     var shouldHandleSessionKeys: ((Int) -> Bool)?
@@ -502,8 +486,6 @@ struct NativeHotkeyReducer {
                 case .stop: self.onStop?()
                 case .cancelRecording: self.onCancelRecording?()
                 case .paste: self.onPaste?()
-                case .pasteLast: self.onPasteLast?()
-                case .annotate: self.onAnnotate?()
                 case .cancel: self.onCancel?()
                 case .captureCancelled: self.onCaptureCancelled?()
                 case .captured(let binding):

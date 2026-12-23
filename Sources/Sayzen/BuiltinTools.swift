@@ -15,7 +15,9 @@ enum BuiltinServer {
     private weak var runtime: MCPRuntime?
     /// Whether the clipboard is being watched: only while the model can be given `clipboard_history`.
     private(set) var watchesClipboard = false
-    init(model: AppModel, clipboard: ClipboardHistory? = nil) {
+    private let apps: MacApps
+    init(model: AppModel, clipboard: ClipboardHistory? = nil, apps: MacApps? = nil) {
+        self.apps = apps ?? MacApps()
         self.model = model; self.clipboard = clipboard ?? ClipboardHistory()
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in Task { @MainActor in self?.observeClipboard() } }
         timer.tolerance = 0.1
@@ -34,10 +36,22 @@ enum BuiltinServer {
         self.runtime = runtime
         func schema(_ properties: [String: Any], required: [String] = []) -> [String: Any] { ["type": "object", "properties": properties, "required": required] }
         let string: [String: Any] = ["type": "string"]
-        runtime.registerBuiltin(server: "system", name: "utilities", title: "Math and dates", description: "List or open installed Mac apps, calculate arithmetic, or get the current date/time in requested IANA timezones. action: list_apps, open_app, calculate, date_time. Optional timezone or timezones selects zones such as Europe/Istanbul.", inputSchema: schema(["action": string, "name": string, "expression": string, "timezone": string, "timezones": ["type": "array", "items": string]], required: ["action"])) { [weak self] arguments in
+        runtime.registerBuiltin(server: "system", name: "utilities", title: "Apps, math and dates", description: "Open an installed Mac app or bring it to the front, list the installed apps, calculate arithmetic, or get the current date/time in requested IANA timezones. action: list_apps, open_app, calculate, date_time. open_app takes name, the app's everyday name or bundle id, and returns what opened and whether it is in front. Optional timezone or timezones selects zones such as Europe/Istanbul.", inputSchema: schema(["action": ["type": "string", "enum": ["list_apps", "open_app", "calculate", "date_time"]], "name": string, "expression": string, "timezone": string, "timezones": ["type": "array", "items": string]], required: ["action"]), approvalContext: { [apps = self.apps] arguments in
+            guard arguments["action"] as? String == "open_app" else { return MCPBuiltinApprovalContext() }
+            // The card names the app this will open, and exactly that one opens.
+            let app = try apps.find(arguments["name"] as? String ?? "")
+            return MCPBuiltinApprovalContext(arguments: ["action": "open_app", "name": app.name, "bundle_id": app.bundle, "path": app.url.path],
+                                             authorizedHandler: { _ in Self.report(try await apps.open(app)) })
+        }) { [weak self] arguments in
             guard let self else { throw CancellationError() }; return try await self.utilities(arguments)
         }
-        runtime.registerBuiltin(server: "system", name: "find_read_open", title: "Files and apps", description: "Find files in an explicitly named folder, read a text file, or open a file/folder/URL. action: find, read, open. Supply a path, and query for find.", inputSchema: schema(["action": string, "path": string, "query": string], required: ["action", "path"])) { arguments in try await Self.files(arguments) }
+        runtime.registerBuiltin(server: "system", name: "find_read_open", title: "Files and apps", description: "Find files in an explicitly named folder, read a text file, or open a file/folder/URL. action: find, read, open. Supply a path, and query for find. open uses the default app, or the installed app named in app, and returns which app it opened in and whether that is in front.", inputSchema: schema(["action": ["type": "string", "enum": ["find", "read", "open"]], "path": string, "query": string, "app": string], required: ["action", "path"]), approvalContext: { [apps = self.apps] arguments in
+            guard arguments["action"] as? String == "open" else { return MCPBuiltinApprovalContext() }
+            var shown = arguments
+            let app = try (arguments["app"] as? String).flatMap { $0.isEmpty ? nil : $0 }.map(apps.find)
+            if let app { shown["app"] = app.name; shown["bundle_id"] = app.bundle }
+            return MCPBuiltinApprovalContext(arguments: shown, authorizedHandler: { try await Self.files($0, apps: apps, in: app) })
+        }) { [apps = self.apps] arguments in try await Self.files(arguments, apps: apps) }
         runtime.registerBuiltin(server: "system", name: "clipboard_history", title: "Search clipboard history", description: "Find text, file URLs, and image previews copied earlier today since this app started. History is bounded and remains in memory.", inputSchema: schema(["query": string])) { [weak self] arguments in
             guard let self else { throw CancellationError() }
             self.observeClipboard()
@@ -55,7 +69,7 @@ enum BuiltinServer {
         }) { _ in throw CancellationError() }
         // Sayzen's own hands on the Mac. Each asks first by default; the approval shows exactly what runs.
         runtime.registerBuiltin(server: "system", name: "run_command", title: "Run a command", description: "Run a shell command on this Mac with the user's terminal PATH (zsh). Use it for file work (find, move, rename, organize), git, scripts and command-line tools. folder sets the working directory; timeout_seconds defaults to 120. Returns exit_code, output and errors. Prefer one clear command; never use it to delete outside the folder the user named.", inputSchema: schema(["command": string, "folder": string, "timeout_seconds": ["type": "number"]], required: ["command"])) { arguments in try await MacActions.shell(arguments) }
-        runtime.registerBuiltin(server: "system", name: "run_script", title: "Run a script", description: "Run AppleScript (default) or JavaScript for Automation (language: javascript) to control Mac apps: Mail (drafts, sending), Calendar (events), Reminders, Notes, Music (play, pause, next), Finder, the user's web browsers, System Events (volume, dark mode, keystrokes) and any scriptable app. Returns the script's result as output.", inputSchema: schema(["script": string, "language": ["type": "string", "enum": ["applescript", "javascript"]], "timeout_seconds": ["type": "number"]], required: ["script"])) { arguments in try await MacActions.script(arguments) }
+        runtime.registerBuiltin(server: "system", name: "run_script", title: "Run a script", description: "Run AppleScript (default) or JavaScript for Automation (language: javascript) to control Mac apps: Mail (drafts, sending), Calendar (events), Reminders, Notes, Music (play, pause, next), Finder, the user's web browsers, System Events (volume, dark mode; never clicks or keystrokes) and any scriptable app. Returns the script's result as output.", inputSchema: schema(["script": string, "language": ["type": "string", "enum": ["applescript", "javascript"]], "timeout_seconds": ["type": "number"]], required: ["script"])) { arguments in try await MacActions.script(arguments) }
         // Looking at the person's day changes nothing, so it runs without asking (Settings can still set it to ask).
         runtime.registerBuiltin(server: "system", name: "calendar", title: "Read your calendar", description: "Read Calendar events (repeating ones included) from now, or from from_hours_ago back, to hours ahead (default 12, up to 336): title, start, end, calendar, location, attendees, notes. Read only.", inputSchema: schema(["hours": ["type": "number"], "from_hours_ago": ["type": "number"]]), defaultApproval: "auto") { arguments in try await MacInfo.calendar(arguments) }
         runtime.registerBuiltin(server: "system", name: "reminders", title: "Read your reminders", description: "Read Reminders not yet done: those due within days from today, overdue included (omit days for all). Read only.", inputSchema: schema(["days": ["type": "number"]]), defaultApproval: "auto") { arguments in try await MacInfo.reminders(arguments) }
@@ -92,20 +106,7 @@ enum BuiltinServer {
         try Task.checkCancellation()
         switch args["action"] as? String ?? "" {
         case "list_apps":
-            return Self.json(Self.applications().map { ["name": $0.deletingPathExtension().lastPathComponent, "path": $0.path, "bundle_id": Bundle(url: $0)?.bundleIdentifier ?? ""] })
-        case "open_app":
-            let name = args["name"] as? String ?? ""
-            guard !name.isEmpty, let app = Self.applications().first(where: { $0.deletingPathExtension().lastPathComponent.caseInsensitiveCompare(name) == .orderedSame || Bundle(url: $0)?.bundleIdentifier == name }) else { throw LocalCommandError(message: "The requested application was not found.") }
-            try Task.checkCancellation()
-            let opened: NSRunningApplication = try await withCheckedThrowingContinuation { continuation in
-                NSWorkspace.shared.openApplication(at: app, configuration: .init()) { application, error in
-                    if let error { continuation.resume(throwing: error) }
-                    else if let application { continuation.resume(returning: application) }
-                    else { continuation.resume(throwing: LocalCommandError(message: "The application did not confirm that it opened.")) }
-                }
-            }
-            try Task.checkCancellation()
-            return Self.json(["opened": opened.localizedName ?? app.deletingPathExtension().lastPathComponent, "bundle_id": opened.bundleIdentifier ?? ""])
+            return Self.json(apps.installed().map { ["name": $0.name, "path": $0.url.path, "bundle_id": $0.bundle] })
         case "calculate":
             let expression = args["expression"] as? String ?? ""
             return Self.json(["expression": expression, "result": try Arithmetic.evaluate(expression)])
@@ -116,22 +117,29 @@ enum BuiltinServer {
         default: throw LocalCommandError(message: "Unknown utilities action.")
         }
     }
-    private static func applications() -> [URL] {
-        [URL(fileURLWithPath: "/Applications"), FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications"), URL(fileURLWithPath: "/System/Applications"), URL(fileURLWithPath: "/System/Applications/Utilities")].flatMap {
-            (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)) ?? []
-        }.filter { $0.pathExtension == "app" }.sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
+    private static func report(_ opened: MacApps.Opened, item: String? = nil) -> String {
+        var value: [String: Any] = ["opened": item ?? opened.name, "app": opened.name, "bundle_id": opened.bundle, "in_front": opened.inFront]
+        if !opened.inFront { value["note"] = "It hasn't come to the front yet." }
+        return json(value)
     }
-    static func files(_ args: [String: Any]) async throws -> String {
+    static func files(_ args: [String: Any], apps: MacApps? = nil, in app: MacApps.App? = nil) async throws -> String {
         try Task.checkCancellation()
         let action = args["action"] as? String ?? ""
-        let expanded = ((args["path"] as? String ?? "") as NSString).expandingTildeInPath
+        let given = (args["path"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let expanded = (given as NSString).expandingTildeInPath
         guard !expanded.isEmpty else { throw LocalCommandError(message: "Provide a file or folder path.") }
         if action == "open" {
-            var url = URL(string: expanded).flatMap { ["http", "https"].contains($0.scheme ?? "") ? $0 : nil } ?? URL(fileURLWithPath: expanded)
+            // The address as given: expanding it as a path folds the two slashes after the scheme into one.
+            var url = URL(string: given).flatMap { ["http", "https"].contains($0.scheme?.lowercased() ?? "") && $0.host() != nil ? $0 : nil } ?? URL(fileURLWithPath: expanded)
             if url.isFileURL { url = try documentToOpen(url) }
             try Task.checkCancellation()
-            guard NSWorkspace.shared.open(url) else { throw LocalCommandError(message: "The selected item could not be opened.") }
-            return json(["opened": url.absoluteString])
+            let apps = apps ?? MacApps()
+            if let app, !apps.handles(url, app) { throw LocalCommandError(message: "\(app.name) doesn't open this kind of item.") }
+            let opened: MacApps.Opened
+            do { opened = try await apps.open(url, in: app) }
+            catch is CancellationError { throw CancellationError() }
+            catch { throw LocalCommandError(message: "The selected item could not be opened.") }
+            return report(opened, item: url.absoluteString)
         }
         let query = args["query"] as? String ?? ""
         let worker = Task.detached { try fileResult(action: action, path: expanded, query: query) }

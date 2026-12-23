@@ -74,11 +74,9 @@ enum SayzenVersion {
             for (slot, former) in Self.formerCommandDefaults where (hotkeys[slot] as? NSDictionary)?.isEqual(to: former) == true {
                 hotkeys[slot] = Self.defaultSettings["hotkeys"].flatMap { ($0 as? [String: Any])?[slot] }
             }
-            // A slot added since (Annotate) starts off where the person already uses its default keys for another.
-            for slot in ["annotate"] where (previous["hotkeys"] as? [String: Any])?[slot] == nil
-                && hotkeys.contains(where: { $0.key != slot && Self.sameHotkey($0.value, hotkeys[slot]) }) {
-                hotkeys[slot] = NSNull()
-            }
+            // Retired bindings must no longer capture keystrokes or appear in Settings after an upgrade.
+            hotkeys.removeValue(forKey: "paste_last")
+            hotkeys.removeValue(forKey: "annotate")
             settings["hotkeys"] = hotkeys
             MicrophoneSelection.migrate(&settings)
             // Sayzen speaks English only now; an older Turkish choice becomes English, and Turkish dictation "any language".
@@ -149,11 +147,6 @@ enum SayzenVersion {
         "hotkeys": ["push_to_talk": ["primary_keycode": 63, "primary_is_modifier": true, "required_flags": 0, "required_device_flags": 0, "activation": "hold"],
                     "persistent": ["primary_keycode": 49, "primary_is_modifier": false, "required_flags": 8388608, "required_device_flags": 0, "activation": "press"],
                     "command": Self.commandHold, "persistent_command": Self.commandHandsFree,
-                    // Control-Option-V types the last dictation again.
-                    "paste_last": ["primary_keycode": 9, "primary_is_modifier": false, "required_flags": 0xC0000, "required_device_flags": 0, "activation": "press"],
-                    // Control-Option-A starts and stops Annotate. macOS assigns no Control-Option-letter shortcut
-                    // (Control-Option is VoiceOver's modifier only while VoiceOver is on, as for Control-Option-V).
-                    "annotate": ["primary_keycode": 0, "primary_is_modifier": false, "required_flags": 0xC0000, "required_device_flags": 0, "activation": "press"],
                     "enter_to_paste": true]
     ] }
     private func save() throws {

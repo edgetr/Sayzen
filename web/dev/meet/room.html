@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Synthetic room</title>
+<style>
+body{font:16px system-ui;background:#19191b;color:white;max-width:720px;margin:10vh auto;padding:24px}
+input,textarea,button{font:inherit;margin:5px;padding:10px;border:0;border-radius:8px}
+section{margin:24px 0}strong{display:block;margin-top:16px}p{color:#ccc}
+</style>
+<h1>Practice meeting</h1>
+<p>No Google connection, microphone or camera. This window plays a scripted conversation.</p>
+<div id="lobby"><input placeholder="Your name"><button id="join">Ask to join</button></div>
+<div id="call" hidden>
+  <button id="captions">Turn on captions</button><button id="chat">Chat with everyone</button>
+  <button id="leave">Leave call</button>
+  <p id="floor" data-participant-id="practice"></p>
+  <section role="region" aria-label="Captions"></section>
+  <form hidden id="ask"><input aria-label="Participant message" placeholder="@Sayzen, what did we decide?" size="32"><button>Send as Maya</button></form>
+  <div id="composer" hidden><textarea placeholder="Send a message"></textarea><button id="send">Send message</button><div role="log" aria-label="In-call messages" id="inbox"></div><div id="messages"></div></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+$('join').onclick = () => {
+  $('lobby').hidden = true;
+  setTimeout(() => $('call').hidden = false, 400);
+};
+$('leave').onclick = () => $('call').hidden = true;
+$('chat').onclick = () => {
+  $('composer').hidden = false;
+  $('ask').hidden = false;
+};
+$('ask').onsubmit = event => {
+  event.preventDefault();
+  const input = $('ask').querySelector('input');
+  chat(input.value, 'Maya Chen');
+  input.value = '';
+};
+$('send').onclick = () => {
+  const input = document.querySelector('textarea');
+  $('messages').append(document.createTextNode(input.value), document.createElement('br'));
+  input.value = '';
+};
+function chat(text, sender = 'Theo') {
+  const row = document.createElement('div');
+  row.dataset.messageId = String($('inbox').childElementCount + 1);
+  row.dataset.senderName = sender;
+  row.textContent = text;
+  $('inbox').append(row);
+}
+const region = document.querySelector('section');
+function speak(name, words) {
+  const row = document.createElement('div');
+  const header = document.createElement('strong');
+  header.append(document.createElement('img'), name);
+  const line = document.createElement('div');
+  line.textContent = words;
+  row.append(header, line);
+  region.append(row);
+  if (region.children.length > 3) region.firstElementChild.remove();
+  return line;
+}
+$('captions').onclick = () => {
+  $('captions').textContent = 'Turn off captions';
+  if (window.manual) return;
+  const script = [
+    ['Maya Chen', 'Can we finish the listening test this week?'],
+    ['Theo Park', 'I’ll send the revised script by Thursday.'],
+    ['Lena Ortiz', 'The room is booked for Friday morning.'],
+    ['Maya Chen', 'We agreed to run the listening test on Friday.'],
+    ['Theo Park', 'Do we need a second microphone?'],
+    ['Lena Ortiz', 'I will check the equipment list this afternoon.']
+  ];
+  let index = 0;
+  const timer = setInterval(() => {
+    const [who, words] = script[index++];
+    if (index === 4) chat('@Sayzen, who will send the revised script?', 'Lena Ortiz');
+    $('floor').textContent = who + ' is speaking';
+    $('floor').setAttribute('aria-label', $('floor').textContent);
+    const line = speak(who, words.split(' ').slice(0, 4).join(' '));
+    setTimeout(() => line.textContent = words, 750);
+    setTimeout(() => {
+      $('floor').textContent = '';
+      $('floor').removeAttribute('aria-label');
+    }, 1850);
+    if (index === script.length) {
+      clearInterval(timer);
+      setTimeout(() => $('leave').click(), 5500);
+    }
+  }, 2400);
+};
+</script>
+</html>

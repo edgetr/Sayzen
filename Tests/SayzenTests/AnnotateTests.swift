@@ -272,6 +272,31 @@ final class AnnotateTests: XCTestCase {
         XCTAssertEqual(annotate.phase, .idle); XCTAssertNil(annotate.result, "closing keeps nothing")
     }
 
+    /// An approval names a display; answering it can take the pointer to another one.
+    @MainActor func testAnApprovedDisplayIsRecordedWhereverThePointerIs() async {
+        var opened: [CGDirectDisplayID] = []
+        let environment = AnnotateEnvironment(
+            screenAllowed: { true }, display: { (1, nil) },
+            openScreen: { display, _, _, _ in opened.append(display); return FakeScreen() },
+            openMicrophone: { throw CaptureError.microphoneDenied }, openInk: { _, _ in nil },
+            transcribe: { _ in "" })
+        let annotate = AnnotateController(environment: environment)
+        annotate.start(on: (2, nil))
+        await wait { opened.count == 1 }
+        annotate.discard()
+        annotate.start()
+        await wait { opened.count == 2 }
+        annotate.discard()
+        XCTAssertEqual(opened, [2, 1], "the approved display, then the one under the pointer")
+    }
+
+    @MainActor func testADisplayThatIsGoneIsNotReplaced() throws {
+        XCTAssertNil(AnnotateScreenStream.display(CGDirectDisplayID.max))
+        let here = AnnotateScreenStream.displayUnderPointer()
+        try XCTSkipIf(here.screen == nil, "No display on this Mac.")
+        XCTAssertEqual(AnnotateScreenStream.display(here.id)?.screen, here.screen)
+    }
+
     /// macOS ends the screen stream itself (the display went away, its own stop control): the recording ends there
     /// and is written up; it doesn't go on "annotating" with no pictures arriving.
     @MainActor func testAScreenThatStopsByItselfEndsTheRecording() async throws {
@@ -322,26 +347,7 @@ final class AnnotateTests: XCTestCase {
         XCTAssertEqual(AnnotateSettings(settings: ["annotate_max_seconds": 60]).maxSeconds, 60)
     }
 
-    // MARK: The shortcut
-
-    @MainActor func testTheAnnotateShortcutStartsAndStopsEvenDuringItsOwnSession() {
-        let defaults = AppBackend.defaultSettings["hotkeys"] as? [String: Any] ?? [:]
-        let annotate = defaults["annotate"] as? [String: Any] ?? [:]
-        XCTAssertEqual(annotate["primary_keycode"] as? Int, 0); XCTAssertEqual(annotate["required_flags"] as? Int, 0xC0000, "Control-Option-A by default")
-        var reducer = NativeHotkeyReducer()
-        reducer.configure(defaults)
-        XCTAssertTrue(reducer.collisions.isEmpty, "it collides with none of Sayzen's own defaults")
-        let press = NativeHotkeyEvent(kind: .down, keycode: 0, flags: 0xC0000, time: 0)
-        let pressed = reducer.handle(press)
-        XCTAssertEqual(pressed.actions, [.annotate]); XCTAssertTrue(pressed.suppress, "the key doesn't type")
-        _ = reducer.handle(NativeHotkeyEvent(kind: .up, keycode: 0, flags: 0xC0000, time: 0.1))
-        reducer.setSession(active: true, recording: false, enterToPaste: false, canStartHold: true)
-        XCTAssertEqual(reducer.handle(NativeHotkeyEvent(kind: .down, keycode: 0, flags: 0xC0000, time: 1)).actions, [.annotate], "pressed again while annotating, it stops")
-        _ = reducer.handle(NativeHotkeyEvent(kind: .up, keycode: 0, flags: 0xC0000, time: 1.1))
-        reducer.setSession(active: true, recording: true, enterToPaste: true)
-        XCTAssertTrue(reducer.handle(NativeHotkeyEvent(kind: .down, keycode: 0, flags: 0xC0000, time: 2)).actions.isEmpty, "during a dictation it does nothing")
-        XCTAssertTrue(NativeHotkeySlot.annotate.isAction)
-    }
+    // MARK: The pen
 
     @MainActor func testWhileAnnotatingTheDictationKeyHoldsThePenAndEscCancels() {
         var reducer = NativeHotkeyReducer()
