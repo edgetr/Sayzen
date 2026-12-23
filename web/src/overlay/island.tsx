@@ -1032,8 +1032,10 @@ function ToolCard({ approval, respond, onSeen, t, pressed, inline }: { approval:
     || (subject?.kind === "schedule" && subject.op === "delete");
   return (
     <Card inline={inline}
-      // Another server's tool is named as that server names it; Sayzen's own say what they do in the question.
-      meta={computer || own ? undefined : <Meta items={[approval.serverName, approval.toolName]} />}
+      // Sayzen's own tools say what they do in the question. Any other server is always named: only these three ids are
+      // reserved, so a server of the person's own can be called "gmail" and offer Gmail's tool names.
+      meta={computer || (own && ["sayzen", "system", "web"].includes(approval.serverId ?? "")) ? undefined
+        : <Meta items={[approval.serverName, !own && approval.toolName]} />}
       body={computer ? computerQuestion(approval, t)
         : subject ? t(subject.kind === "schedule" ? `schedule_card.${subject.op}` : `shared_note.${subject.op}`)
         : own ? `${own}?` : t("tool_title", { tool: approval.toolTitle || approval.toolName || "" })}
