@@ -7,6 +7,7 @@ export { Kbd, Chip, ProgressBar, Tabs, LevelBars } from "./Bits";
 export { SelectionIndicator, useSwitchAnimation, useSwitchEntrance } from "./Indicator";
 export { Dialog } from "./Dialog";
 export { ConfirmDialog, ConfirmProvider, useConfirm } from "./Confirm";
+export { Hint } from "./Hint";
 export { Menu } from "./Menu";
 export { Picker } from "./Picker";
 export { ToastProvider, useToast } from "./Toast";

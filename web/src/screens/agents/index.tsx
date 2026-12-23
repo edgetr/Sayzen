@@ -4,14 +4,16 @@ import { useTranslation } from "react-i18next";
 import { useNavigation } from "@/app/navigation";
 import { invoke, listen } from "@/lib/bridge";
 import { useNative } from "@/lib/useNative";
-import { Button, Callout, Collapse, EmptyState, IconButton, PageHeader, PresentItem, Spinner, cx, ease, fold, play, usePresentList } from "@/ui";
+import { Button, Collapse, EmptyState, IconButton, LoadError, PageHeader, PresentItem, Spinner, cx, ease, fold, play, usePresentList } from "@/ui";
 import { AgentCard, AgentRow, needsPerson } from "./AgentCard";
 import { FinishedTask, RunningTask } from "./TaskRows";
-import { isRunning, type Agent, type AgentTask } from "./types";
+import { isRunning, type Agent, type AgentTask, type Usage } from "./types";
 
 /** A task that ends while the screen is open hands off from Working to Recent tasks: its card shows how it ended,
  *  steps down and fades (at `leave` ms), its place closes (`gone`), and its row is written into Recent (`arrive`). */
 const HANDOFF = { leave: 450, gone: 600, arrive: 700 };
+/** Recent tasks shown before "Show more". */
+const RECENT = 8;
 type Handoff = { task: AgentTask; index: number; leaving: boolean };
 
 /** The handed-off row opens, then its words fade in: status and title first, the rest just after. */
@@ -39,6 +41,7 @@ export default function Agents() {
   }, [setAgents]);
   const tasks = useNative<AgentTask[]>("get_agent_tasks");
   const [refreshing, setRefreshing] = useState(false);
+  const [shownCount, setShownCount] = useState(RECENT);
   const [handoffs, setHandoffs] = useState<Record<string, Handoff>>({});
   const setTasks = tasks.setData;
   const latest = useRef(tasks.data);
@@ -80,9 +83,12 @@ export default function Agents() {
   // A task being handed off stays in Working where it was until its place closes, and reaches Recent after that.
   const running = (tasks.data ?? []).filter(task => isRunning(task) && !handoffs[task.id]);
   for (const { task, index } of Object.values(handoffs).filter(item => item.index >= 0).sort((a, b) => a.index - b.index)) running.splice(Math.min(index, running.length), 0, task);
-  const finished = (tasks.data ?? []).filter(task => !isRunning(task) && !handoffs[task.id]).slice(0, 30);
+  const finished = (tasks.data ?? []).filter(task => !isRunning(task) && !handoffs[task.id]);
   const workingRows = usePresentList(tasks.data ? running : undefined, task => task.id, { exit: 300 });
-  const finishedRows = usePresentList(tasks.data ? finished : undefined, task => task.id, { exit: 260 });
+  const finishedRows = usePresentList(tasks.data ? finished.slice(0, shownCount) : undefined, task => task.id, { exit: 260 });
+  // Plan limits belong to the account, so they stand on the agent's line, once, however many of its tasks run.
+  const usage: Partial<Record<Agent["id"], Usage>> = {};
+  for (const task of running) if (task.billing?.kind === "subscription") usage[task.agent] ??= task.billing;
   // The cards and the task lists are drawn together, once both have answered, so the tasks aren't pushed down when
   // the cards land.
   const answered = (agents.data !== undefined || !!agents.error) && (tasks.data !== undefined || !!tasks.error);
@@ -91,35 +97,32 @@ export default function Agents() {
 
   return (
     <div>
-      <PageHeader label={t("label")} title={t("title")}
+      <PageHeader title={t("title")}
         actions={<>
           <Button variant="ghost" size="sm" icon={<RiSettings3Line size={16} />} onClick={() => go("settings", "agents")}>{t("settings_link")}</Button>
           <IconButton label={t("refresh")} onClick={refresh} disabled={refreshing}>{refreshing ? <Spinner size={15} /> : <RiRefreshLine size={18} />}</IconButton>
         </>} />
 
-      {agents.error && !agents.data && <Callout tone="danger" title={t("load_failed")} action={<Button size="sm" onClick={agents.reload}>{t("retry")}</Button>}>{agents.error.message}</Callout>}
+      {agents.error && !agents.data && <LoadError error={agents.error} onRetry={agents.reload} />}
       {!answered && <div className="flex justify-center py-12 text-muted"><Spinner size={20} /></div>}
       {answered && <>
       {/* An agent that waits for the person gets a card with its one step; a connected one takes a line, so the
           tasks below have the room. */}
       {waiting.length > 0 && (
         <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${waiting.length}, minmax(0, 1fr))` }}>
-          {waiting.map(agent => <AgentCard key={agent.id} agent={agent} onChanged={applyAgents} />)}
+          {waiting.map(agent => <AgentCard key={agent.id} agent={agent} only={waiting.length === 1} onChanged={applyAgents} />)}
         </div>
       )}
       {connected.length > 0 && (
-        <ul className={cx("divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-raised", waiting.length > 0 && "mt-3")}>
-          {connected.map(agent => <AgentRow key={agent.id} agent={agent} onChanged={applyAgents} />)}
+        <ul className={cx("rounded-[12px] bg-group py-1", waiting.length > 0 && "mt-3")}>
+          {connected.map(agent => <AgentRow key={agent.id} agent={agent} usage={usage[agent.id]} onChanged={applyAgents} />)}
         </ul>
       )}
 
       {/* Working folds shut when its last card has gone. */}
       <Collapse open={running.length > 0} ready={!!tasks.data} duration={300}>
         <section className="mt-10" aria-labelledby="agents-working">
-          <div className="mb-2 flex items-baseline gap-3 px-1">
-            <h2 id="agents-working" className="sz-title">{t("tasks.working")}</h2>
-            <span className="sz-label">{t("tasks.working_count", { count: running.length })}</span>
-          </div>
+          <h2 id="agents-working" className="sz-title mb-2">{t("tasks.working")}</h2>
           <div className="-mb-3 flex flex-col">
             {workingRows.map(row => (
               <PresentItem as="div" key={row.key} row={row} exit={closeCard} className="flow-root pb-3">
@@ -130,16 +133,14 @@ export default function Agents() {
         </section>
       </Collapse>
 
-      <section className="mt-10" aria-labelledby="agents-recent">
-        <h2 id="agents-recent" className="sz-title mb-2 px-1">{t("tasks.recent")}</h2>
-        {tasks.error && !tasks.data && <Callout tone="danger" title={t("load_failed")} action={<Button size="sm" onClick={tasks.reload}>{t("retry")}</Button>}>{tasks.error.message}</Callout>}
-        {tasks.data && finished.length === 0 && (
-          <div className="rounded-[12px] border border-line bg-raised">
-            <EmptyState title={running.length ? t("tasks.none_finished_title") : t("tasks.empty_title")} description={t("tasks.empty_body")} />
-          </div>
+      {(finished.length > 0 || running.length === 0) && <section className="mt-10" aria-labelledby="agents-recent">
+        <h2 id="agents-recent" className="sz-title mb-2">{t("tasks.recent")}</h2>
+        {tasks.error && !tasks.data && <LoadError error={tasks.error} onRetry={tasks.reload} />}
+        {tasks.data && finished.length === 0 && running.length === 0 && (
+          <EmptyState title={t("tasks.empty_title")} description={t("tasks.empty_body")} />
         )}
         {finished.length > 0 && (
-          <ul className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-raised">
+          <ul>
             {finishedRows.map(row => (
               <PresentItem key={row.key} row={row} enter={handOff} exit={closeRow} className="flow-root">
                 <FinishedTask task={row.item} />
@@ -147,7 +148,8 @@ export default function Agents() {
             ))}
           </ul>
         )}
-      </section>
+        {finished.length > shownCount && <Button variant="ghost" size="sm" className="-ml-3 mt-1" onClick={() => setShownCount(finished.length)}>{t("tasks.show_more")}</Button>}
+      </section>}
       </>}
     </div>
   );

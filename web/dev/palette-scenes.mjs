@@ -37,7 +37,7 @@ for (const theme of ["light", "dark"]) {
   const first = await options(page);
   const recentNotes = first.length - 16;
   assert.ok(recentNotes > 0 && recentNotes <= 4, `ten places, six things to do and the recent notes (${first.length})`);
-  assert.ok(first.slice(10, 16).some(label => label.startsWith("Add a word")), "adding a word is one of the things to do");
+  assert.ok(first.slice(10, 16).some(label => label.startsWith("Add word")), "adding a word is one of the things to do");
   assert.match(first[0], /^Home/); assert.match(first[2], /^Agents/); assert.match(first[9], /^Settings/);
   assert.ok(first[0].includes("⌘") && first[0].includes("1"), "a screen shows its shortcut");
   assert.equal((await calls(page, "notes_list")).filter(call => !call.args?.query).length >= 1, true, "the notes are asked for when it opens");
@@ -107,7 +107,7 @@ for (const theme of ["light", "dark"]) {
   assert.equal(searches.length - before, 1, `typing is debounced: ${searches.length - before} searches for six letters`);
   const rows = await options(page);
   assert.ok(rows.some(text => /Design review.*Meeting$/.test(text)), `a meeting note says so: ${rows}`);
-  assert.ok(rows.some(text => /Dictation$/.test(text)), "a dictation says so");
+  assert.ok(!rows.some(text => /Dictation$/.test(text)), "a dictation, the usual kind, carries no label");
   await page.screenshot({ path: `${out}/${theme}-2-search.png` });
   // The pointer selects on hover without taking focus, and a click opens.
   const noteRow = page.locator('[role="option"]', { hasText: "Design review" }).first();

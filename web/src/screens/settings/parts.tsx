@@ -28,17 +28,17 @@ export function useBusy() {
 
 type BooleanKey = "copy_to_clipboard" | "mute_background" | "live_words" | "interaction_sounds" | "launch_at_login" | "show_in_topbar" | "show_in_dock" | "beta_features_enabled" | "save_history" | "commands_see_screen" | "learn_corrections" | "approve_everything" | "agent_worktrees" | "keep_awake" | "speak_replies" | "notes_agent_access" | "meetings_enabled" | "meetings_keep_audio" | "annotate_enabled";
 
-/** A switch bound to one of the engine's boolean preferences. */
-export function PreferenceRow({ name, title, description, icon }: { name: BooleanKey; title: string; description?: ReactNode; icon?: ReactNode }) {
+/** A switch bound to one of the engine's boolean preferences; `action` is a button that belongs to it. */
+export function PreferenceRow({ name, title, hint, description, action }: { name: BooleanKey; title: string; hint?: string; description?: ReactNode; action?: ReactNode }) {
   const { settings, update } = useSettings();
   const run = useRun();
   const value = Boolean(settings?.[name as keyof Settings]);
   return (
     <SettingRow
-      icon={icon}
       title={title}
+      hint={hint}
       description={description}
-      control={<Toggle label={title} checked={value} disabled={!settings} onChange={enabled => run(() => update({ type: "set_boolean_preference", key: name, enabled }))} />}
+      control={<>{action}<Toggle label={title} checked={value} disabled={!settings} onChange={enabled => run(() => update({ type: "set_boolean_preference", key: name, enabled }))} /></>}
     />
   );
 }
@@ -58,7 +58,7 @@ export function Choice<T extends string>({ value, onChange, options, label }: {
   value: T | undefined; onChange: (value: T) => void; options: { value: T; label: ReactNode }[]; label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="relative inline-flex rounded-[8px] border border-line bg-surface p-0.5"
+    <div role="radiogroup" aria-label={label} className="relative inline-flex rounded-[8px] bg-track p-0.5"
       onKeyDown={event => radioKeys(event, options.map(option => option.value), value, onChange)}>
       <SelectionIndicator selected={value} className="rounded-[6px] bg-raised shadow-[0_1px_2px_rgb(0_0_0/8%),0_0_0_0.5px_var(--color-line)]" />
       {options.map((option, index) => (

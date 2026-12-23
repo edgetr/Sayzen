@@ -35,7 +35,7 @@ import Sparkle
         }
     }
 
-    /// Check for Updates… and Settings › About › Check now: the result shows in the sidebar.
+    /// Check for Updates… and Settings › About › Check for updates: the result shows in the sidebar.
     func checkNow() {
         showWindow?()
         if updater.canCheckForUpdates && !updater.sessionInProgress { updater.checkForUpdates() }

@@ -56,7 +56,7 @@ function Reasoning({ provider, settings, onSaved }: { provider: Provider; settin
   return (
     <SettingRow
       title={t("ai.reasoning")}
-      description={t("ai.reasoning_note")}
+      hint={t("ai.reasoning_note")}
       control={
         <Select aria-label={t("ai.reasoning_for", { provider: names[provider] })} className="!w-[164px]" value={settings?.[key] ?? "medium"} disabled={!settings}
           onChange={event => { const level = event.target.value; run(async () => onSaved(await invoke<ProviderSettings>("sayzen_save_provider_settings", { settings: { [key]: level } }))); }}
@@ -98,11 +98,9 @@ export function ApiKey({ provider, saved, onChanged, missingTitle }: {
     <SettingRow
       title={missingTitle ?? t("ai.api_key")}
       control={saved ? <>
-        <Status tone="success">{t("ai.saved")}</Status>
         {!editing && <Button size="sm" onClick={() => setEditing(true)}>{t("ai.replace")}</Button>}
         <Button size="sm" variant="danger" loading={busy === "remove"} onClick={() => setConfirming(true)}>{t("ai.remove")}</Button>
       </> : <>
-        {!missingTitle && <Status tone="plain">{t("ai.no_key")}</Status>}
         <Button size="sm" icon={<RiExternalLinkLine size={15} />} className="flex-row-reverse" onClick={() => invoke("open_external", { url: providerKeyPages[provider] }).catch(() => {})}>
           {t("ai.get_key", { provider: names[provider] })}
         </Button>
@@ -119,7 +117,7 @@ export function ApiKey({ provider, saved, onChanged, missingTitle }: {
             autoFocus={editing}
             className="font-mono"
           />
-          <Button type="submit" variant="primary" disabled={!draft.trim()} loading={busy === "save"}>{t("common.save")}</Button>
+          <Button type="submit" variant="primary" disabled={!draft.trim()} loading={busy === "save"}>{t("ai.save_key")}</Button>
           {editing && <Button variant="ghost" onClick={() => { setEditing(false); setDraft(""); }}>{t("common.cancel")}</Button>}
         </form>
       )}
@@ -238,21 +236,21 @@ function OpenRouterSearch({ selected, onChoose }: { selected: string; onChoose: 
       ) : (
         <>
           {results.models.length > 0 ? (
-            <ul aria-label={t("ai.search_results")} className="max-h-[296px] divide-y divide-line overflow-y-auto rounded-[8px] border border-line">
+            <ul aria-label={t("ai.search_results")} className="max-h-[296px] overflow-y-auto rounded-[8px] bg-raised py-1">
               {results.models.map(model => (
                 <li key={model.id}>
                   <button
                     type="button"
                     aria-current={model.id === selected || undefined}
                     onClick={() => pick(model.id)}
-                    className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-tint focus-visible:bg-tint focus-visible:outline-none"
+                    className="flex w-full items-center gap-3 px-3.5 py-2 text-left transition-colors hover:bg-tint focus-visible:bg-tint focus-visible:outline-none"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] text-ink">{model.name}</span>
                       <span className="block truncate font-mono text-[12px] text-muted">{model.id}</span>
                     </span>
                     {model.free && <Status tone="plain">{t("ai.free")}</Status>}
-                    {model.id === selected && <Status tone="success">{t("ai.in_use")}</Status>}
+                    {model.id === selected && <Status tone="plain">{t("ai.in_use")}</Status>}
                   </button>
                 </li>
               ))}
@@ -294,14 +292,14 @@ export default function Providers() {
             />
           }
         />
+        {selected && (
+          <div key={selected} className="animate-[sz-fade_240ms_var(--ease-out-soft)]">
+            <ApiKey provider={selected} saved={hasKey(selected)} onChanged={reload} />
+            <ModelPicker provider={selected} hasKey={hasKey(selected)} />
+            <Reasoning provider={selected} settings={settings} onSaved={setData} />
+          </div>
+        )}
       </Section>
-      {selected && (
-        <Section key={selected} title={names[selected]} className="animate-[sz-fade_240ms_var(--ease-out-soft)]">
-          <ApiKey provider={selected} saved={hasKey(selected)} onChanged={reload} />
-          <ModelPicker provider={selected} hasKey={hasKey(selected)} />
-          <Reasoning provider={selected} settings={settings} onSaved={setData} />
-        </Section>
-      )}
     </>
   );
 }

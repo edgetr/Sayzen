@@ -15,16 +15,16 @@ export default function Account() {
   return (
     <>
       {!account ? <div className="flex h-24 items-center justify-center text-muted"><Spinner size={18} /></div>
-        : !account.configured ? <p className="mb-8 max-w-[60ch] text-[14px] text-muted">{t("account.not_configured")}</p>
+        : !account.configured ? <p className="mb-8 text-[14px] text-muted">{t("account.not_configured")}</p>
         : (
-          <Section title={t("account.sign_in_title")}>
+          <Section>
             {account.signed_in ? (
               <SettingRow
                 title={account.email ? t("account.signed_in_as", { email: account.email }) : t("account.signed_in")}
-                description={state === "failed" ? t("account.server_refused") : t("account.sign_out_note")}
+                hint={t("account.sign_out_note")}
+                description={state === "failed" ? t("account.server_refused") : undefined}
                 control={<>
                   {state === "connecting" && <Status tone="plain">{t("account.connecting")}</Status>}
-                  {state === "ready" && <Status tone="success">{t("account.connected")}</Status>}
                   <Button loading={busy === "account_sign_out"} onClick={() => act("account_sign_out")}>{t("account.sign_out")}</Button>
                 </>}
               />
@@ -40,12 +40,12 @@ export default function Account() {
             )}
           </Section>
         )}
-      <Section title={t("account.what")} description={t("account.what_not")}>
-        <SettingRow title={t("account.keeps.who")} description={t("account.keeps.who_note")} />
-        <SettingRow title={t("account.keeps.notes")} description={t("account.keeps.notes_note")} />
-        <SettingRow title={t("account.keeps.meetings")} description={t("account.keeps.meetings_note")} />
-      </Section>
-      {account?.configured && <p className="max-w-[60ch] px-1 text-[13px] text-muted">{t("account.test_service")}</p>}
+      <div className="space-y-2 px-1 text-[13px] text-muted">
+        <h2 className="sz-title">{t("account.what")}</h2>
+        <p>{t("account.keeps")}</p>
+        <p>{t("account.what_not")}</p>
+        {account?.configured && <p>{t("account.test_service")}</p>}
+      </div>
     </>
   );
 }

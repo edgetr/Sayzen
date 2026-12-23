@@ -38,13 +38,13 @@ export function Select({ options, groups, className, ...props }: SelectHTMLAttri
   );
 }
 
-/** A labelled form field with an optional hint or error underneath. */
-export function FormField({ label, hint, error, children }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; children: ReactNode }) {
+/** A labelled form field; only an error goes underneath. */
+export function FormField({ label, error, children }: { label: ReactNode; error?: ReactNode; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="sz-label">{label}</span>
       {children}
-      {error ? <span className="text-[12.5px] text-danger">{error}</span> : hint ? <span className="text-[12.5px] text-muted">{hint}</span> : null}
+      {error && <span className="text-[12.5px] text-danger">{error}</span>}
     </label>
   );
 }

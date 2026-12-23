@@ -6,13 +6,13 @@ import { invoke } from "@/lib/bridge";
 import { clock } from "@/lib/clock";
 import { Dialog, Spinner } from "@/ui";
 
-/** A note's `annotation` field: how many frames it keeps, and how long the recording was. */
-export type AnnotationInfo = { count: number; durationMs: number; frames: boolean };
+/** A note's `annotation` field: how many frames it keeps. */
+export type AnnotationInfo = { count: number; frames: boolean };
 export function annotationInfo(value: unknown): AnnotationInfo | null {
   if (!value || typeof value !== "object") return null;
   const source = value as Record<string, unknown>;
   const count = typeof source.count === "number" ? source.count : 0;
-  return { count, durationMs: typeof source.duration_ms === "number" ? source.duration_ms : 0, frames: typeof source.frames === "string" };
+  return { count, frames: typeof source.frames === "string" };
 }
 
 type Frame = { id: string; timeMs: number; reason: string; thumbnail: string; image: string };
@@ -34,18 +34,15 @@ export function AnnotationFrames({ noteId, info }: { noteId: string; info: Annot
   }, [noteId, info.frames]);
   if (!info.count) return null;
   return (
-    <section className="mt-6 border-t border-line pt-5" aria-label={t("annotation.frames", { count: info.count })}>
-      <div className="flex items-baseline gap-4">
-        <span className="text-[15px] font-semibold text-ink">{t("annotation.frames", { count: info.count })}</span>
-        <span className="sz-label">{t("annotation.recorded", { length: clock(info.durationMs / 1000) })}</span>
-      </div>
+    <section className="mt-8" aria-label={t("annotation.frames")}>
+      <h2 className="text-[15px] font-semibold text-ink">{t("annotation.frames")}</h2>
       {failed ? <p className="mt-3 text-[13px] text-muted">{t("annotation.unavailable")}</p>
         : !frames ? <div className="mt-4 text-muted"><Spinner size={16} /></div>
         : <div className="mt-4 grid grid-cols-4 gap-3">
             {frames.map((frame, index) => (
               <button key={frame.id} type="button" onClick={() => { setOpen({ frame, number: index + 1 }); setShown(true); }} className="group text-left" aria-label={t("annotation.open_frame", { number: index + 1 })}>
                 <img src={frame.thumbnail} alt="" className="aspect-[16/10] w-full rounded-[8px] border border-line bg-tint object-cover transition-[filter] duration-150 group-hover:brightness-[0.97]" />
-                <span className="sz-label mt-1.5 flex gap-2.5"><span>{index + 1}</span><span>{clock(frame.timeMs / 1000)}</span><span className="truncate">{reason(frame)}</span></span>
+                <span className="sz-label mt-1.5 flex gap-2.5"><span>{index + 1}</span><span>{clock(frame.timeMs / 1000)}</span></span>
               </button>
             ))}
           </div>}

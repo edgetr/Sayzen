@@ -7,7 +7,11 @@
   --sz-page: var(--sz-paper);
   /* The sidebar and recessed controls (a segmented control's track). */
   --sz-surface: #f4f4f5;
-  /* Cards, sections, inputs. Inside a floating panel (.sz-glass.shadow-pop) --sz-raised thins with the system's
+  /* A group of rows or a card: told apart from the paper by its fill alone, so what it holds may have an edge. */
+  --sz-group: #f1f1f2;
+  /* The recessed track of a segmented control, on paper or inside a group. */
+  --sz-track: #e4e4e7;
+  /* Inputs, buttons and floating panels. Inside a floating panel (.sz-glass.shadow-pop) --sz-raised thins with the system's
      Liquid Glass setting. */
   --sz-raised-base: #ffffff;
   --sz-raised: var(--sz-raised-base);
@@ -42,6 +46,8 @@
 }
 [data-theme="dark"], [data-theme="dark"] [data-accent] {
   --sz-surface: #101012;
+  --sz-group: #1b1b1e;
+  --sz-track: #0c0c0d;
   --sz-raised-base: #1b1b1e;
   --sz-muted: #9898a2;
   --sz-faint: #8a8a95;
@@ -73,6 +79,8 @@
 @theme inline {
   --color-page: var(--sz-page);
   --color-surface: var(--sz-surface);
+  --color-group: var(--sz-group);
+  --color-track: var(--sz-track);
   --color-raised: var(--sz-raised);
   --color-ink: var(--sz-ink);
   --color-ink-2: var(--sz-ink-2);

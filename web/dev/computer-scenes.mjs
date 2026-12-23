@@ -45,7 +45,7 @@ async function dictation() {
     };
   });
   await setup.getByRole("button", { name: "Skip for now" }).click();
-  await setup.getByRole("heading", { name: "Speech model" }).waitFor();
+  await setup.getByRole("heading", { name: "Choose a speech model" }).waitFor();
   assert.equal(await setup.locator("main h1").count(), 1);
   assert.equal(await setup.locator("main [inert]").count(), 0);
   await setup.close();
@@ -60,7 +60,7 @@ async function dictation() {
   await field.fill("Typed.");
   const done = trial.getByText("Dictated", { exact: true });
   assert.equal(await done.count(), 0, "typing alone cannot confirm the shortcut");
-  const start = trial.getByRole("button", { name: "Start using Sayzen" });
+  const start = trial.getByRole("button", { name: "Open Sayzen" });
   assert.equal(await start.count(), 0);
   await field.fill("");
   await trial.evaluate(() => window.__mock.emit("dictation-text", { text: "Practice words." }));
@@ -74,7 +74,6 @@ async function dictation() {
   await trial.close();
 
   const free = await app("empty=1&home=nokey&keys=0");
-  await free.getByText("Place the cursor where you want to write.").waitFor();
   await free.getByText("Hold to dictate", { exact: true }).waitFor();
   await shot(free, "home-free");
   await free.getByRole("button", { name: "Set up Assistant" }).click();
@@ -98,7 +97,7 @@ async function skippedAccessibility() {
   const next = button("Continue");
   const fn = page.getByText("Fn", { exact: true });
   await skip.click();
-  await page.getByRole("heading", { name: "Speech model" }).waitFor();
+  await page.getByRole("heading", { name: "Choose a speech model" }).waitFor();
   await next.click();
   await page.getByRole("heading", { name: "Check your microphone" }).waitFor();
   await page.getByRole("button", { name: /^(Continue|Skip for now)$/ }).and(page.locator(":enabled")).first().click();
@@ -106,9 +105,9 @@ async function skippedAccessibility() {
   assert.equal(await fn.count(), 0);
   await shot(page, "try-skipped");
   await skip.click();
-  await button("Set up later in Settings").click();
+  await skip.click();
   await next.click();
-  await page.getByRole("heading", { name: "Dictation still needs setup." }).waitFor();
+  await page.getByRole("heading", { name: "Dictation still needs setup" }).waitFor();
   await button("Open Sayzen").click();
   const open = button("Set up shortcuts");
   await open.waitFor();
@@ -152,7 +151,7 @@ async function onboardingAssistant() {
     const key = page.getByLabel(`${provider} API key`, { exact: true });
     await key.fill("mock only");
     await key.press("Enter");
-    await page.getByText("Saved on this Mac", { exact: true }).waitFor();
+    await page.getByText("Key saved", { exact: true }).waitFor();
   };
   await save("OpenAI");
   assert.equal((await settings()).assistant_orchestrator_model, "latest:astra");
@@ -188,7 +187,7 @@ async function settings() {
   assert.equal(await split.getByLabel("Anthropic API key", { exact: true }).count(), 0);
   await shot(split, "assistant-split");
   await key.fill("unsaved mock draft");
-  const provider = split.getByLabel("Provider for Orchestrator", { exact: true });
+  const provider = split.getByLabel("Provider for Conversations", { exact: true });
   await provider.selectOption("anthropic");
   await key.waitFor({ state: "detached" });
   await provider.selectOption("openai");
@@ -197,7 +196,7 @@ async function settings() {
   await key.fill("disposable mock input");
   await key.press("Enter");
   await key.waitFor({ state: "detached" });
-  await split.getByText(/Tap Right .* twice for a hands-free conversation/).waitFor();
+  await split.getByText("Hands-free shortcut", { exact: true }).waitFor();
   const saved = await split.evaluate(() => window.sayzen.invoke("sayzen_get_provider_settings"));
   assert.equal(saved.llm_provider, "anthropic");
   assert.equal(saved.assistant_orchestrator_provider, "openai");
@@ -219,17 +218,13 @@ async function settings() {
   await page.getByText(/Tell me more about 2/).waitFor();
   await page.getByText(/Open this sketch in Excalidraw/).waitFor();
   await page.getByText("“Actually, 16 points.”").waitFor();
-  await page.getByText(/English Format › Font menu/).waitFor();
-  const sample = JSON.parse(fs.readFileSync(new URL("../../i18n/en/menu.json", import.meta.url), "utf8")).computer.sample_text;
-  assert.equal(sample.split("early ferry").length, 2, "the practice phrase has exactly one match");
-  await page.getByText(/replace ‘early ferry’ with ‘late ferry’/).waitFor();
   await shot(page, "assistant");
-  await page.getByRole("button", { name: "Open sample" }).click();
+  await page.getByRole("button", { name: "Open TextEdit" }).click();
   await page.waitForFunction(() => window.__mock.calls.some(call => call.command === "computer_try"));
   assert(!(await commands(page)).includes("request_screen_recording_permission"));
   await page.evaluate(() => window.sayzen.invoke("sayzen_remove_key", { provider: "anthropic" }));
   await page.getByText("Anthropic needs an API key", { exact: true }).waitFor();
-  assert.equal(await page.getByRole("button", { name: "Open sample" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Open TextEdit" }).count(), 0);
   assert(await toggle.isEnabled(), "the person can still disable computer use after removing a key");
   await page.getByRole("button", { name: "Privacy & data", exact: true }).click();
   const sharing = page.getByRole("switch", { name: "Commands can see your screen" });
@@ -243,7 +238,6 @@ async function settings() {
     const blocked = await app(`screen=settings/assistant&${query}`);
     await blocked.getByText(explanation, { exact: true }).waitFor();
     assert(await computerSwitch(blocked).isDisabled());
-    assert.doesNotMatch(await blocked.locator("main").innerText(), /Tap Right .* twice for a hands-free conversation/);
     assert(!(await commands(blocked)).includes("computer_set_enabled"));
     if (query === "computer=denied") {
       // A permission can change after the prompt dismisses, with no new focus event.
@@ -283,14 +277,14 @@ async function settings() {
     await page.close();
   }
   const missing = await app("screen=settings/assistant&computer=on&shortcuts=none");
-  await missing.getByText(/Click Talk above the sample/).waitFor();
-  await missing.getByRole("button", { name: "Set shortcut" }).click();
+  await missing.getByText(/Choose Talk on Home/).waitFor();
+  await missing.getByRole("button", { name: "Change Hands-free Commands shortcut" }).click();
   await missing.waitForFunction(() => window.__mock.calls.some(call => call.command === "start_hotkey_capture"));
   await missing.evaluate(() => window.__mock.emit("hotkey-captured", {
     binding: { ...window.__mock.state.settings.hotkeys.command, activation: "press" },
     display_primary: "Right ⌘", display_modifiers: [],
   }));
-  await missing.getByRole("button", { name: "Save", exact: true }).click();
+  await missing.getByRole("button", { name: "Save shortcut", exact: true }).click();
   await missing.waitForFunction(() => window.__mock.state.settings.hotkeys.persistent_command?.activation === "double_tap_toggle");
   assert.equal(await missing.evaluate(() => window.__mock.state.settings.hotkeys.command?.activation), "hold");
   await missing.close();
@@ -387,7 +381,7 @@ async function island(theme, notchHeight) {
   const words = JSON.parse(fs.readFileSync(new URL("../../i18n/en/menu.json", import.meta.url), "utf8"));
   const sample = words.computer.sample_text;
   await ask("size", { action: "format_all", id: "b62be403-7", value: "20" }, undefined, [
-    'In front · "TextEdit" ("com.apple.TextEdit")', '"Sayzen Practice 52A13B.rtf"',
+    'In front', '"TextEdit" ("com.apple.TextEdit")', '"Sayzen Practice 52A13B.rtf"',
     words.computer_driver.format_all.replace("{size}", "20"), 'Field "font size" (164, 192)',
     'Current value "13"', words.computer_driver.mixed,
     `Characters 1 to ${sample.length}`, `Selected text ${JSON.stringify(sample)}`,

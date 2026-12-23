@@ -1,24 +1,25 @@
 // Pieces shared by the library screens (Dictionary, Snippets, Formatting, History).
-import { RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
+import { RiArrowRightSLine, RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
 import { useCallback, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/lib/bridge";
 import { Button, IconButton, PresentItem, cx, ease, fold, landWord, play, reducedMotion, tintFade, useToast, type Presented } from "@/ui";
 
-/** A list's heading: a section title on a hairline, with an optional quiet action on the right, like Home's Recent. */
+/** A list's heading, with an optional quiet action on the right. */
 export function ListHeader({ label, children }: { label: ReactNode; children?: ReactNode }) {
   return (
-    <header className="flex min-h-[34px] items-center justify-between gap-4 border-b border-line pb-2.5">
+    <header className="mb-1 flex min-h-8 items-center justify-between gap-4">
       <h2 className="sz-title">{label}</h2>
       {children && <div className="flex items-center gap-3">{children}</div>}
     </header>
   );
 }
 
-/** A list heading with a label per column, lined up with ListRow content that leaves room for the row's one button. */
+/** A list heading with a label per column, lined up with ListRow content that leaves room for the row's delete button
+ *  and chevron. */
 export function ColumnHeader({ labels, columns }: { labels: ReactNode[]; columns: string }) {
   return (
-    <header className="grid min-h-[34px] items-end gap-6 border-b border-line pb-3" style={{ gridTemplateColumns: columns, paddingRight: 48 }}>
+    <header className="mb-1 grid min-h-8 items-center gap-6" style={{ gridTemplateColumns: columns, paddingRight: 68 }}>
       {labels.map((label, index) => index === 0 ? <h2 key={index} className="sz-title">{label}</h2> : <span key={index} className="sz-title !text-faint">{label}</span>)}
     </header>
   );
@@ -39,13 +40,21 @@ export function NoMatch({ children, clear, onClear, className }: { children: Rea
   );
 }
 
-/** One row of a list, ruled underneath. Its actions show on hover and keyboard focus. */
-export function ListRow({ children, actions, onOpen, label }: { children: ReactNode; actions?: ReactNode; onOpen?: () => void; label?: string }) {
+/** The chevron that says a row opens, before the pointer is on it. */
+export const RowChevron = () => <RiArrowRightSLine size={18} className="shrink-0 text-faint" aria-hidden />;
+
+/** One row of a list. Clicking it anywhere opens it, which its chevron says; `actions` show on hover and keyboard
+ *  focus, `controls` always. */
+export function ListRow({ children, actions, controls, onOpen, label }: { children: ReactNode; actions?: ReactNode; controls?: ReactNode; onOpen: () => void; label: string }) {
   return (
-    <div data-row className="group relative flex items-center gap-4 border-b border-line py-3">
-      {onOpen && <button type="button" aria-label={label} onClick={onOpen} className="absolute inset-0 -mx-2.5 rounded-[8px] transition-colors duration-150 hover:bg-tint" />}
+    <div data-row className="group relative flex min-h-11 items-center gap-4 py-2">
+      <button type="button" aria-label={label} onClick={onOpen} className="absolute inset-0 -mx-2.5 rounded-[8px] transition-colors duration-150 hover:bg-tint" />
       <div data-row-content className="pointer-events-none relative min-w-0 flex-1">{children}</div>
-      {actions && <div className="relative flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">{actions}</div>}
+      <div className="pointer-events-none relative flex shrink-0 items-center gap-0.5 [&_button]:pointer-events-auto">
+        {controls}
+        {actions && <div className="opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">{actions}</div>}
+        <RowChevron />
+      </div>
     </div>
   );
 }
@@ -128,7 +137,7 @@ export function TokenInput({ id, values, onChange, placeholder, removeLabel }: {
   return (
     <div className="flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-[8px] border border-line-strong bg-raised px-1.5 py-1 transition-colors focus-within:border-accent">
       {values.map(value => (
-        <span key={value} className="inline-flex h-6 items-center gap-0.5 rounded-[6px] border border-line bg-surface pr-0.5 pl-2 text-[13px] text-ink">
+        <span key={value} className="inline-flex h-6 items-center gap-0.5 rounded-[6px] bg-tint-strong pr-0.5 pl-2 text-[13px] text-ink">
           {value}
           <button type="button" aria-label={removeLabel(value)} onClick={() => onChange(values.filter(item => item !== value))} className="flex size-5 items-center justify-center rounded-[4px] text-muted hover:bg-tint-strong hover:text-ink">
             <RiCloseLine size={14} />

@@ -65,7 +65,6 @@ const DATE_OPTIONS = {
   time: { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
   weekday: { weekday: "short" },
   day: { weekday: "short", day: "numeric", month: "short" },
-  today: { weekday: "long", day: "numeric", month: "long" },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 /** A cached Intl.DateTimeFormat for one of the shapes Home shows. */
 export function dateFormat(language: string, shape: keyof typeof DATE_OPTIONS) {

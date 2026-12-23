@@ -63,7 +63,7 @@ function MicrophoneTest({ device }: { device: string }) {
   }, [testing, device, notify, t]);
   return (
     <div className="flex items-center gap-4">
-      <Button size="sm" variant={testing ? "primary" : "secondary"} aria-pressed={testing} onClick={() => setTesting(value => !value)}
+      <Button size="sm" aria-pressed={testing} onClick={() => setTesting(value => !value)}
         icon={testing ? <RiStopFill size={14} aria-hidden /> : <RiMicLine size={15} aria-hidden />}>
         {testing ? t("dictation.stop_test") : t("dictation.test")}
       </Button>
@@ -93,7 +93,7 @@ function MicrophoneSection() {
     <Section title={t("dictation.microphone")}>
       <SettingRow
         title={t("dictation.input")}
-        description={active?.is_bluetooth ? t("dictation.bluetooth_hint") : undefined}
+        hint={active?.is_bluetooth ? t("dictation.bluetooth_hint") : undefined}
         control={
           <Select
             aria-label={t("dictation.input")}
@@ -155,6 +155,7 @@ function DictationSection() {
             />
           }
         />
+        <PreferenceRow name="live_words" title={t("dictation.live_words")} />
       </Section>
     </>
   );

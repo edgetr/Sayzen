@@ -4,7 +4,7 @@ import { useSettings } from "@/lib/settings";
 import { Button, Feature, Kbd } from "@/ui";
 import { useBindingKeys } from "@/lib/useBindingKeys";
 
-/** How to ask: the command key on the lead panel, a few things to say, and what else helps. */
+/** How to ask: the keys on the lead panel, a few things to say, and what else helps. */
 export function Guide() {
   const { t } = useTranslation("commands");
   const { go } = useNavigation();
@@ -16,56 +16,39 @@ export function Guide() {
   const twice = (binding?: { activation?: string } | null) => binding?.activation === "double_tap_hold" || binding?.activation === "double_tap_toggle";
   const examples = ["time", "rewrite", "summary", "agent"] as const;
   const tips = ["selection", "picture", "enter", "paste"] as const;
+  const ways = [
+    { keys: holdKeys, label: t(twice(hold) ? "guide.double_hold_to_ask" : "guide.hold_to_ask") },
+    { keys: handsFreeKeys, label: t(twice(handsFree) ? "guide.double_hands_free" : "guide.press_hands_free") },
+  ].filter(way => way.keys.length > 0);
 
   return (
     <div className="flex flex-col gap-10">
       <Feature className="!px-6 !py-6">
-        <h2 className="text-[26px] leading-[1.2] font-semibold tracking-[-0.02em] text-ink">{t("guide.ask")} {t("guide.it_answers")}</h2>
         {/* On a narrow window the keys go onto two lines. */}
-        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] font-medium text-ink-2">
-          {holdKeys.length > 0 && (
-            <span className="flex items-center gap-2.5">
-              {holdKeys.map(key => <Kbd key={key}>{key}</Kbd>)}
-              {t(twice(hold) ? "guide.double_hold_to_ask" : "guide.hold_to_ask")}
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-3 text-[18px] leading-[1.3] font-semibold tracking-[-0.01em] text-ink">
+          {ways.map(way => (
+            <span key={way.label} className="flex items-center gap-2.5">
+              {way.keys.map(key => <Kbd key={key}>{key}</Kbd>)}
+              {way.label}
             </span>
-          )}
-          {handsFreeKeys.length > 0 && (
-            <span className="flex items-center gap-2.5">
-              {handsFreeKeys.map(key => <Kbd key={key}>{key}</Kbd>)}
-              {t(twice(handsFree) ? "guide.double_hands_free" : "guide.press_hands_free")}
-            </span>
-          )}
-          {holdKeys.length === 0 && handsFreeKeys.length === 0 && (
-            <Button size="sm" onClick={() => go("settings", "dictation")}>{t("guide.no_key")}</Button>
-          )}
+          ))}
+          {ways.length === 0 && <Button variant="primary" onClick={() => go("settings", "dictation")}>{t("guide.no_key")}</Button>}
         </div>
       </Feature>
 
-      <div className="grid grid-cols-[1.4fr_1fr] gap-10">
-        <section aria-labelledby="commands-try">
-          <header className="border-b border-line pb-3"><h2 id="commands-try" className="sz-title">{t("guide.try_saying")}</h2></header>
-          <ol>
-            {examples.map((example, index) => (
-              <li key={example} className="grid grid-cols-[24px_1fr] gap-3 border-b border-line py-3 text-[14px]">
-                <span className="font-mono text-[12px] leading-[1.75] text-faint tabular-nums">{index + 1}</span>
-                <span className="text-ink">{t(`guide.examples.${example}`)}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section aria-labelledby="commands-tips">
-          <header className="border-b border-line pb-3"><h2 id="commands-tips" className="sz-title">{t("guide.good_to_know")}</h2></header>
-          <ul>
-            {tips.map(tip => (
-              <li key={tip} className="border-b border-line py-3 text-[13px] text-muted">{t(`guide.tips.${tip}`)}</li>
-            ))}
-            <li className="flex items-center justify-between gap-4 border-b border-line py-3 text-[13px] text-muted">
-              <span>{t("guide.tips.agents")}</span>
-              <Button size="sm" className="shrink-0" onClick={() => go("agents")}>{t("guide.open_agents")}</Button>
-            </li>
-          </ul>
-        </section>
+      <div className="grid grid-cols-2 gap-10">
+        <Lines id="commands-try" title={t("guide.try_saying")} lines={examples.map(example => t(`guide.examples.${example}`))} />
+        <Lines id="commands-tips" title={t("guide.tips_title")} lines={tips.map(tip => t(`guide.tips.${tip}`))} />
       </div>
     </div>
+  );
+}
+
+function Lines({ id, title, lines }: { id: string; title: string; lines: string[] }) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="sz-title mb-2">{title}</h2>
+      <ul>{lines.map(line => <li key={line} className="py-1.5 text-[14px] text-ink-2">{line}</li>)}</ul>
+    </section>
   );
 }

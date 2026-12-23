@@ -66,7 +66,7 @@ export function BuildServerDialog({ onClose, onBuilt }: { onClose: () => void; o
           <Button variant="ghost" onClick={() => { invoke("open_mcp_server_folder", { id: built.id }).catch(() => {}); }}>{t("connections.menu.folder")}</Button>
           <Button variant="primary" onClick={onClose}>{t("connections.build.done")}</Button>
         </>}>
-        <div className="flex items-start gap-2 rounded-[10px] border border-line bg-surface px-4 py-3.5">
+        <div className="flex items-start gap-2 rounded-[10px] bg-tint px-4 py-3">
           <p data-selectable className="min-w-0 flex-1 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{built.handoff_prompt}</p>
           <IconButton label={t("connections.build.copy_prompt")} className="-mt-1 -mr-2" onClick={() => copy(built.handoff_prompt, t("connections.build.copied"))}>
             <RiFileCopyLine size={16} />
@@ -100,7 +100,7 @@ export function BuildServerDialog({ onClose, onBuilt }: { onClose: () => void; o
           ) : installations.length === 1 ? (
             <p className="text-[13px] text-muted">{t("connections.build.found", { runtime: runtimeName })} <code data-selectable className="font-mono text-[12px] text-ink-2">{homePath(installations[0].path)}</code></p>
           ) : (
-            <div className="flex flex-col gap-2 rounded-[10px] border border-line bg-surface px-4 py-3.5">
+            <div className="flex flex-col gap-2 rounded-[10px] bg-tint px-4 py-3">
               <p className="text-[14px] text-ink-2">{t("connections.build.missing", { runtime: runtimeName })}</p>
               <div className="flex items-center gap-2">
                 {found?.install_command && <>
@@ -118,7 +118,6 @@ export function BuildServerDialog({ onClose, onBuilt }: { onClose: () => void; o
             <div className="min-w-0 flex-1">{root ? <Path>{homePath(root.path)}</Path> : <Spinner size={13} />}</div>
             <Button size="sm" variant="ghost" onClick={pickRoot}>{t("connections.build.change")}</Button>
           </div>
-          <span className="text-[13px] text-muted">{t("connections.build.folder_note")}</span>
         </div>
         <button type="submit" hidden />
       </form>

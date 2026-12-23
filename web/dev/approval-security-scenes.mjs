@@ -40,7 +40,7 @@ try {
     const scroller = page.locator(".sz-approval-content");
     assert(await scroller.evaluate(node => node.scrollHeight > node.clientHeight && getComputedStyle(node).overflowY === "auto"));
     // Send waits until everything the card shows has been seen to its end; so does Return.
-    const send = page.getByRole("button", { name: /Send$/ });
+    const send = page.getByRole("button", { name: /Send task$/ });
     assert(await send.isDisabled(), "Send waits until the end has been seen");
     assert(await scroller.evaluate(node => node.classList.contains("more")), "the card fades where it goes on");
     await page.waitForTimeout(700);

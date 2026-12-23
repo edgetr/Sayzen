@@ -58,17 +58,51 @@ export function AssistantStep({ next, back }: StepProps) {
   return (
     <StepFrame
       title={t("assistant.title")}
+      description={t("assistant.key_note")}
       footer={
         <StepFooter onBack={back}>
           {saved
             ? <Button variant="primary" disabled={busy} onClick={proceed}>{t("continue")}</Button>
-            : <Button disabled={busy} onClick={next}>{t("assistant.later")}</Button>}
+            : <Button variant="ghost" disabled={busy} onClick={next}>{t("skip")}</Button>}
         </StepFooter>
       }
     >
-      <div className="grid grid-cols-[1fr_1.25fr] gap-5">
-        <Card className="flex flex-col justify-between gap-6 !p-7">
-          <div className="sz-label">{t("assistant.how")}</div>
+      <div className="grid grid-cols-[1.25fr_1fr] gap-5">
+        <Card className="!p-6">
+          <form onSubmit={save} className="flex flex-col gap-5">
+            <Tabs<Provider>
+              value={selected}
+              onChange={value => { if (!busy) { setChoice(value); setKey(""); setJustSaved(false); clearError(); } }}
+              options={providers.map(value => ({ value, label: providerNames[value] }))}
+              className="self-start"
+            />
+            <FormField
+              label={t("assistant.key_label", { provider: providerNames[selected] })}
+            >
+              <TextField
+                type="password"
+                disabled={busy || (!choice && !provider)}
+                value={key}
+                // A settings refresh must never move a draft key to a different provider.
+                onChange={event => { setChoice(selected); setKey(event.target.value); setJustSaved(false); }}
+                placeholder={saved ? t("assistant.replace_placeholder") : t("assistant.placeholder")}
+                autoComplete="off"
+              />
+            </FormField>
+            <div className="flex items-center justify-between gap-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<RiExternalLinkLine size={14} />}
+                onClick={() => { invoke("open_external", { url: providerKeyPages[selected] }).catch(() => {}); }}
+              >
+                {t("assistant.get_key", { provider: providerNames[selected] })}
+              </Button>
+              <span className="flex items-center gap-3" aria-live="polite">{saved && !key && <Done animate={justSaved}>{t("assistant.saved")}</Done>}<Button type="submit" variant={saved ? "secondary" : "primary"} loading={busy} disabled={!key.trim()}>{t("assistant.save")}</Button></span>
+            </div>
+          </form>
+        </Card>
+        <Card className="flex flex-col gap-6 !p-6">
           {command && <div>
             <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium text-ink">
               <Keys keys={keys} />{t(command.activation === "double_tap_hold" ? "assistant.double_hold" : "assistant.hold")}
@@ -81,45 +115,6 @@ export function AssistantStep({ next, back }: StepProps) {
             </p>
             <p className="mt-2 text-[13px] text-muted">{t("assistant.follow_up")}</p>
           </div>
-        </Card>
-        <Card className="!p-7">
-          <form onSubmit={save} className="flex flex-col gap-5">
-            <Tabs<Provider>
-              value={selected}
-              onChange={value => { if (!busy) { setChoice(value); setKey(""); setJustSaved(false); clearError(); } }}
-              options={providers.map(value => ({ value, label: providerNames[value] }))}
-              className="self-start"
-            />
-            <div aria-live="polite"><FormField
-              label={t("assistant.key_label", { provider: providerNames[selected] })}
-              hint={saved && !key ? <Done>{justSaved ? t("assistant.saved_now") : t("assistant.saved")}</Done> : undefined}
-            >
-              <TextField
-                type="password"
-                disabled={busy || (!choice && !provider)}
-                value={key}
-                // A settings refresh must never move a draft key to a different provider.
-                onChange={event => { setChoice(selected); setKey(event.target.value); setJustSaved(false); }}
-                placeholder={saved ? t("assistant.replace_placeholder") : t("assistant.placeholder")}
-                autoComplete="off"
-              />
-            </FormField></div>
-            <div className="flex items-center justify-between gap-3">
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<RiExternalLinkLine size={14} />}
-                onClick={() => { invoke("open_external", { url: providerKeyPages[selected] }).catch(() => {}); }}
-              >
-                {t("assistant.get_key", { provider: providerNames[selected] })}
-              </Button>
-              <Button type="submit" variant={saved ? "secondary" : "primary"} loading={busy} disabled={!key.trim()}>{t("assistant.save")}</Button>
-            </div>
-            {/* The key is optional: dictation works without one, cleaned up on this Mac where Apple Intelligence runs. */}
-            <p className="text-[13px] text-muted">
-              {t(provider?.on_device?.available && provider.cleanup_engine !== "provider" ? "assistant.key_note" : "assistant.key_note_without")}
-            </p>
-          </form>
         </Card>
       </div>
       {error && <Callout tone="danger">{error}</Callout>}

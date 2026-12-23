@@ -1,9 +1,9 @@
-import { RiDeleteBinLine, RiEditLine } from "@remixicon/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage, invoke } from "@/lib/bridge";
 import { useNative } from "@/lib/useNative";
-import { Button, Callout, Dialog, EmptyState, FormField, IconButton, Spinner, TextArea, TextField, useToast } from "@/ui";
+import { Button, Dialog, EmptyState, FormField, LoadError, Spinner, TextArea, TextField, useToast } from "@/ui";
+import { ListRow, RowActions } from "@/screens/library-shared";
 import type { Preset, PresetState } from "./types";
 
 type Editing = { id?: string; title: string; prompt: string };
@@ -25,42 +25,30 @@ export function Presets({ creating, onCreating }: { creating: boolean; onCreatin
     finally { setBusy(null); }
   };
 
-  if (error && !data) return <Callout tone="danger" title={t("load_failed")} action={<Button size="sm" onClick={reload}>{t("retry")}</Button>}>{error.message}</Callout>;
+  if (error && !data) return <LoadError error={error} onRetry={reload} />;
   if (!data) return <div className="flex justify-center py-16 text-muted"><Spinner size={20} /></div>;
-  const active = data.presets.find(preset => preset.id === data.active_id);
 
   return (
-    <div className="flex flex-col gap-6">
-      {active && (
-        <Callout title={t("presets.in_use_title", { title: active.title })}
-          action={<Button size="sm" loading={busy === "clear"} onClick={() => run("clear", "set_active_command_preset", { id: null })}>{t("presets.stop_using")}</Button>} />
-      )}
-
-      {data.presets.length === 0 ? (
-        <div className="rounded-[12px] border border-line bg-raised">
-          <EmptyState title={t("presets.empty_title")} description={t("presets.empty_body")} />
-        </div>
-      ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-raised">
+    <div>
+      {data.presets.length === 0 ? <EmptyState title={t("presets.empty_title")} description={t("presets.empty_body")} /> : (
+        <ul>
           {data.presets.map(preset => {
             const inUse = preset.id === data.active_id;
             return (
-              <li key={preset.id} className="flex items-center gap-4 px-4 py-3">
-                <div className="min-w-0 flex-1">
+              <li key={preset.id}>
+                <ListRow onOpen={() => setEditing(preset)} label={t("presets.edit_named", { title: preset.title })}
+                  actions={<RowActions name={preset.title} onDelete={() => setDeleting(preset)} />}
+                  controls={
+                    <Button size="sm" loading={busy === preset.id} onClick={() => run(preset.id, "set_active_command_preset", { id: inUse ? null : preset.id })}>
+                      {inUse ? t("presets.stop_using") : t("presets.use")}
+                    </Button>
+                  }>
                   <div className="flex items-center gap-3">
                     <span className="truncate text-[14px] font-medium text-ink">{preset.title}</span>
                     {inUse && <span className="sz-status shrink-0 !text-accent-ink">{t("presets.in_use")}</span>}
                   </div>
-                  <p className="mt-0.5 truncate text-[13px] text-muted" data-selectable>{preset.prompt}</p>
-                </div>
-                <Button size="sm" variant={inUse ? "ghost" : "secondary"} loading={busy === preset.id}
-                  onClick={() => run(preset.id, "set_active_command_preset", { id: inUse ? null : preset.id })}>
-                  {inUse ? t("presets.stop_using") : t("presets.use")}
-                </Button>
-                <div className="flex items-center">
-                  <IconButton label={t("presets.edit_named", { title: preset.title })} onClick={() => setEditing(preset)}><RiEditLine size={17} /></IconButton>
-                  <IconButton label={t("presets.delete_named", { title: preset.title })} onClick={() => setDeleting(preset)} className="hover:!text-danger"><RiDeleteBinLine size={17} /></IconButton>
-                </div>
+                  <p className="mt-0.5 truncate text-[13px] text-muted">{preset.prompt}</p>
+                </ListRow>
               </li>
             );
           })}
@@ -92,10 +80,10 @@ function PresetDialog({ initial, onClose, onSaved }: { initial: Editing; onClose
     finally { setSaving(false); }
   };
   return (
-    <Dialog open onClose={onClose} title={initial.id ? t("presets.edit_title") : t("presets.new_title")}
+    <Dialog open onClose={onClose} title={initial.id ? t("presets.edit_title") : t("presets.create")}
       actions={<>
         <Button variant="ghost" onClick={onClose}>{t("cancel")}</Button>
-        <Button variant="primary" loading={saving} onClick={() => submit()}>{t("save")}</Button>
+        <Button variant="primary" loading={saving} onClick={() => submit()}>{t(initial.id ? "save" : "presets.create")}</Button>
       </>}>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <FormField label={t("presets.name")}>

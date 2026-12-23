@@ -46,7 +46,6 @@ export default function Snippets() {
   return (
     <div>
       <PageHeader
-        label={snippets ? t("count", { count: list.length }) : undefined}
         title={t("title")}
         actions={<Button variant="primary" icon={<RiAddLine size={18} />} onClick={() => setEditing("new")}>{t("add")}</Button>}
       />

@@ -12,11 +12,11 @@ function niceMax(value: number) {
 
 const HEIGHT = 200, TOP = 10, BOTTOM = 26, LEFT = 40;
 /** When the columns start rising after the screen appears. */
-export const GROW_DELAY = 30;
+const GROW_DELAY = 30;
 
 /** True from mount until a grow that began then has played (`ms`), so a later refresh or a new column never replays
  *  it. Always false under reduced motion. */
-export function useGrowOnce(onMount: boolean, ms: number) {
+function useGrowOnce(onMount: boolean, ms: number) {
   const [grow, setGrow] = useState(() => onMount && !reducedMotion());
   useEffect(() => {
     if (!grow) return;
@@ -26,9 +26,9 @@ export function useGrowOnce(onMount: boolean, ms: number) {
   return grow;
 }
 
-/** The ink the chart's and the lists' ordinary bars are drawn in: the step of the paper's own ink that still reads
- *  at 3:1 against a card in every accent and both themes. The accent is kept for the one bar that matters. */
-export const QUIET_BAR = "color-mix(in oklab, var(--sz-ink) 45%, var(--sz-paper))";
+/** The ink the chart's ordinary days are drawn in: the step of the paper's own ink that still reads
+ *  at 3:1 against the page in every accent and both themes. The accent is kept for the one bar that matters. */
+const QUIET_BAR = "color-mix(in oklab, var(--sz-ink) 45%, var(--sz-paper))";
 
 /** One column per day from a hairline baseline, with a tooltip on hover and a table for screen readers. One accent
  *  per chart: `today`'s column takes it and its date is written in ink; every other day is drawn in quiet ink. */
@@ -66,9 +66,9 @@ export function DailyChart({ days, label, format, formatDate, formatTick, today,
   const labelled = new Set(days.map((_, index) => index).filter(index => (days.length - 1 - index) % every === 0));
 
   const column = (value: number, x: number) => {
-    const h = Math.max(0, (value / max) * plot.height), r = Math.min(2, h, bar / 2), top = TOP + plot.height - h, left = x - bar / 2;
-    // Rounded at the data end, square on the baseline.
-    return `M${left},${TOP + plot.height}V${top + r}Q${left},${top} ${left + r},${top}H${left + bar - r}Q${left + bar},${top} ${left + bar},${top + r}V${TOP + plot.height}Z`;
+    // A day with anything in it always shows, however small beside the busiest one.
+    const h = Math.max(2, (value / max) * plot.height);
+    return { x: x - bar / 2, y: TOP + plot.height - h, width: bar, height: h };
   };
 
   const hovered = hover === null ? null : days[hover];
@@ -78,26 +78,28 @@ export function DailyChart({ days, label, format, formatDate, formatTick, today,
         {ticks.map(tick => (
           <g key={tick}>
             <line x1={LEFT} x2={width} y1={y(tick)} y2={y(tick)} className={tick === 0 ? "stroke-line-strong" : "stroke-line"} strokeWidth={1} shapeRendering="crispEdges" />
-            <text x={LEFT - 10} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-faint font-mono text-[10.5px] tabular-nums">{format(tick)}</text>
+            <text x={LEFT - 10} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-muted text-[11.5px] tabular-nums">{format(tick)}</text>
           </g>
         ))}
         {days.map((day, index) => {
           const x = LEFT + slot * index + slot / 2;
+          // The last day's label ends at the chart's edge instead of running past it when the days are narrow.
+          const atEdge = index === days.length - 1 && slot < 48;
           return (
             <g key={day.date}>
-              {day.value > 0 && <path d={column(day.value, x)} style={{
+              {day.value > 0 && <rect {...column(day.value, x)} style={{
                 fill: day.date === today ? "var(--sz-accent)" : QUIET_BAR,
                 opacity: hover === null || hover === index || !days[hover]?.value ? 1 : 0.35, transition: "opacity 120ms",
                 ...(grow && { transformBox: "fill-box", transformOrigin: "50% 100%", animation: `sz-grow-y 260ms var(--ease-out-soft) ${GROW_DELAY + index * 8}ms both` }),
               }} />}
-              {labelled.has(index) && <text x={x} y={HEIGHT - 6} textAnchor="middle" className={cx("font-mono text-[10.5px] tabular-nums", day.date === today ? "fill-ink font-medium" : "fill-faint")}>{formatTick(day.date)}</text>}
+              {labelled.has(index) && <text x={atEdge ? width : x} y={HEIGHT - 6} textAnchor={atEdge ? "end" : "middle"} className={cx("text-[11.5px] tabular-nums", day.date === today ? "fill-ink" : "fill-muted")}>{formatTick(day.date)}</text>}
               <rect x={LEFT + slot * index} y={TOP} width={slot} height={plot.height} fill="transparent" onMouseEnter={() => setHover(index)} onMouseLeave={() => setHover(null)} />
             </g>
           );
         })}
       </svg>
       {hovered && hover !== null && (
-        <div aria-hidden className="pointer-events-none absolute z-10 rounded-[8px] border border-line-strong bg-raised px-2.5 py-1.5 whitespace-nowrap shadow-pop"
+        <div aria-hidden className="pointer-events-none absolute z-10 sz-glass rounded-[8px] px-2.5 py-1.5 whitespace-nowrap shadow-pop"
           style={{ left: Math.min(width - 140, Math.max(0, LEFT + slot * hover + slot / 2 - 60)), top: Math.max(0, y(hovered.value) - 56) }}>
           <div className="sz-label">{dates[hover]}</div>
           <div className="text-[15px] leading-[1.35] font-semibold tabular-nums text-ink">{format(hovered.value)}</div>

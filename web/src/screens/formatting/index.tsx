@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@/lib/bridge";
 import { useNative } from "@/lib/useNative";
 import { Button, Card, LoadError, PageHeader } from "@/ui";
-import { LabelButton, ListHeader, useFailure } from "@/screens/library-shared";
+import { LabelButton, ListHeader, RowChevron, useFailure } from "@/screens/library-shared";
 import { AppDialog } from "./AppDialog";
 import { AppIcon } from "./Kinds";
 import { LookDialog } from "./LookDialog";
@@ -46,18 +46,17 @@ export default function Formatting() {
   return (
     <div>
       <PageHeader
-        label={apps ? t("count", { count: apps.length }) : undefined}
         title={t("title")}
         actions={<Button variant="primary" icon={<RiAddLine size={18} />} onClick={() => setEditingApp("new")}>{t("add")}</Button>}
       />
 
-      {failure && <div className="mb-12"><LoadError error={failure} onRetry={reload} /></div>}
+      {failure && <div className="mb-10"><LoadError error={failure} onRetry={reload} /></div>}
       {everywhere && (
-        <section className="mb-12" aria-labelledby="everywhere-heading">
+        <section className="mb-10" aria-labelledby="everywhere-heading">
           <ListHeader label={<span id="everywhere-heading">{t("everywhere.label")}</span>}>
             <LabelButton icon={everywhere.custom_prompt ? <RiPencilLine size={15} /> : <RiAddLine size={15} />} onClick={() => setEditingLook(everywhere)}>{everywhere.custom_prompt ? t("everywhere.edit_instructions") : t("everywhere.add_instructions")}</LabelButton>
           </ListHeader>
-          <div className="pt-5"><StylePicker name="everywhere-style" value={everywhere.enabled ? lookOf(everywhere) : "raw"} onChange={look => setLook(everywhere, look)} /></div>
+          <div className="pt-2"><StylePicker name="everywhere-style" value={everywhere.enabled ? lookOf(everywhere) : "raw"} onChange={look => setLook(everywhere, look)} /></div>
           {everywhere.custom_prompt && everywhere.mode === "ai" && (
             <Card className="mt-4 !p-4">
               <div className="sz-label mb-1.5">{t("dialog.instructions")}</div>
@@ -71,7 +70,6 @@ export default function Formatting() {
         const rule = kindRule(rules, kind);
         return (
           <KindSection key={kind} id={kind} label={t(`kinds.${kind}.label`)} apps={group(kind)} custom={custom} onOpen={setEditingApp}
-            empty={t("kinds.none_here")}
             status={rule && <>
               <span className="sz-label !text-muted">{rule.enabled ? t(`looks.${lookOf(rule)}.label`) : t("kinds.off")}</span>
               <LabelButton onClick={() => setEditingLook(rule)}>{t("kinds.edit")}</LabelButton>
@@ -90,25 +88,24 @@ export default function Formatting() {
 }
 
 /** One kind of app: its look on the right, then its apps, each opening its own formatting. */
-function KindSection({ id, label, apps, custom, onOpen, status, empty }: {
-  id: string; label: string; apps: AppRow[]; custom: Set<string>; onOpen: (app: AppRow) => void; status?: ReactNode; empty?: string;
+function KindSection({ id, label, apps, custom, onOpen, status }: {
+  id: string; label: string; apps: AppRow[]; custom: Set<string>; onOpen: (app: AppRow) => void; status?: ReactNode;
 }) {
   const { t } = useTranslation("formatting");
   return (
-    <section className="mb-9" aria-labelledby={`kind-${id}`}>
+    <section className="mb-8" aria-labelledby={`kind-${id}`}>
       <ListHeader label={<span id={`kind-${id}`}>{label}</span>}>{status}</ListHeader>
-      {apps.length === 0 ? (
-        <p className="pt-4 text-[14px] text-faint">{empty}</p>
-      ) : (
-        <ul className="-mx-2 grid grid-cols-2 gap-x-4 pt-2 xl:grid-cols-3">
+      {apps.length > 0 && (
+        <ul className="-mx-2 grid grid-cols-2 gap-x-4 xl:grid-cols-3">
           {apps.map(app => (
             <li key={app.key}>
               <button type="button" onClick={() => onOpen(app)} aria-label={t("app.open", { name: app.name })}
                 className="flex h-11 w-full items-center gap-3 rounded-[8px] px-2 text-left transition-colors duration-150 hover:bg-tint">
-                <AppIcon src={app.icon_url} name={app.name} site={app.kind === "site"} size={36} />
+                <AppIcon src={app.icon_url} name={app.name} site={app.kind === "site"} size={28} />
                 {/* An app with a style of its own says so right beside its name. */}
-                <span className="min-w-0 truncate text-[15px] font-medium text-ink">{app.name}</span>
+                <span className="min-w-0 truncate text-[14px] text-ink">{app.name}</span>
                 {app.rule_id && custom.has(app.rule_id) && <span className="sz-label shrink-0">{t("app.own")}</span>}
+                <span className="ml-auto flex"><RowChevron /></span>
               </button>
             </li>
           ))}

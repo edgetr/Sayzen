@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@/lib/bridge";
 import { useSettings } from "@/lib/settings";
 import { useNative } from "@/lib/useNative";
-import { Button, Collapse, EmptyState, IconButton, LoadError, Menu, PageHeader, PresentItem, SearchField, Toggle, cx, ease, fold, landWord, liftWord, play, useConfirm, usePresentList, useToast } from "@/ui";
+import { Button, Callout, Collapse, EmptyState, IconButton, LoadError, Menu, PageHeader, PresentItem, SearchField, Toggle, cx, ease, fold, landWord, liftWord, play, useConfirm, usePresentList, useToast } from "@/ui";
 import { ColumnHeader, ConfirmDialog, ListHeader, ListRow, NoMatch, PresentRow, RowActions, matches, useFailure } from "@/screens/library-shared";
 import { TermDialog } from "./TermDialog";
 import { WisprImport } from "./WisprImport";
@@ -105,19 +105,20 @@ export default function Dictionary() {
 
   const menu = [
     ...(wispr?.available ? [{ label: t("import.menu"), icon: <RiDownload2Line size={17} />, onSelect: () => setImporting(true) }] : []),
-    { label: t("delete_all"), icon: <RiDeleteBinLine size={17} />, danger: true, disabled: list.length === 0, onSelect: () => setConfirmAll(true) },
+    ...(list.length > 0 ? [{ label: t("delete_all"), icon: <RiDeleteBinLine size={17} />, danger: true, onSelect: () => setConfirmAll(true) }] : []),
   ];
 
   return (
     <div>
       <PageHeader
-        label={terms ? t("count", { count: own.length, limit: LIMIT }) : undefined}
         title={t("title")}
         actions={<>
-          <Menu items={menu} trigger={(open, isOpen) => <IconButton label={t("more")} aria-haspopup="menu" aria-expanded={isOpen} onClick={open} className="size-10"><RiMore2Fill size={18} /></IconButton>} />
+          {menu.length > 0 && <Menu items={menu} trigger={(open, isOpen) => <IconButton label={t("more")} aria-haspopup="menu" aria-expanded={isOpen} onClick={open} className="size-9"><RiMore2Fill size={18} /></IconButton>} />}
           <Button variant="primary" icon={<RiAddLine size={18} />} onClick={() => setEditing("new")} disabled={own.length >= LIMIT}>{t("add")}</Button>
         </>}
       />
+
+      {own.length >= LIMIT && <div className="mb-6"><Callout>{t("errors.full")}</Callout></div>}
 
       {/* The section folds shut with its last suggestion. */}
       <Collapse open={!!suggestions?.length} ready={suggestions !== undefined} duration={320}>
@@ -126,7 +127,7 @@ export default function Dictionary() {
           {suggestionRows.map(row => { const item = row.item; return (
             // The first suggestion arrives with its section, which folds open itself.
             <PresentItem as="div" key={row.key} row={row} enter={suggestionRows.length > 1 ? openSuggestion : undefined} exit={closeSuggestion} data-suggestion>
-              <div className="flex items-center gap-4 border-b border-line py-3">
+              <div className="flex items-center gap-4 py-2">
                 <div className="flex min-w-0 flex-1 items-center gap-3 text-[15px]">
                   <span data-suggestion-part className="truncate text-faint line-through decoration-1">{item.heardWord}</span>
                   <RiArrowRightLine data-suggestion-part size={16} className="shrink-0 text-faint" aria-label={t("suggestions.becomes")} />
@@ -163,7 +164,7 @@ export default function Dictionary() {
                 >
                   <div className="grid items-baseline gap-6" style={{ gridTemplateColumns: COLUMNS }}>
                     <span data-row-word className="truncate text-[15px] font-medium text-ink">{term.word}</span>
-                    <span className="truncate text-[14px] text-muted">{term.misspellings.join(", ") || <span className="text-faint">{t("no_aliases")}</span>}</span>
+                    <span className="truncate text-[14px] text-muted">{term.misspellings.join(", ")}</span>
                   </div>
                 </ListRow>
               </PresentRow>
@@ -173,7 +174,7 @@ export default function Dictionary() {
       )}
 
       {ready && (
-        <section aria-labelledby="projects-heading" className="mt-12">
+        <section aria-labelledby="projects-heading" className="mt-10">
           <ListHeader label={<span id="projects-heading">{t("projects.title")}</span>}>
             {/* Both labels share one cell, so the button is as wide as the longer one and keeps its size when a scan starts. */}
             {projectsOn && (
@@ -186,7 +187,7 @@ export default function Dictionary() {
             )}
             <Toggle label={t("projects.toggle")} checked={projectsOn} onChange={setProjectsOn} />
           </ListHeader>
-          {projectsOn && projects.length === 0 && !scanning && <p className="pt-4 text-[14px] text-faint">{t("projects.none")}</p>}
+          {projectsOn && projects.length === 0 && !scanning && <p className="text-[14px] text-muted">{t("projects.none")}</p>}
           {projectsOn && (
             <ul>
               {projectRows.map(row => { const term = row.item; return (

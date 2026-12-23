@@ -42,7 +42,7 @@ export function TermDialog({ term, onClose, onSaved }: { term: Term | "new" | nu
       actions={<>
         {error && <span role="alert" className="mr-auto text-[13px] text-danger">{error}</span>}
         <Button variant="ghost" onClick={onClose}>{tApp("actions.cancel")}</Button>
-        <Button variant="primary" loading={busy} onClick={() => save()}>{tApp("actions.save")}</Button>
+        <Button variant="primary" loading={busy} onClick={() => save()}>{existing ? tApp("actions.save") : t("add")}</Button>
       </>}
     >
       <form onSubmit={save} className="flex flex-col gap-5 pb-2">

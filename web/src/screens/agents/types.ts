@@ -17,7 +17,9 @@ export type Agent = {
   checkError?: string;
 };
 
-export type Billing = { kind: "subscription"; fiveHour?: number; weekly?: number } | { kind: "api"; costUsd: number };
+/** How much of a plan's limits is used, in percent. */
+export type Usage = { fiveHour?: number; weekly?: number };
+export type Billing = ({ kind: "subscription" } & Usage) | { kind: "api"; costUsd: number };
 /** `queued`: waiting for one of the three running tasks to finish; it can be stopped but not replied to yet. */
 export type TaskStatus = "queued" | "starting" | "working" | "done" | "failed" | "interrupted";
 export type AgentTask = {

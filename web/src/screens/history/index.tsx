@@ -2,10 +2,10 @@ import { RiDeleteBinLine, RiMore2Fill } from "@remixicon/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke, listen } from "@/lib/bridge";
+import { useRemembered } from "@/lib/remember";
 import { useNavigation } from "@/app/navigation";
 import { Button, EmptyState, IconButton, Menu, PageHeader, SearchField, Spinner, Tabs, cx, ease, play, useToast } from "@/ui";
-import { ConfirmDialog, ListHeader, NoMatch, useFailure } from "@/screens/library-shared";
-import { AppIcon } from "@/screens/formatting/Kinds";
+import { ConfirmDialog, ListHeader, NoMatch, RowChevron, useFailure } from "@/screens/library-shared";
 import { SessionDetail } from "./SessionDetail";
 import { appName, firstLine, sessionTime, type Page, type Session } from "./model";
 
@@ -117,7 +117,7 @@ export default function History() {
   const notify = useToast();
   const fail = useFailure();
   const { section } = useNavigation();
-  const [kind, setKind] = useState<Kind>("all");
+  const [kind, setKind] = useRemembered<Kind>("history", "all", kinds);
   const { sessions, total, hasMore, loading, more, refresh } = useHistoryPages(kind);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Session[] | null>(null);
@@ -190,16 +190,15 @@ export default function History() {
   return (
     <div ref={view.list}>
       <PageHeader
-        label={sessions ? t("count", { count: total }) : undefined}
         title={t("title")}
-        actions={<Menu
-          items={[{ label: t("delete_all"), icon: <RiDeleteBinLine size={17} />, danger: true, disabled: !sessions?.length, onSelect: askDeleteAll }]}
-          trigger={(toggle, isOpen) => <IconButton label={t("more")} aria-haspopup="menu" aria-expanded={isOpen} onClick={toggle} className="size-10"><RiMore2Fill size={18} /></IconButton>}
+        actions={!!sessions?.length && <Menu
+          items={[{ label: t("delete_all"), icon: <RiDeleteBinLine size={17} />, danger: true, onSelect: askDeleteAll }]}
+          trigger={(toggle, isOpen) => <IconButton label={t("more")} aria-haspopup="menu" aria-expanded={isOpen} onClick={toggle} className="size-9"><RiMore2Fill size={18} /></IconButton>}
         />}
       />
 
       {sessions && sessions.length === 0 && !searching && kind === "all" ? (
-        <EmptyState title={t("empty.title")} description={t("empty.description")} />
+        <EmptyState title={t("empty")} />
       ) : !sessions ? (
         <div className="flex justify-center py-20 text-muted"><Spinner size={20} /></div>
       ) : (
@@ -209,10 +208,10 @@ export default function History() {
             <SearchField value={query} onChange={event => setQuery(event.target.value)} placeholder={t("search")} aria-label={t("search")} className="max-w-[300px]" />
           </div>
           {/* An empty category keeps its tabs, so the others stay one click away. */}
-          {sessions.length === 0 && !searching && <EmptyState title={t("empty.title")} description={t(`empty.${kind}`)} />}
+          {sessions.length === 0 && !searching && <EmptyState title={t("empty")} />}
           {searching && results === null && <div className="flex justify-center py-10 text-muted"><Spinner size={18} /></div>}
           {searching && results?.length === 0 && (
-            <NoMatch className="border-t border-line" clear={t("clear_search")} onClear={() => setQuery("")}>{t("no_match", { query: query.trim() })}</NoMatch>
+            <NoMatch clear={t("clear_search")} onClear={() => setQuery("")}>{t("no_match", { query: query.trim() })}</NoMatch>
           )}
           {groups.map(group => (
             <section key={group.label} className="mb-7" aria-label={group.label}>
@@ -221,26 +220,18 @@ export default function History() {
                 {group.items.map(({ item, time }) => {
                   const app = appName(item), failed = item.session.status === "failed";
                   return (
-                    <li key={item.session.id} className="border-b border-line last:border-b-0">
+                    <li key={item.session.id}>
                       <button type="button" onClick={() => open(item.session.id)} data-session={item.session.id}
-                        className="-mx-2.5 grid w-[calc(100%+20px)] grid-cols-[44px_minmax(0,1fr)_auto] items-baseline gap-3 rounded-[8px] px-2.5 py-2.5 text-left text-[13.5px] transition-colors duration-150 hover:bg-tint">
-                        <time dateTime={item.session.created_at} className="font-mono text-[12px] leading-[1.6] text-faint tabular-nums">
+                        className="-mx-2.5 flex h-10 w-[calc(100%+20px)] items-center gap-3 rounded-[8px] px-2.5 text-left text-[13.5px] transition-colors duration-150 hover:bg-tint">
+                        <time dateTime={item.session.created_at} className="w-10 shrink-0 text-[13px] text-muted tabular-nums">
                           {time}
                         </time>
-                        <span className={cx("truncate", failed ? "text-danger" : "text-ink")}>{firstLine(item) || t("empty_session")}</span>
-                        <span className="flex items-baseline gap-4">
-                          {app && (
-                            <span className="flex max-w-[180px] items-baseline gap-1.5">
-                              <AppIcon src={item.session.app_icon_path} name={app} size={16} letter={false} className="self-center" />
-                              <span className="sz-label truncate">{app}</span>
-                            </span>
-                          )}
-                          {/* What the session was is a label; only a failure is a status word. */}
-                          <span className={cx("w-[72px] text-right", failed ? "sz-status !text-danger" : "sz-label",
-                            !failed && (item.session.mode === "dictation" ? "!text-muted" : "!text-accent-ink"))}>
-                            {failed ? t("kind.failed") : t(`kind.${item.session.mode}`)}
-                          </span>
-                        </span>
+                        <span className={cx("min-w-0 flex-1 truncate", failed ? "text-danger" : "text-ink")}>{firstLine(item) || t("empty_session")}</span>
+                        {/* A dictation is the ordinary case; a question, a conversation or a failure says so. */}
+                        {failed ? <span className="sz-status shrink-0 !text-danger">{t("failed")}</span>
+                          : kind === "all" && item.session.mode !== "dictation" && <span className="shrink-0 text-[13px] text-muted">{t(`kind.${item.session.mode}`)}</span>}
+                        {app && <AppMark src={item.session.app_icon_path} name={app} />}
+                        <RowChevron />
                       </button>
                     </li>
                   );
@@ -261,4 +252,11 @@ export default function History() {
         title={t("confirm_all.title")} description={t("confirm_all.description", { count: allCount })} confirm={t("confirm_all.confirm")} />
     </div>
   );
+}
+
+/** The app something was dictated into: its icon, or its name when it has none. */
+function AppMark({ src, name }: { src?: string | null; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <span className="max-w-[160px] shrink-0 truncate text-[13px] text-muted">{name}</span>;
+  return <img src={src} alt={name} title={name} onError={() => setFailed(true)} className="size-[18px] shrink-0 object-contain" />;
 }

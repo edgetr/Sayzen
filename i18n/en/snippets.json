@@ -1,6 +1,5 @@
 {
   "title": "Snippets",
-  "count": "{count, plural, one {# snippet} other {# snippets}}",
   "add": "Add snippet",
   "edit": "Edit",
   "search": "Search snippets",
@@ -19,14 +18,14 @@
     "description": "Say a short phrase and Sayzen types the whole thing."
   },
   "dialog": {
-    "add_title": "Add a snippet",
+    "add_title": "Add snippet",
     "edit_title": "Edit snippet",
     "trigger": "When you say",
     "trigger_placeholder": "my address",
     "content": "Sayzen inserts",
     "content_placeholder": "Bağdat Caddesi 214/7, Kadıköy, İstanbul",
     "insert": "Insert",
-    "preview": "Right now this inserts"
+    "preview": "Preview"
   },
   "tags": {
     "empty": "(empty)",

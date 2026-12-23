@@ -56,14 +56,14 @@ export function WisprImport({ open, onClose, onImported, terms }: { open: boolea
 
   const group = (label: string, items: { key: string; primary: string; secondary?: string; known: boolean }[], set: Set<string>, update: (next: Set<string>) => void) => items.length > 0 && (
     <section className="mb-6">
-      <ListHeader label={t("import.group", { label, count: items.length })}>
+      <ListHeader label={label}>
         <LabelButton onClick={() => update(set.size === items.length ? new Set() : new Set(items.map(item => item.key)))}>
           {set.size === items.length ? t("import.select_none") : t("import.select_all")}
         </LabelButton>
       </ListHeader>
       <ul>
         {items.map(item => (
-          <li key={item.key} className="border-b border-line py-2.5">
+          <li key={item.key} className="py-1.5">
             <Checkbox checked={set.has(item.key)} onChange={on => toggle(set, update, item.key, on)}>
               <span className="min-w-0 flex-1 truncate text-[14px] text-ink">{item.primary}</span>
               {item.secondary && <span className="max-w-[45%] truncate text-[13px] text-muted">{item.secondary}</span>}

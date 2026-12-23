@@ -1,8 +1,8 @@
-// The island minimised while agents work: the agents' icons left of the notch, the plan step and the usage right of
-// it, and the elapsed time on a slim row under the notch. A second agent's icon glides out from under the notch;
-// the step and the usage roll like an odometer as they count up.
-import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { AgentIcon, Elapsed, Progress, Roll } from "./components";
+// The island minimised while agents work: the agents' icons left of the notch, the plan step right of it, and
+// the elapsed time on a slim row under the notch. A second agent's icon glides out from under the notch; the step
+// rolls like an odometer as it counts up.
+import { useLayoutEffect, useRef } from "react";
+import { AgentIcon, Elapsed, Progress } from "./components";
 import { reducedMotion } from "./stream";
 
 /** Each wing is this wide beside the notch; the icons sit at these offsets in the left one. */
@@ -19,8 +19,8 @@ const cup = (
 );
 
 /** `awake` (its words, for the tooltip) shows a cup beside the time while Sayzen keeps the Mac awake. */
-export function AgentMarker({ agents, progress, usage, since, notchWidth, title, awake }: {
-  agents: MarkerAgent[]; progress?: { current: number; total: number } | null; usage?: ReactNode; since?: number; notchWidth: number; title: string; awake?: string;
+export function AgentMarker({ agents, progress, since, notchWidth, title, awake }: {
+  agents: MarkerAgent[]; progress?: { current: number; total: number } | null; since?: number; notchWidth: number; title: string; awake?: string;
 }) {
   const wing = useRef<HTMLDivElement>(null);
   const shown = useRef<Set<string> | null>(null);
@@ -45,16 +45,8 @@ export function AgentMarker({ agents, progress, usage, since, notchWidth, title,
       </div>
       <div className="sz-wing right">
         {progress && <Progress current={progress.current} total={progress.total} />}
-        {usage}
       </div>
       <div className="sz-compact-foot">{awake && <span className="sz-awake" title={awake} aria-label={awake}>{cup}</span>}<Elapsed since={since} /></div>
     </div>
   );
-}
-
-const MARK = "";
-/** A usage line whose number rolls, its words around it as the language puts them ("5h 38%", "5s %38"). */
-export function Usage({ text, value }: { text: (value: string) => string; value: string }) {
-  const [before, after = ""] = text(MARK).split(MARK);
-  return <span className="sz-usage">{before}<Roll value={value} />{after}</span>;
 }

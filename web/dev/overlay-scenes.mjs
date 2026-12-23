@@ -312,28 +312,24 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${lang}-${theme}-${
   step("marker expands on hover");
   assert.match(await page.locator(".sz-compact .sz-elapsed").innerText(), /^\d+:\d\d$/, "minimized island shows the working time");
   assert.equal(await page.locator(".sz-compact .sz-progress").getAttribute("aria-label"), "1 / 3", "minimized island shows the plan step");
-  // A second agent starts: its icon glides out from under the notch; the step and the usage roll up.
-  const both = [{ ...working[0], progress: { current: 2, done: 1, total: 3 }, billing: { kind: "subscription", fiveHour: 41, weekly: 61 } },
+  // A second agent starts: its icon glides out from under the notch; the step rolls up.
+  const both = [{ ...working[0], progress: { current: 2, done: 1, total: 3 } },
     { taskId: "task-2", agent: "codex", agentName: "Codex", title: "Update the changelog", project: "/Users/me/code/billing", startedAtMs: Date.now() - 4_000 }];
-  await apply(page, { ...snap(T2, "idle", { agentsWorking: [{ ...working[0], billing: { kind: "subscription", fiveHour: 38, weekly: 61 } }] }), voice: null });
+  await apply(page, { ...snap(T2, "idle", { agentsWorking: [{ ...working[0] }] }), voice: null });
   await page.waitForTimeout(450);
   await apply(page, { ...snap(T2, "idle", { agentsWorking: both }), voice: null });
   await page.waitForTimeout(180); await shot(page, "06b-agent-joining");
   await page.waitForTimeout(600); await shot(page, "06c-two-agents"); step("second agent joins the marker");
   assert.equal(await page.locator(".sz-compact .sz-wing.left .sz-agent").count(), 2, "both agents' icons sit left of the notch");
-  assert.match(await page.locator(".sz-compact .sz-usage").innerText(), /41/, "the marker shows the usage");
   assert.equal(await page.locator(".sz-compact .sz-progress").getAttribute("aria-label"), "2 / 3", "the step stays for the first agent");
   const taller = (await lastCall(page, "island_marker"))?.args;
   assert(taller && taller.width > 400, `native is told the marker's new size (${JSON.stringify(taller)})`);
   await emit(page, "island-notice-show", { notice: { id: 7, taskId: "task-1", agent: "claude", agentName: "Claude Code", outcome: "finished",
-    answer: "Fixed the date parsing behind the failing test. All tests pass.", taskTitle: "Fix the failing date test", folder: "/Users/me/code/billing", canOpen: true, modelLabel: "Opus 5.5", durationMs: 252000, billing: { kind: "subscription", fiveHour: 38, weekly: 61 } }, ...notch, replyKey: { keys: ["Right ⌘"], press: false } });
+    answer: "Fixed the date parsing behind the failing test. All tests pass.", taskTitle: "Fix the failing date test", folder: "/Users/me/code/billing", canOpen: true, modelLabel: "Opus 5.5" }, ...notch, replyKey: { keys: ["Right ⌘"], press: false } });
   await apply(page, { ...snap(T2, "idle"), voice: null });
   await page.waitForTimeout(450); await shot(page, "07-notice"); step("done notice");
   assert.deepEqual((await lastCall(page, "island_notice_ready"))?.args?.id, 7, "notice reports its height to native");
-  assert.match(await page.locator(".sz-actions .sz-elapsed").innerText(), /4:12/, "notice shows how long the task took, bottom right");
-  assert.match(await page.locator(".sz-meta").innerText(), /38.*61/s, "notice shows the subscription usage");
   assert.equal(await page.locator(".sz-countdown").count(), 0, "notice has no countdown line");
-  step("notice shows its duration");
   await emit(page, "island-notice-leave", { id: 7 });
   await page.waitForTimeout(500);
   assert.deepEqual((await lastCall(page, "island_notice_ended"))?.args, { id: 7 }, "notice ends after its exit");
@@ -495,8 +491,7 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${lang}-${theme}-${
 {
   const page = await (await fresh()).newPage({ viewport: { width: 576, height: 480 }, deviceScaleFactor: 2 });
   const errors = await open(page, "sim-island.html");
-  const working = [{ taskId: "task-9", agent: "claude", agentName: "Claude Code", title: "Fix the date test", project: "/Users/me/code/billing", startedAtMs: Date.now() - 182_000,
-    billing: { kind: "api", costUsd: 0.42 } }];
+  const working = [{ taskId: "task-9", agent: "claude", agentName: "Claude Code", title: "Fix the date test", project: "/Users/me/code/billing", startedAtMs: Date.now() - 182_000 }];
   const request = (id, detail, waiting) => ({ id, taskId: "task-9", agent: "claude", agentName: "Claude Code", kind: "command", detail, reason: "", tool: "Bash", allowsAlways: true,
     project: "/Users/me/code/billing", startedAtMs: Date.now() - 182_000, waiting });
   const answers = () => page.evaluate(() => window.__sim.calls.filter(c => c.command === "respond_agent_permission").map(c => c.args));
@@ -629,7 +624,7 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${lang}-${theme}-${
   ].join("\n");
   const archive = `${owner}/Archive`;
   await emit(page, "island-notice-show", { notice: { id: 8, taskId: "task-2", agent: "codex", agentName: "Codex", outcome: "finished", answer: summary,
-    taskTitle: "Organize my desktop", canOpen: true, durationMs: 96000, billing: { kind: "api", costUsd: 0.18 } }, ...notch, replyKey: { keys: ["Right ⌘"], press: false } });
+    taskTitle: "Organize my desktop", canOpen: true }, ...notch, replyKey: { keys: ["Right ⌘"], press: false } });
   await apply(page, { ...snap(T4, "idle"), voice: null });
   await page.waitForTimeout(1100); await shot(page, "15-markdown-notice");
   const links = await page.locator(".sz-card .sz-link").evaluateAll(all => all.map(a => ({ text: a.textContent, title: a.title, path: a.classList.contains("sz-path") })));

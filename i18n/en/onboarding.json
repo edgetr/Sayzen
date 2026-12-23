@@ -4,27 +4,14 @@
   "continue": "Continue",
   "skip": "Skip for now",
   "retry": "Try again",
-  "steps": {
-    "welcome": "Welcome",
-    "permissions": "Permissions",
-    "model": "Speech model",
-    "microphone": "Microphone",
-    "tryit": "Try it",
-    "assistant": "Assistant",
-    "extras": "Bring along",
-    "done": "Ready"
-  },
   "welcome": {
-    "label": "Welcome to Sayzen",
-    "title": "Talk to your Mac.",
-    "title_windows": "Talk to your PC.",
-    "description": "Dictate into a text box using speech recognition on your Mac. No account or API key needed.",
-    "description_windows": "Dictate into a text box using speech recognition on your PC. No account or API key needed.",
-    "duration": "About three minutes",
-    "start": "Get started"
+    "title": "Welcome to Sayzen",
+    "description": "Speak instead of typing, in any app. Your voice is transcribed on this Mac, without an account or API key.",
+    "description_windows": "Speak instead of typing, in any app. Your voice is transcribed on this PC, without an account or API key.",
+    "start": "Set up Sayzen"
   },
   "permissions": {
-    "title": "Allow dictation",
+    "title": "Allow Sayzen to hear you and type",
     "microphone": { "title": "Microphone", "body": "Sayzen hears you when you dictate.", "body_windows": "Allow access in Windows Settings › Privacy & security › Microphone." },
     "accessibility": { "title": "Type in other apps", "body": "Let Sayzen paste what you say at the cursor. Voice control stays off until you turn it on." },
     "input_monitoring": { "title": "Input Monitoring", "body": "Detects the dictation shortcut in other apps." },
@@ -35,14 +22,12 @@
     "check_failed": "Sayzen couldn't read its permissions."
   },
   "model": {
-    "title": "Speech model",
-    "choose": "Speech model",
+    "title": "Choose a speech model",
     "recommended": "Recommended",
     "language": "Spoken language",
     "language_en": "English",
     "language_any": "Any language",
-    "language_english_only": "Parakeet hears English. For other languages, choose a Multilingual model.",
-    "downloaded": "Downloaded",
+    "language_english_only": "Parakeet hears English. For other languages, choose a Whisper model.",
     "size": "{size} MB",
     "notes": {
       "parakeet": "English only. The fastest and most accurate in English.",
@@ -51,20 +36,12 @@
       "small": "Whisper, many languages. Accurate.",
       "large": "Whisper, many languages. Most accurate, slowest to load."
     },
-    "state": {
-      "idle": "Selected",
-      "starting": "Starting…",
-      "downloading": "Downloading…",
-      "loading": "Loading…",
-      "ready": "Ready",
-      "failed": "Not loaded"
-    },
-    "local_note": "Audio never leaves this Mac.",
-    "local_note_windows": "Audio never leaves this PC.",
+    "local_note": "It runs on this Mac. Your audio never leaves it.",
+    "local_note_windows": "It runs on this PC. Your audio never leaves it.",
+    "state": { "starting": "Starting…", "downloading": "Downloading…", "loading": "Loading…", "ready": "Ready" },
     "loading_note": "The first time can take a minute.",
-    "ready": "Model ready",
-    "download": "Download and load",
-    "load": "Load",
+    "download": "Download model",
+    "load": "Load model",
     "cancel": "Cancel download",
     "failed": "The model couldn't be downloaded or loaded. Check your connection and try again.",
     "stalled": "Sayzen is busy and didn't start the download. Try again in a moment.",
@@ -77,9 +54,8 @@
     "system_named": "System default ({name})",
     "unavailable": "{name} (not connected)",
     "say_something": "Say something",
-    "heard": "We hear you",
+    "heard": "Sayzen hears you",
     "denied": "Sayzen isn't allowed to use the microphone yet.",
-    "to_permissions": "Permissions",
     "failed": "The microphone couldn't start: {message}",
     "failed_plain": "The microphone couldn't start."
   },
@@ -95,15 +71,12 @@
     "placeholder": "Try saying “Let’s meet at the café at three.”",
     "field": "Dictation test",
     "worked": "Dictated",
-    "options": "Assistant and more",
-    "finish": "Start using Sayzen",
+    "options": "Set up the assistant",
     "no_model": "The speech model isn't loaded yet, so there's nothing to transcribe with.",
-    "to_model": "Speech model",
     "needs_permissions": "Set up typing and shortcuts in other apps.",
     "needs_accessibility": "Let Sayzen type your words into other apps.",
     "needs_input_monitoring": "Allow Input Monitoring to use all dictation shortcuts in other apps.",
     "needs_permissions_windows": "Allow microphone access to try dictation.",
-    "to_permissions": "Permissions",
     "not_listening": "The shortcut isn't listening yet",
     "restart_note": "macOS applies Input Monitoring after Sayzen restarts. You'll come back to this step.",
     "restart_note_windows": "Restart Sayzen to try starting the shortcuts again.",
@@ -112,8 +85,7 @@
     "change_key": "Change"
   },
   "assistant": {
-    "title": "Ask Sayzen",
-    "how": "Optional setup",
+    "title": "Ask Sayzen questions",
     "hold": "Hold to ask a question",
     "double_hold": "Tap twice and hold to ask",
     "double": "Tap twice to talk hands-free",
@@ -127,19 +99,13 @@
     "get_key": "Get a key from {provider}",
     "save": "Save key",
     "saved": "Key saved",
-    "saved_now": "Saved on this Mac",
-    "saved_now_windows": "Saved on this PC",
-    "later": "Set up later in Settings",
-    "key_note": "Commands and the Assistant use your own key. Dictation is cleaned up on this Mac without one.",
-    "key_note_without": "Commands and the Assistant use your own key. Dictation works without one."
+    "key_note": "Optional. Commands and the assistant need your own AI key; dictation works without one."
   },
   "extras": {
-    "title": "Bring along",
-    "description": "Optional. Both can be done later, from the Dictionary and Agents.",
-    "wispr_title": "Your Wispr Flow words and snippets",
-    "wispr_body": "Choose which ones come to Sayzen's Dictionary and Snippets.",
-    "wispr_done": "Imported. Anything else can come later from the Dictionary.",
-    "wispr_choose": "Choose",
+    "title": "Import and connect",
+    "wispr_title": "Words and snippets from Wispr Flow",
+    "wispr_import": "Import",
+    "wispr_more": "Import more",
     "agents_title": "Coding agents",
     "agents_body": "Sayzen hands coding tasks to them when you ask.",
     "connect": "Connect",
@@ -149,14 +115,14 @@
     "agent_ready": "Ready"
   },
   "done": {
-    "title": "You're set.",
-    "incomplete": "Dictation still needs setup.",
-    "resume": "Finish here or come back later in Settings.",
+    "title": "Sayzen is ready",
+    "incomplete": "Dictation still needs setup",
     "dictate": "Hold to dictate",
+    "fix_model": "Choose a model",
     "dictate_double": "Tap twice and hold to dictate",
     "ask": "Hold to ask",
-    "later": "Change anything in Settings",
     "open": "Open Sayzen",
+    "fix_permissions": "Allow access",
     "failed": "Sayzen couldn't save that setup is finished: {message}"
   }
 }

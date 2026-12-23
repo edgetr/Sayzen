@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { RiDownload2Line } from "@remixicon/react";
 import { invoke, listen } from "@/lib/bridge";
-import { Button, Callout, Card, Chip, cx, ProgressBar } from "@/ui";
+import { Button, Callout, cx, ProgressBar, Section, SettingRow } from "@/ui";
 import { Done, StepFooter, StepFrame, useAction } from "./parts";
-import { Confirm, Odometer, Swap } from "./motion";
 import { isEnglishOnly, speechModelSize } from "@/lib/speechModels";
 import { useSettings } from "@/lib/settings";
 import { Choice } from "@/screens/settings/parts";
@@ -50,22 +48,7 @@ export function ModelStep({ next, back }: StepProps) {
   const recommended = recommendedFor(settings);
   const isCurrent = !!settings && settings.whisper_model === selected;
   const engineState: ModelState = !settings || !isCurrent ? "idle" : settings.model_ready ? "ready" : settings.model_state ?? "idle";
-  // When the model becomes ready after preparing here, the bar first fills (a beat), then the step settles on Ready.
-  const [previousState, setPreviousState] = useState(engineState);
-  const [finishing, setFinishing] = useState(false);
-  const [arrived, setArrived] = useState(false);
-  if (previousState !== engineState) {
-    const prepared = engineState === "ready" && (previousState === "downloading" || previousState === "loading");
-    setPreviousState(engineState);
-    setFinishing(prepared);
-    setArrived(prepared);
-  }
-  useEffect(() => {
-    if (!finishing) return;
-    const timer = window.setTimeout(() => setFinishing(false), 350);
-    return () => window.clearTimeout(timer);
-  }, [finishing]);
-  const state: ModelState | "starting" = finishing ? "loading" : starting && engineState === "idle" ? "starting" : engineState;
+  const state: ModelState | "starting" = starting && engineState === "idle" ? "starting" : engineState;
   const busy = state === "starting" || state === "downloading" || state === "loading";
 
   useEffect(() => { if (engineState !== "idle") { setStarting(false); setStalled(false); } }, [engineState]);
@@ -109,7 +92,6 @@ export function ModelStep({ next, back }: StepProps) {
     list.current?.querySelectorAll<HTMLButtonElement>("[role=radio]")[index]?.focus();
   };
 
-  const model = whisperModels.find(item => item.id === selected);
   const downloaded = (id: string) => !!settings?.downloaded_models?.includes(id);
   const progress = settings?.model_progress ?? 0;
   const failedNow = state === "failed" || !!error || stalled;
@@ -117,103 +99,58 @@ export function ModelStep({ next, back }: StepProps) {
   return (
     <StepFrame
       title={t("model.title")}
+      description={t("model.local_note")}
       footer={
         <StepFooter onBack={back}>
           {failedNow && <Button variant="ghost" onClick={next}>{t("skip")}</Button>}
-          <Button variant="primary" disabled={state !== "ready"} onClick={next}>{t("continue")}</Button>
+          {state === "downloading" && <Button variant="ghost" onClick={cancel}>{t("model.cancel")}</Button>}
+          {state === "ready" ? <Button variant="primary" onClick={next}>{t("continue")}</Button>
+            : <Button variant="primary" loading={busy} disabled={!selected || busy} onClick={prepare}>
+                {busy ? t(`model.state.${state}`) : state === "failed" ? t("retry") : t(selected && downloaded(selected) ? "model.load" : "model.download")}
+              </Button>}
         </StepFooter>
       }
     >
-      <div className="grid grid-cols-[1.35fr_1fr] gap-5">
-        <div className="flex flex-col gap-4">
-        <div
-          ref={list}
-          role="radiogroup"
-          aria-label={t("model.choose")}
-          aria-disabled={busy}
-          onKeyDown={onKeyDown}
-          className="divide-y divide-line overflow-hidden rounded-[12px] border border-line bg-raised"
-        >
-          {whisperModels.map(item => {
-            const checked = item.id === selected;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                tabIndex={checked || (!selected && item.id === recommended) ? 0 : -1}
-                disabled={busy && !checked}
-                onClick={() => choose(item.id)}
-                className={cx(
-                  "flex w-full items-center gap-3.5 px-4 py-3 text-left transition-colors duration-150 disabled:opacity-50 [@media(max-height:760px)]:py-2.5",
-                  checked ? "bg-tint" : "hover:bg-tint",
-                )}
-              >
-                <span className={cx("w-[3px] self-stretch rounded-full", checked ? "bg-accent" : "bg-transparent")} aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span lang="en" className="text-[15px] leading-[1.3] font-medium text-ink">{item.name}</span>
-                    {item.id === recommended && <Chip tone="accent">{t("model.recommended")}</Chip>}
-                    {/* The model being fetched or prepared isn't labelled yet; the panel beside the list says where it is. */}
-                    {downloaded(item.id) && !(checked && busy) && <Chip>{t("model.downloaded")}</Chip>}
-                  </span>
-                  <span className="mt-0.5 block text-[13px] text-muted">{t(`model.notes.${shortName(item.id)}`)}</span>
+      <div
+        ref={list}
+        role="radiogroup"
+        aria-label={t("model.title")}
+        aria-disabled={busy}
+        onKeyDown={onKeyDown}
+        className="overflow-hidden rounded-[12px] bg-group"
+      >
+        {whisperModels.map(item => {
+          const checked = item.id === selected, working = checked && busy;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              tabIndex={checked || (!selected && item.id === recommended) ? 0 : -1}
+              disabled={busy && !checked}
+              onClick={() => choose(item.id)}
+              className={cx("relative flex w-full items-center gap-3.5 px-4 py-2.5 text-left transition-colors duration-150 disabled:opacity-50", checked ? "bg-tint" : "hover:bg-tint")}
+            >
+              <span aria-hidden className={cx("size-4 shrink-0 rounded-full border bg-raised", checked ? "border-[5px] border-accent" : "border-line-strong")} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline gap-2">
+                  <span lang="en" className="text-[14px] font-medium text-ink">{item.name}</span>
+                  {item.id === recommended && <span className="text-[12.5px] text-muted">{t("model.recommended")}</span>}
                 </span>
-                <span className="sz-label">{t("model.size", { size: speechModelSize(item.id) })}</span>
-              </button>
-            );
-          })}
-        </div>
-        <SpokenLanguage model={selected} />
-        </div>
-
-        <Card className="flex flex-col justify-between gap-6 !p-7">
-          <div aria-live="polite">
-            {/* The status shimmers while Sayzen works, and Ready is written in once when it arrives. */}
-            <div className="sz-label mb-3">
-              <Swap id={state}>
-                <span
-                  className={busy ? "sz-shimmer" : state === "ready" && arrived ? "sz-shimmer-once" : undefined}
-                  style={{ "--sz-shimmer-ink": "var(--sz-faint)", "--sz-shine": "var(--sz-ink)" } as CSSProperties}
-                >
-                  {t(`model.state.${state}`)}
-                </span>
-              </Swap>
-            </div>
-            {/* The name and the percentage roll past each other. */}
-            <div className="flex h-[48px] items-end">
-              <Swap id={state === "downloading" ? "percent" : "name"} y={["-60%", "60%"]} leave={260} enter={380} className="h-[52px] items-end">
-                {state === "downloading" ? (
-                  <span className="block text-[44px] leading-none font-semibold tracking-[-0.025em] text-ink tabular-nums"><Odometer value={Math.round(progress * 100)} /></span>
-                ) : (
-                  <span lang="en" className="block text-[32px] leading-[1.15] font-semibold tracking-[-0.025em] text-ink">{model?.name ?? ""}</span>
-                )}
-              </Swap>
-            </div>
-            <p className="mt-3 text-[13px] text-muted">
-              <Swap id={state === "loading" ? "loading" : "local"} y={["0px", "0px"]} leave={120} enter={220} delay={120} leaveEasing="linear" enterEasing="ease-out" wrap>
-                {state === "loading" ? t("model.loading_note") : t("model.local_note")}
-              </Swap>
-            </p>
-          </div>
-          <div className="flex flex-col gap-3">
-            {(busy || state === "ready") && (
-              <Confirm done={state === "ready"} align="start" className="min-h-[18px]" confirmation={animate => <Done animate={animate}>{t("model.ready")}</Done>}>
-                {busy && <ProgressBar value={finishing ? 1 : state === "downloading" ? progress : null} className="[&>div]:duration-400" />}
-              </Confirm>
-            )}
-            {state === "downloading" && (
-              <Button variant="secondary" onClick={cancel} className="self-start">{t("model.cancel")}</Button>
-            )}
-            {(state === "idle" || state === "failed") && (
-              <Button variant="primary" icon={<RiDownload2Line size={16} />} onClick={prepare} disabled={!selected} className="self-start">
-                {state === "failed" ? t("retry") : selected && downloaded(selected) ? t("model.load") : t("model.download")}
-              </Button>
-            )}
-          </div>
-        </Card>
+                <span className="mt-0.5 block text-[12.5px] text-muted">{working && state === "loading" ? t("model.loading_note") : t(`model.notes.${shortName(item.id)}`)}</span>
+              </span>
+              <span className="text-[13px] text-muted tabular-nums" aria-live={checked ? "polite" : undefined}>
+                {checked && state === "ready" ? <Done>{t("model.state.ready")}</Done>
+                  : working && state === "downloading" ? `${Math.round(progress * 100)}%`
+                  : downloaded(item.id) ? null : t("model.size", { size: speechModelSize(item.id) })}
+              </span>
+              {working && <span className="absolute inset-x-4 bottom-0"><ProgressBar value={state === "downloading" ? progress : null} className="!h-1" /></span>}
+            </button>
+          );
+        })}
       </div>
+      <SpokenLanguage model={selected} />
       {state === "failed" && <Callout tone="danger">{t("model.failed")}</Callout>}
       {stalled && <Callout tone="warning" action={<Button size="sm" onClick={prepare}>{t("retry")}</Button>}>{t("model.stalled")}</Callout>}
       {error && <Callout tone="danger" action={<Button size="sm" onClick={prepare}>{t("retry")}</Button>}>{error}</Callout>}
@@ -231,13 +168,10 @@ function SpokenLanguage({ model }: { model?: WhisperModelId }) {
   const value: Spoken = settings?.selected_languages?.[0] === "any" ? "any" : "en";
   const englishOnly = !!model && isEnglishOnly({ id: model });
   return (
-    <div className="flex flex-col gap-1.5 px-1">
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-[14px] text-ink">{t("model.language")}</span>
-        <Choice<Spoken> label={t("model.language")} value={value} onChange={next => { update({ type: "set_selected_languages", languages: [next] }).catch(() => {}); }}
-          options={[{ value: "en", label: t("model.language_en") }, { value: "any", label: t("model.language_any") }]} />
-      </div>
-      {value === "any" && englishOnly && <p className="text-[12px] text-muted">{t("model.language_english_only")}</p>}
-    </div>
+    <Section className="!mb-0">
+      <SettingRow title={t("model.language")} description={value === "any" && englishOnly ? t("model.language_english_only") : undefined}
+        control={<Choice<Spoken> label={t("model.language")} value={value} onChange={next => { update({ type: "set_selected_languages", languages: [next] }).catch(() => {}); }}
+          options={[{ value: "en", label: t("model.language_en") }, { value: "any", label: t("model.language_any") }]} />} />
+    </Section>
   );
 }

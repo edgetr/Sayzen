@@ -49,12 +49,7 @@ enum ToolCardPayload {
         let files = (record["files"] as? [[String:Any]] ?? []).compactMap { file -> String? in
             text(file["name"],limit:200) ?? (file["path"] as? String).flatMap { text(URL(fileURLWithPath:$0).lastPathComponent,limit:200) }
         }
-        let image = record["image"] as? [String:Any]
-        var imageLabel: String?
-        if let image {
-            if let width = image["width"] as? Int,let height = image["height"] as? Int,width > 0,height > 0 { imageLabel = "Copied image · \(width) × \(height)" }
-            else { imageLabel = "Copied image" }
-        }
+        let imageLabel = record["image"] is [String:Any] ? "Copied image" : nil
         guard let snippet = copied ?? (!files.isEmpty ? String(files.joined(separator:", ").prefix(500)) : imageLabel) else { return nil }
         var item: [String:Any] = ["from":"Clipboard","snippet":snippet]
         if let content = text(record["text"]) { item["body"] = [content] }

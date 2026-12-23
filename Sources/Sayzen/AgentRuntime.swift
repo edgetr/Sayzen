@@ -817,7 +817,7 @@ final class AgentRuntime {
         return value
     }
 
-    /// What the notch shows about the account: subscription windows used, or what an API run cost.
+    /// What the Agents screen shows about the account: subscription windows used, or what an API run cost.
     func billing(agent: String, row: [String: Any]?) -> [String: Any]? {
         let plan = (agents[agent]?["plan"] as? String).map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
         if !plan.isEmpty, let value = usage[agent] {
@@ -861,7 +861,6 @@ final class AgentRuntime {
         completion["sessionId"] = tasks[index]["sessionId"]
         completion["folder"] = tasks[index]["project"]; completion["model"] = tasks[index]["model"]; completion["reasoning"] = tasks[index]["reasoning"]
         completion["durationMs"] = max(0, now() - number(tasks[index]["runStartedAtMs"] ?? tasks[index]["createdAtMs"]))
-        if let billing = billing(agent: tasks[index]["agent"] as? String ?? "", row: tasks[index]) { completion["billing"] = billing }
         if let error { completion["errorKind"] = error == "interrupted" ? "agent" : error }
         // A task's worktree: its work leaves by the project's rule (kept on its branch when the task didn't finish),
         // then the worktree goes, and only then is the person told, with the pull request if one was opened.
@@ -1735,8 +1734,7 @@ final class AgentRuntime {
         tasks.filter(isRunning).sorted { number($0["updatedAtMs"]) > number($1["updatedAtMs"]) }.compactMap { row in
             guard let id = row["id"] as? String, let agent = row["agent"] as? String else { return nil }
             let summary: [String: Any] = ["taskId": id, "agent": agent, "agentName": name(agent), "title": row["title"] as? String ?? "", "project": row["project"] as? String ?? "",
-                    "startedAtMs": row["runStartedAtMs"] ?? row["createdAtMs"] ?? now(), "progress": AgentPlan.progress(row["steps"] as? [[String: Any]] ?? []) ?? NSNull(),
-                    "billing": billing(agent: agent, row: row) ?? NSNull()]
+                    "startedAtMs": row["runStartedAtMs"] ?? row["createdAtMs"] ?? now(), "progress": AgentPlan.progress(row["steps"] as? [[String: Any]] ?? []) ?? NSNull()]
             return summary
         }
     }

@@ -113,7 +113,7 @@ export function Palette() {
       { id: "do-update", label: t("palette.actions.update"), run: leave(() => { invoke("check_for_updates_now").catch(() => {}); }) },
     ];
     const noteItem = (note: NoteItem): Item => ({
-      id: `note-${note.id}`, label: note.title.trim() || t("untitled", { ns: "notes" }), detail: t(`kind.${note.kind}`, { ns: "notes", defaultValue: "" }), run: leave(() => openOn("notes", note.id)),
+      id: `note-${note.id}`, label: note.title.trim() || t("untitled", { ns: "notes" }), detail: note.kind === "note" ? undefined : t(`kind.${note.kind}`, { ns: "notes", defaultValue: "" }), run: leave(() => openOn("notes", note.id)),
     });
     // Before anything is typed: the places, what can be done, and the notes worked on last.
     if (!text) {
@@ -136,7 +136,7 @@ export function Palette() {
       { id: "settings", title: t("palette.groups.settings"), items: rank(text, settings, entry => entry.words, entry => entry.item.label).slice(0, limits.settings).map(entry => entry.item) },
       { id: "notes", title: t("palette.groups.notes"), items: rank(text, found, note => `${note.title} ${note.preview}`, note => note.title).slice(0, limits.notes).map(noteItem) },
       { id: "history", title: t("palette.groups.history"), items: heard.slice(0, limits.history).map(item => ({
-        id: `session-${item.session.id}`, label: firstLine(item) || t("empty_session", { ns: "history" }), detail: t(`kind.${item.session.mode}`, { ns: "history", defaultValue: "" }),
+        id: `session-${item.session.id}`, label: firstLine(item) || t("empty_session", { ns: "history" }), detail: item.session.mode === "dictation" ? undefined : t(`kind.${item.session.mode}`, { ns: "history", defaultValue: "" }),
         run: leave(() => openOn("history", item.session.id)),
       })) },
     ];

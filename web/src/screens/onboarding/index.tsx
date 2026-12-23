@@ -25,8 +25,6 @@ function savedStep(): StepId {
   return (steps as readonly string[]).includes(value ?? "") ? (value as StepId) : "welcome";
 }
 
-const pad = (value: number) => String(value).padStart(2, "0");
-
 // Unmount the previous step immediately, including any microphone or permission
 // listeners. WebKit can pause animations while this window is covered.
 function StepLayer({ children }: { children: ReactNode }) {
@@ -86,10 +84,7 @@ export default function Onboarding({ onDone, jump }: { onDone: () => void; jump?
   return (
     <div className="flex h-full flex-col bg-page">
       {/* Room for the window buttons; dragging here moves the window. */}
-      <div className="flex h-[52px] shrink-0 items-center justify-end gap-4 px-10" data-drag>
-        <span className="sz-label" aria-live="polite">{t(`steps.${step}`)}</span>
-        <span className="sz-label tabular-nums !text-ink-2" aria-hidden>{pad(index + 1)} / {pad(steps.length)}</span>
-      </div>
+      <div className="h-[52px] shrink-0" data-drag />
       <div
         className="mx-10 h-px shrink-0 bg-line"
         role="progressbar"

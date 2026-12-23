@@ -10,9 +10,9 @@ export function ToolRow({ tool, policy, disabled, onPolicy, onEnabled, className
   const name = tool.title || tool.name;
   const off = !tool.enabled || policy === "deny";
   return (
-    <div className={cx("flex items-center gap-4 px-5 py-3.5", className)}>
+    <div className={cx("flex items-center gap-4 px-4 py-1.5", className)}>
       <div className="min-w-0 flex-1">
-        <div className={cx("truncate text-[14px] font-medium", off ? "text-muted" : "text-ink")} title={tool.description || undefined}>{name}</div>
+        <div className={cx("truncate text-[13px]", off ? "text-muted" : "text-ink")} title={tool.description || undefined}>{name}</div>
       </div>
       <Select
         aria-label={t("tools.policy_for", { name })}

@@ -66,7 +66,7 @@ function NoticesDialog({ open, onClose }: { open: boolean; onClose: () => void }
       </div>
       <div
         ref={scrollBox}
-        className="h-[52vh] max-h-[520px] min-h-[260px] overflow-y-auto rounded-[10px] border border-line bg-surface p-4"
+        className="h-[52vh] max-h-[520px] min-h-[260px] overflow-y-auto rounded-[10px] bg-tint p-4"
       >
         {currentText !== undefined ? (
           <pre data-selectable className="m-0 font-mono text-[12px] leading-[1.55] break-words whitespace-pre-wrap text-ink-2">
@@ -102,14 +102,14 @@ export default function About() {
   });
   return (
     <>
-      <section className="mb-8 flex items-center gap-4 rounded-[12px] border border-line bg-raised px-5 py-4">
+      <section className="mb-8 flex items-center gap-4 rounded-[12px] bg-group px-4 py-4">
         <img src={icon} alt="" className="size-12 rounded-[10px]" draggable={false} />
         <div>
           <div className="text-[18px] leading-[1.25] font-semibold tracking-[-0.01em] text-ink">Sayzen</div>
           <div className="sz-label mt-0.5" data-selectable>{version ? t("about.version", { version }) : "\u00a0"}</div>
         </div>
       </section>
-      <Section title={t("about.app")}>
+      <Section>
         <SettingRow
           title={t("about.updates")}
           control={<Button size="sm" onClick={() => run(() => invoke("check_for_updates_now"))}>{t("about.updates_button")}</Button>}
@@ -126,7 +126,6 @@ export default function About() {
       <Section title={t("about.licences")}>
         <SettingRow
           title={t("about.open_source")}
-          description={t("about.open_source_note")}
           control={
             <Button
               size="sm"
@@ -141,7 +140,6 @@ export default function About() {
         {platform() !== "windows" && (
           <SettingRow
             title={t("about.acknowledgements")}
-            description={t("about.acknowledgements_note")}
             control={<Button size="sm" onClick={() => setNoticesOpen(true)}>{t("about.acknowledgements_button")}</Button>}
           />
         )}

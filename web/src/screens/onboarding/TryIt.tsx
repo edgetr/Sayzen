@@ -80,7 +80,7 @@ export function TryIt({ next, back, goTo, onFinish }: StepProps & { onFinish: ()
         <StepFooter onBack={back}>
           {ready ? <>
             <Button disabled={busy} onClick={next}>{t("tryit.options")}</Button>
-            <Button variant="primary" loading={busy} onClick={() => run(onFinish)}>{t("tryit.finish")}</Button>
+            <Button variant="primary" loading={busy} onClick={() => run(onFinish)}>{t("done.open")}</Button>
           </> : <>
             {!tried && <Button variant="ghost" onClick={next}>{t("skip")}</Button>}
             <Button variant="primary" disabled={!tried} onClick={next}>{t("continue")}</Button>
@@ -88,7 +88,7 @@ export function TryIt({ next, back, goTo, onFinish }: StepProps & { onFinish: ()
         </StepFooter>
       }
     >
-      <Card className="!p-7">
+      <Card className="!p-6">
         <div className="mb-5 flex items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 text-[15px] text-ink">
             {!unavailable && <Keys keys={keys} large />}
@@ -107,10 +107,10 @@ export function TryIt({ next, back, goTo, onFinish }: StepProps & { onFinish: ()
         />
       </Card>
       {modelMissing && (
-        <Callout tone="warning" action={<Button size="sm" onClick={() => goTo("model")}>{t("tryit.to_model")}</Button>}>{t("tryit.no_model")}</Callout>
+        <Callout tone="warning" action={<Button size="sm" onClick={() => goTo("model")}>{t("done.fix_model")}</Button>}>{t("tryit.no_model")}</Callout>
       )}
       {missingPermission ? (
-        <Callout tone="warning" action={<Button size="sm" onClick={() => goTo("permissions")}>{t("tryit.to_permissions")}</Button>}>{t(permissionHint)}</Callout>
+        <Callout tone="warning" action={<Button size="sm" onClick={() => goTo("permissions")}>{t("done.fix_permissions")}</Button>}>{t(permissionHint)}</Callout>
       ) : binding && (unavailable || (platform() === "windows" && listening === false)) && (
         <Callout
           tone="warning"

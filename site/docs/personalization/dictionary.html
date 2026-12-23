@@ -77,10 +77,10 @@
         <h4>Personalization</h4>
         <a href="/docs/personalization/dictionary" aria-current="page">Dictionary</a>
         <a href="/docs/personalization/snippets">Snippets</a>
-        <a href="/docs/personalization/formatting-rules">Formatting rules</a>
+        <a href="/docs/personalization/formatting-rules">Formatting</a>
         <h4>Commands and agents</h4>
-        <a href="/docs/features/built-in-commands">Built-in commands</a>
-        <a href="/docs/beta/tools">Tools and MCP servers</a>
+        <a href="/docs/features/built-in-commands">Commands</a>
+        <a href="/docs/beta/tools">Connections and agents</a>
         <a href="/docs/features/annotate">Annotate</a>
         <h4>Notes</h4>
         <a href="/docs/features/notes">Notes</a>
@@ -92,13 +92,13 @@
       <main id="main">
         <article>
           <h1>Dictionary</h1>
-<p class="intro">The dictionary holds the words Sayzen should always get right: names, product terms, jargon. Add them once and every dictation after that uses them.</p>
+<p class="intro">The dictionary holds the words Sayzen should always spell your way: names, product terms, jargon.</p>
 
 <h2 id="add">Add a word</h2>
 <ol>
   <li>Open Dictionary in Sayzen and choose Add word.</li>
-  <li>Type the correct spelling, for example <em>Selin</em>.</li>
-  <li>Optionally add the misspellings Sayzen has made of it, such as <em>Celine</em>. Each misspelling is replaced with the correct word.</li>
+  <li>In Written as, type the correct spelling, for example <em>Selin</em>.</li>
+  <li>In Sounds like, you can add misspellings Sayzen has made of it, such as <em>Celine</em>. Each one is replaced with the correct word.</li>
 </ol>
 <p>With a Multilingual (Whisper) model, dictionary words are also passed to it as hints, which helps it hear them correctly in the first place. Parakeet takes no hints, but the misspellings you add are still replaced.</p>
 
@@ -115,33 +115,24 @@
       </main>
     </div>
   <footer class="site wrap">
-    <div class="foot-grid">
-      <div class="foot-brand">
-        <a class="brand" href="/"><span>Sayzen</span></a>
-        <p>A free voice layer for your Mac. Made by Edgetr.</p>
-      </div>
-      <div>
-        <h4>Sayzen</h4>
+    <div>
+      <nav aria-label="Footer">
         <a href="/download">Download</a>
         <a href="/docs">Docs</a>
-        <a href="/privacy">Privacy policy</a>
+        <a href="/privacy">Privacy</a>
         <a href="/docs/support">Support</a>
         <a href="https://github.com/edgetr/Sayzen">GitHub</a>
-      </div>
-      <div>
-        <h4>Edgetr</h4>
+        <a href="mailto:founder@edgetr.tech">Contact</a>
+      </nav>
+      <nav aria-label="More from Edgetr">
         <a href="https://edgetr.tech">Edgetr</a>
         <a href="https://volplane.me">Volplane</a>
         <a href="https://fitlink.page">FitLink</a>
         <a href="https://petal.codes">Petal</a>
         <a href="https://farside-six.vercel.app">Farside</a>
-      </div>
-      <div>
-        <h4>Contact</h4>
-        <a href="mailto:founder@edgetr.tech">founder@edgetr.tech</a>
-      </div>
+      </nav>
     </div>
-    <p class="foot-line"><span>© 2026 Edgetr</span><span class="made"><span>Apache-2.0</span><span>Made in Istanbul</span></span></p>
+    <p>© 2026 Edgetr, Apache-2.0</p>
   </footer>
 </body>
 </html>

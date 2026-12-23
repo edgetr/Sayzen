@@ -649,7 +649,7 @@ struct ComputerFocus {
         show("waiting")
         let mode = words[target.background ? "computer.background" : "computer.foreground"]
         let title = approved.title.isEmpty ? words["computer.untitled"] : approved.title
-        let scope = "\(mode) · \(target.name.debugDescription) (\(target.bundle.debugDescription))\n\(title.debugDescription)"
+        let scope = "\(mode)\n\(target.name.debugDescription) (\(target.bundle.debugDescription))\n\(title.debugDescription)"
         try await session.runtime.authorizeComputer(operation, arguments: arguments, detail: scope + "\n" + detail, preview: preview)
         // The island is nonactivating. If macOS momentarily gives Sayzen focus on a click,
         // wait for it to settle. Never activate a window or act while it is out of focus.

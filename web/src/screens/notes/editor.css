@@ -22,11 +22,11 @@
   font-family: var(--font-mono); font-size: 0.86em;
 }
 .sz-note-editor pre {
-  border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-kbd); padding: 12px 14px; overflow-x: auto;
+  border-radius: 8px; background: var(--color-kbd); padding: 12px 14px; overflow-x: auto;
   font-family: var(--font-mono); font-size: 13px; line-height: 1.55;
 }
 .sz-note-editor pre code { background: none; padding: 0; font-size: inherit; }
-.sz-note-editor blockquote { border-left: 2px solid var(--color-line-strong); padding-left: 14px; color: var(--color-ink-2); }
+.sz-note-editor blockquote { padding-left: 22px; color: var(--color-ink-2); }
 .sz-note-editor hr { border: 0; border-top: 1px solid var(--color-line-strong); margin: 1.4em 0; }
 .sz-note-editor ul, .sz-note-editor ol { padding-left: 1.4em; }
 .sz-note-editor ul { list-style: "–  "; }
