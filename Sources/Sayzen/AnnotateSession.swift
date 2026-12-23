@@ -197,7 +197,8 @@ struct AnnotateEnvironment {
     // MARK: Recording
 
     /// Starts a recording of the display under the pointer. Nothing is captured before this.
-    func start() {
+    /// Records `chosen`, the display an approval named, or the one under the pointer.
+    func start(on chosen: (id: CGDirectDisplayID, screen: NSScreen?)? = nil) {
         guard phase == .idle || phase == .failed || phase == .ready || phase == .confirm else { return }
         guard settings().enabled else { return }
         // A result still on screen, its send card too, is closed (and dropped) by a new recording.
@@ -224,7 +225,7 @@ struct AnnotateEnvironment {
         }
         let track = MeetingTrack(speaker: "you", began: began, keepsAudio: false, emit: hand)
         self.track = track
-        let display = environment.display()
+        let display = chosen ?? environment.display()
         displayWidth = display.screen?.frame.width ?? 1512
         let ink = environment.openInk(display.screen) { [weak self] in self?.elapsed ?? 0 }
         ink?.onStroke = { [weak self] stroke in self?.addStroke(stroke) }

@@ -5,7 +5,9 @@
     "display": "Display under the pointer",
     "paste": "Paste your last dictation into the focused field",
     "copy": "Copy your last dictation",
-    "clipboard": "Clipboard"
+    "clipboard": "Clipboard",
+    "busy": "Something else is waiting in the island. Answer or close it, then ask again.",
+    "changed": "Something changed before Sayzen could do that. Ask again."
   },
   "guide": {
     "title": "Sayzen setup",

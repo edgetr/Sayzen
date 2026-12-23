@@ -21,6 +21,15 @@ enum VoiceAction: String, CaseIterable {
         guard arguments.count == 1, let value = arguments["action"] as? String else { return nil }
         self.init(rawValue: value)
     }
+
+    /// Why an action didn't run, in words the island can show as the answer.
+    enum Refusal: String, LocalizedError {
+        /// Something else has the island: a meeting's card, an agent's question or another task's approval.
+        case busy
+        /// What the card named no longer holds.
+        case changed
+        var errorDescription: String? { MenuStrings(language: "en")["voice_action." + rawValue] }
+    }
 }
 
 extension WebCoordinator {
@@ -34,7 +43,8 @@ extension WebCoordinator {
             return model.mode == .assistant && model.phase == .thinking && model.voiceSession.active &&
                 model.voiceSession.turnID == operation && model.currentTurnID == operation.uuidString
         }
-        guard current() else { throw CancellationError() }
+        try Task.checkCancellation()
+        guard current() else { throw VoiceAction.Refusal.busy }
         guard let action = VoiceAction(arguments: arguments) else { return "Error: Choose one supported voice action." }
         let words = MenuStrings(language: "en")
         switch action {
@@ -44,13 +54,15 @@ extension WebCoordinator {
             let display = AnnotateScreenStream.displayUnderPointer()
             try await mcp.authorizeVoiceAction(operation, title: words["voice_action.annotate"],
                                                detail: display.screen?.localizedName ?? words["voice_action.display"])
+            try Task.checkCancellation()
+            // The display the card named, wherever the pointer went to answer it. Never another one in its place.
             guard current(), meetings?.isRecording != true, AnnotateSettings(settings: backend.settings).enabled,
-                  display.id == AnnotateScreenStream.displayUnderPointer().id else { throw MCPRuntimeError.changed }
+                  let approved = AnnotateScreenStream.display(display.id) else { throw VoiceAction.Refusal.changed }
             // Hand the microphone and island over before opening either stream. The controller
             // checks Screen Recording access and presents any failure on the island itself.
             conversation?.dismiss()
             model.cancel()
-            toggleAnnotate()
+            toggleAnnotate(on: approved)
             throw CancellationError()
         case .pasteLast:
             guard let text = model.lastDictation, !text.isEmpty else { return "Error: No dictation yet in this session." }
@@ -62,7 +74,8 @@ extension WebCoordinator {
                 target.application.localizedName ?? target.application.bundleIdentifier ?? "PID \(target.application.processIdentifier)"
             } ?? words["voice_action.clipboard"]
             try await mcp.authorizeVoiceAction(operation, title: title, detail: destination)
-            guard current(), model.lastDictation == text else { throw MCPRuntimeError.changed }
+            try Task.checkCancellation()
+            guard current(), model.lastDictation == text else { throw VoiceAction.Refusal.changed }
             return await model.pasteLastDictation(text, into: field)
         }
     }

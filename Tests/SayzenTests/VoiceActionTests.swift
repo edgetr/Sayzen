@@ -43,6 +43,14 @@ import XCTest
         XCTAssertNil(ComputerTool.refusal(MacControl.utilities, "Error: Several apps match."))
     }
 
+    func testAnActionThatCannotRunSaysWhyInPlainWords() {
+        for (refusal, words) in [(VoiceAction.Refusal.busy, "Something else is waiting in the island. Answer or close it, then ask again."),
+                                 (.changed, "Something changed before Sayzen could do that. Ask again.")] {
+            // As AppModel and the conversation hand a thrown error back, and as the turn then answers with it.
+            XCTAssertEqual(ComputerTool.refusal(VoiceAction.name, "Error: " + refusal.localizedDescription), words)
+        }
+    }
+
     func testWindowContentCannotStartRecordingOrPaste() async {
         let fixture = SampleComputerSession()
         defer { fixture.close() }
