@@ -6,7 +6,7 @@ import { useRemembered } from "@/lib/remember";
 import { useNavigation } from "@/app/navigation";
 import { Button, EmptyState, IconButton, LoadError, Menu, PageHeader, SearchField, Spinner, Tabs, cx, ease, play, useToast } from "@/ui";
 import { ConfirmDialog, ListHeader, NoMatch, RowChevron, useFailure } from "@/screens/library-shared";
-import { SessionDetail } from "./SessionDetail";
+import { SessionDetail, type ReplyDraft } from "./SessionDetail";
 import { SessionPreview } from "./SessionPreview";
 import { appName, sessionTime, type Page, type Session } from "./model";
 
@@ -130,6 +130,21 @@ export default function History() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<{ items: Session[]; error?: never } | { error: { message: string }; items?: never } | null>(null);
   const [selected, setSelected] = useState<string | null>(section ?? null);
+  // Only this visit to History owns these drafts. A session can still have a send in
+  // flight when a palette jump replaces its detail, or when the person jumps back.
+  const [drafts, setDrafts] = useState(() => new Map<string, ReplyDraft>());
+  useEffect(() => listen("account-changed", () => setDrafts(new Map())), []);
+  const updateDraft = (id: string, change: (current: ReplyDraft) => ReplyDraft) => {
+    setDrafts(previous => {
+      const current = previous.get(id) ?? { text: "" };
+      const next = change(current);
+      if (next === current) return previous;
+      const updated = new Map(previous);
+      if (next.text || next.pending) updated.set(id, next);
+      else updated.delete(id);
+      return updated;
+    });
+  };
   const [confirmAll, setConfirmAll] = useState(false);
   // Delete all clears every category, so its confirmation counts them all, not just the tab shown.
   const [allCount, setAllCount] = useState(0);
@@ -200,9 +215,19 @@ export default function History() {
     return out;
   }, [shown, i18n.language, t]);
 
-  const removeAll = () => invoke("delete_all_history").then(() => { reload(); notify({ tone: "success", title: t("deleted_all") }); }, failure => { fail(failure); throw failure; });
+  const removeAll = () => invoke("delete_all_history").then(() => { setDrafts(new Map()); reload(); notify({ tone: "success", title: t("deleted_all") }); }, failure => { fail(failure); throw failure; });
 
-  if (selected) return <div ref={view.detail}><SessionDetail id={selected} onBack={back} onDeleted={() => { setSelected(null); reload(); }} /></div>;
+  if (selected) return (
+    <div ref={view.detail}>
+      <SessionDetail key={selected} id={selected} draft={drafts.get(selected)} onBack={back}
+        updateDraft={change => updateDraft(selected, change)}
+        onDeleted={() => {
+          updateDraft(selected, () => ({ text: "" }));
+          setSelected(current => current === selected ? null : current);
+          reload();
+        }} />
+    </div>
+  );
 
   return (
     <div ref={view.list}>

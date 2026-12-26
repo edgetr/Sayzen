@@ -75,7 +75,7 @@ export function Console({ home }: { home: AssistantHome | undefined }) {
     const value = text.trim();
     if (!value || sending) return;
     setSending(true);
-    try { await invoke("assistant_chat_send", { text: value }); setText(""); }
+    try { await invoke("assistant_chat_send", { text: value }); setText(current => current === text ? "" : current); }
     catch (failure) { notify({ tone: "danger", title: t("chat.failed"), description: errorMessage(failure) }); }
     finally { setSending(false); }
   };

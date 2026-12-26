@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "./cx";
 import { usePresence } from "./Presence";
 
@@ -17,19 +17,50 @@ export function Menu({ trigger, items }: { trigger: (open: () => void, isOpen: b
     setOpen(false);
     if (inside) root.current?.querySelector<HTMLElement>("button, [tabindex]")?.focus();
   };
-  const dismissRef = useRef(dismiss);
-  dismissRef.current = dismiss;
+  const fromEnd = useRef(false);
+  const enabled = () => [...(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:enabled') ?? [])];
+  useLayoutEffect(() => {
+    if (open) enabled().at(fromEnd.current ? -1 : 0)?.focus();
+    fromEnd.current = false;
+  }, [open]);
   useEffect(() => {
     if (!open) return;
-    // A click elsewhere takes focus where it lands; Escape hands it back to the trigger.
-    const close = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
-    const key = (event: KeyboardEvent) => { if (event.key === "Escape") dismissRef.current(); };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", key);
-    return () => { window.removeEventListener("mousedown", close); window.removeEventListener("keydown", key); };
+    const outside = (event: Event) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    window.addEventListener("mousedown", outside);
+    window.addEventListener("focusin", outside);
+    return () => { window.removeEventListener("mousedown", outside); window.removeEventListener("focusin", outside); };
   }, [open]);
+
+  const keyDown = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!open) {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      fromEnd.current = event.key === "ArrowUp";
+      setOpen(true);
+      return;
+    }
+    // Holding Enter to open the menu must not immediately invoke its first action.
+    if (event.key === "Enter" && event.repeat) { event.preventDefault(); return; }
+    if (event.key === "Tab") {
+      // Let the browser move from the trigger to its next or previous neighbor.
+      dismiss();
+      return;
+    }
+    const rows = enabled();
+    const index = rows.indexOf(document.activeElement as HTMLButtonElement);
+    switch (event.key) {
+      case "Escape": event.stopPropagation(); dismiss(); break;
+      case "ArrowDown": (rows[index + 1] ?? rows[0])?.focus(); break;
+      case "ArrowUp": (index > 0 ? rows[index - 1] : rows.at(-1))?.focus(); break;
+      case "Home": rows[0]?.focus(); break;
+      case "End": rows.at(-1)?.focus(); break;
+      default: return;
+    }
+    event.preventDefault();
+  };
   return (
-    <div ref={root} className="relative inline-block">
+    <div ref={root} className="relative inline-block" onKeyDown={keyDown}>
       {trigger(() => setOpen(value => !value), open)}
       {shown && (
         <div
@@ -43,6 +74,7 @@ export function Menu({ trigger, items }: { trigger: (open: () => void, isOpen: b
               key={index}
               type="button"
               role="menuitem"
+              tabIndex={-1}
               disabled={item.disabled}
               onClick={() => { dismiss(); item.onSelect(); }}
               className={cx("flex h-8 w-full items-center gap-2 rounded-[6px] px-2.5 text-left text-[13.5px] transition-colors duration-100 disabled:opacity-40", item.danger ? "text-danger hover:bg-danger-tint" : "text-ink hover:bg-tint")}

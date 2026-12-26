@@ -95,7 +95,9 @@ export function useNative<T>(command: string, args: Record<string, unknown> = {}
    *  shared; `reload()` itself (a retry, an event) always asks again. */
   const load = useCallback((force: boolean) => {
     const current = ++generation.current;
-    if (!force && fresh(slot)) { setState(cache.get(slot) as T); setError(undefined); return; }
+    // A change may have started a refresh before this screen subscribed. Join it even
+    // when the cached result is recent, or this screen will miss the change entirely.
+    if (!force && !inflight.has(slot) && fresh(slot)) { setState(cache.get(slot) as T); setError(undefined); return; }
     request<T>(command, key, slot, force).then(
       result => { if (current === generation.current) { setState(result); setError(undefined); } },
       failure => { if (current === generation.current) setError(failure as BridgeError); },

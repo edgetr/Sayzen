@@ -239,7 +239,12 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${lang}-${theme}-${
   await apply(page, { ...idle, conversation: null, agentsWorking: working, awake: true, agentsExpanded: true });
   await page.waitForTimeout(700); await shot(page, "44-agent-tabs");
   assert.equal(await page.locator(".sz-agent-tabs button").count(), 2, "a tab per working agent");
-  await page.locator(".sz-agent-tabs button").nth(1).click();
+  const tabs = page.locator(".sz-agent-tabs button");
+  await tabs.first().press("ArrowRight");
+  assert.equal(await tabs.nth(1).getAttribute("aria-selected"), "true");
+  await page.keyboard.press("Home");
+  assert.equal(await tabs.first().getAttribute("aria-selected"), "true");
+  await tabs.nth(1).click();
   await page.waitForTimeout(300); await shot(page, "45-agent-tab-two");
   assert.match(await page.locator(".sz-agent-cards .sz-body").innerText(), /Fix the footer/);
   await page.getByRole("button", { name: /Stop/ }).click();
@@ -842,8 +847,8 @@ const lasted = (frames) => frames.findLast(f => f.moving).at - frames[0].at;
   };
   await apply(page, { ...snap(T1, "listening"), mode: "dictation" });
   await page.clock.runFor(600); await settle();
-  // A first pass of a few words, as the live transcript usually starts.
-  const peel = await frozen({ ...snap(T1, "listening"), mode: "dictation", liveTranscript: "so um could we" }, 120, "08a-mid-peel");
+  // Give the bubble enough text to open wider than the pill in the bundled font.
+  const peel = await frozen({ ...snap(T1, "listening"), mode: "dictation", liveTranscript: "so um could we move the review" }, 120, "08a-mid-peel");
   assert(peel.said.y < peel.pill.y - 12 && peel.said.w > peel.pill.w && peel.said.x + peel.said.w < 560,
     `part way through the peel the bubble is lifting and opening, left end first (${box(peel.said)} over ${box(peel.pill)})`);
   const wrap = await frozen({ ...snap(T1, "transcribing"), mode: "dictation", voice: { turnId: T1, active: true, capturing: false, firstPCM: true }, liveTranscript: "" }, 200, "09a-mid-wrap");

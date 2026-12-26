@@ -4,6 +4,7 @@ import { whenIdle } from "@/lib/preload";
 import { useSettings } from "@/lib/settings";
 import { prefetchNative, useNative } from "@/lib/useNative";
 import { LoadError, Spinner } from "@/ui";
+import { hasOpenDialog } from "@/ui/Dialog";
 import { numberedScreens, parseLocation, useNavigation, type Screen } from "./navigation";
 import { pages, preloadScreen } from "./pages";
 import { Palette } from "./Palette";
@@ -40,6 +41,9 @@ export function App() {
         if (step) setOnboardingStep({ step, at: Date.now() });
         return;
       }
+      // The Mac View menu can send the same shortcut through the engine. Keep unfinished
+      // sheets open for plain navigation, while still honoring links to specific items.
+      if (!location.section && hasOpenDialog()) return;
       go(location.screen, location.section);
     }, () => {});
     open();
@@ -62,6 +66,7 @@ export function App() {
       const target = event.key === "," ? "settings" : /^[1-9]$/.test(event.key) ? numberedScreens[Number(event.key) - 1] : undefined;
       if (!target) return;
       event.preventDefault();
+      if (hasOpenDialog()) return;
       preloadScreen(target);
       go(target);
     };

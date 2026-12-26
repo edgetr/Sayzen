@@ -8,6 +8,7 @@ import { homePath } from "@/lib/paths";
 import { useRemembered } from "@/lib/remember";
 import { useAnswered, useNative } from "@/lib/useNative";
 import { Button, Callout, Dialog, FormField, IconButton, Menu, SearchField, Spinner, TextField, Toggle, cx, useToast } from "@/ui";
+import { tabKeys } from "@/ui/tabKeys";
 import { ServerDialog } from "../commands/ServerDialog";
 import { ToolRow, policyOf } from "../commands/ToolRow";
 import { builtinServers, type Policy, type Server, type Snapshot, type Tool } from "../commands/types";
@@ -246,9 +247,9 @@ function ConnectionsSection() {
           </div>
         </div>
         {/* The kinds as small buttons that wrap onto a second line rather than squeeze their words. */}
-        <div role="tablist" aria-label={t("connections.add")} className="mb-3 flex flex-wrap gap-1">
+        <div role="tablist" onKeyDown={tabKeys} aria-label={t("connections.add")} className="mb-3 flex flex-wrap gap-1">
           {shownCategories.map(value => (
-            <button key={value} type="button" role="tab" aria-selected={value === shownFilter} onClick={() => setFilter(value)}
+            <button key={value} type="button" role="tab" tabIndex={value === shownFilter ? 0 : -1} aria-selected={value === shownFilter} onClick={() => setFilter(value)}
               className={cx("h-8 rounded-[8px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150",
                 value === shownFilter ? "bg-tint-strong text-ink" : "text-ink-2 hover:bg-tint hover:text-ink")}>
               {t(`connections.categories.${value}`)}
@@ -330,7 +331,14 @@ function ConnectedList({ items, onReorder, onMove, onToggle, onSignIn, onCancel,
     next.splice(next.indexOf(target) + (ids.indexOf(dragging) < ids.indexOf(target) ? 1 : 0), 0, dragging);
     setPreview(next);
   };
-  const drop = () => { if (preview && preview.join() !== items.map(item => item.id).join()) onReorder(preview); setDragging(null); setPreview(null); };
+  // dragend also fires on Escape and outside drops. Only a drop on this list commits.
+  const resetDrag = () => { setDragging(null); setPreview(null); };
+  const drop = (event: DragEvent) => {
+    if (!dragging) return;
+    event.preventDefault();
+    if (preview && preview.join() !== items.map(item => item.id).join()) onReorder(preview);
+    resetDrag();
+  };
 
   return (
     <section aria-labelledby="connections-connected" className="mb-8">
@@ -341,7 +349,7 @@ function ConnectedList({ items, onReorder, onMove, onToggle, onSignIn, onCancel,
         <ul className={list} onDragOver={event => dragging && event.preventDefault()} onDrop={drop}>
           {shown.map((item, index) => (
             <ConnectedRow key={item.id} item={item} first={index === 0} last={index === shown.length - 1} dragging={dragging === item.id}
-              onDragStart={() => setDragging(item.id)} onDragOver={event => over(event, item.id)} onDragEnd={drop}
+              onDragStart={() => setDragging(item.id)} onDragOver={event => over(event, item.id)} onDragEnd={resetDrag}
               onMove={step => onMove(item, step)} onToggle={enabled => onToggle(item, enabled)} onSignIn={() => onSignIn(item)} onCancel={() => onCancel(item)}
               onLeave={() => onLeave(item)} onEdit={() => onEdit(item)} onRefresh={() => onRefresh(item)} onOpenFolder={() => onOpenFolder(item)} onPolicy={onPolicy} onToolEnabled={onToolEnabled} />
           ))}

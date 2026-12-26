@@ -7,6 +7,7 @@ import { SessionPreview } from "@/screens/history/SessionPreview";
 import type { Session } from "@/screens/history/model";
 import type { Note, NoteItem } from "@/screens/notes/types";
 import { Kbd, Spinner, cx, usePresence, useToast } from "@/ui";
+import { hasOpenDialog } from "@/ui/Dialog";
 import { numberedScreens, useNavigation, type Screen } from "./navigation";
 import { limits, matches, rank } from "./paletteSearch";
 
@@ -45,7 +46,7 @@ export function Palette() {
   const show = useCallback(() => {
     // A dialog already has the window: the palette stays out of its way (and out of its Escape). Its own panel,
     // still leaving after the last choice, doesn't count.
-    if (document.querySelector('[role="dialog"][aria-modal="true"]:not([data-palette])')) return;
+    if (hasOpenDialog()) return;
     returnTo.current = document.activeElement as HTMLElement | null;
     setQuery(""); setActive(0); setSessions(null); setOpen(true);
     invoke<NoteItem[]>("notes_list", {}).then(value => { if (Array.isArray(value)) { knownNotes = value; setNotes(value); } }, () => {});

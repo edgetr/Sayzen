@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "./cx";
+import { tabKeys } from "./tabKeys";
 import { SelectionIndicator } from "./Indicator";
 
 /** A key cap: a hairline key with its name in mono. Key names are English ("Right ⌘"); lang="en" keeps them
@@ -38,13 +39,13 @@ export function ProgressBar({ value, className }: { value: number | null; classN
 /** A segmented control for switching between a few views; the raised segment slides to the chosen one. */
 export function Tabs<T extends string>({ value, onChange, options, className }: { value: T; onChange: (value: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
   return (
-    <div role="tablist" className={cx("relative inline-flex rounded-[8px] bg-track p-0.5", className)}>
+    <div role="tablist" onKeyDown={tabKeys} className={cx("relative inline-flex rounded-[8px] bg-track p-0.5", className)}>
       <SelectionIndicator selected={value} className="rounded-[6px] bg-raised shadow-[0_1px_2px_rgb(0_0_0/8%),0_0_0_0.5px_var(--color-line)]" />
       {options.map(option => (
         <button
           key={option.value}
           type="button"
-          role="tab"
+          role="tab" tabIndex={option.value === value ? 0 : -1}
           aria-selected={option.value === value}
           data-selected={option.value === value || undefined}
           onClick={() => onChange(option.value)}

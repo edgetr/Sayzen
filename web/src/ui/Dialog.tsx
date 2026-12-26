@@ -9,6 +9,11 @@ import { useLast, usePresence } from "./Presence";
 /** Open dialogs, newest last: Escape closes only the top one (a confirmation over an editor, say). */
 const stack: object[] = [];
 
+/** A closing sheet is inert and no longer owns navigation. */
+export function hasOpenDialog() {
+  return stack.length > 0;
+}
+
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [contenteditable=\"true\"], [tabindex]:not([tabindex=\"-1\"])";
 
 /** A modal sheet over the window. Escape and a click outside close it; Tab stays inside it. */
@@ -34,7 +39,7 @@ export function Dialog({ open, onClose, title, description, children, actions, w
       if (event.key === "Escape") { event.stopPropagation(); close.current(); return; }
       if (event.key !== "Tab" || !panel.current) return;
       // Tab walks the dialog's own controls and wraps at either end, never into the page behind the scrim.
-      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(item => item.getClientRects().length > 0);
+      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(item => item.tabIndex >= 0 && !item.closest("[inert]") && item.getClientRects().length > 0);
       const edge = event.shiftKey ? items[0] : items.at(-1);
       const active = document.activeElement;
       if (items.length && active !== edge && panel.current.contains(active)) return;

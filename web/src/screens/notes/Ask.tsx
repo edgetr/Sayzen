@@ -70,7 +70,9 @@ export function Ask({ thread, onAsk, onStop, onUndo }: {
     const value = text.trim();
     if (!value || sending) return;
     setSending(true);
-    try { if (await onAsk(value)) setText(""); } finally { setSending(false); box.current?.focus(); }
+    box.current?.focus();
+    try { if (await onAsk(value)) setText(current => current === text ? "" : current); }
+    finally { setSending(false); }
   };
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); }
