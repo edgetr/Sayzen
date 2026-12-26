@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Getting started: Sayzen docs</title>
-  <meta name="description" content="Install Sayzen, allow its permissions, download a speech model, choose how dictation is cleaned up, add an API key and learn the shortcuts.">
+  <meta name="description" content="Install Sayzen, try dictation without an account or AI key, and learn how to record a meeting.">
   <meta property="og:title" content="Getting started: Sayzen docs">
-  <meta property="og:description" content="Install Sayzen, allow its permissions, download a speech model, choose how dictation is cleaned up, add an API key and learn the shortcuts.">
+  <meta property="og:description" content="Install Sayzen, try dictation without an account or AI key, and learn how to record a meeting.">
   <meta property="og:url" content="https://sayzen-app.vercel.app/docs/getting-started">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Sayzen">
@@ -92,31 +92,36 @@
       <main id="main">
         <article>
           <h1>Getting started</h1>
-<p class="intro">Sayzen needs a Mac with Apple silicon and macOS 14 or later. Setting it up takes a few minutes.</p>
+<p class="intro">Dictation needs an Apple silicon Mac with macOS 14 or later. You can try it without an account or API key.</p>
 
 <h2 id="install">Install</h2>
-<p><a href="/download">Download Sayzen</a>. Open the disk image, drag Sayzen to Applications, and open it.</p>
+<p><a href="/download">Download Sayzen</a>. Open the disk image, drag Sayzen to Applications and open it there. If you close the window, choose <strong>Show Sayzen</strong> from the Sayzen menu in the menu bar.</p>
 
 <h2 id="permissions">Allow permissions</h2>
-<p>Sayzen asks for these in System Settings › Privacy &amp; Security:</p>
+<p>Choose <strong>Set up Sayzen</strong>. For dictation, allow these in System Settings › Privacy &amp; Security.</p>
 <ul>
   <li><strong>Microphone</strong>, to hear you while you dictate or ask.</li>
   <li><strong>Accessibility</strong> and <strong>Input Monitoring</strong>, so fn and side-specific keys work as shortcuts in every app, and finished text can be typed into the field you were in.</li>
-  <li><strong>Screen Recording</strong>, optional. With it, Commands can see your screen. <a href="/docs/features/annotate">Annotate</a> asks for it the first time you use it.</li>
-  <li><strong>System Audio Recording</strong>, asked the first time you record a <a href="/docs/features/meetings">meeting</a>, so Sayzen can hear the call’s sound.</li>
 </ul>
-<p>If a shortcut does nothing, check that Sayzen is turned on in Accessibility and Input Monitoring.</p>
+<p>Skipped a permission? Open Home to finish setup, or check Settings › Privacy &amp; data in Sayzen. <a href="/docs/support#common">Troubleshoot shortcuts</a>.</p>
 
 <h2 id="speech-model">Download a speech model</h2>
-<p>Speech is turned into text on your computer. Sayzen starts with Parakeet, NVIDIA’s model for English: fast and accurate, and downloaded once when you set Sayzen up.</p>
-<p>For other languages, choose a Multilingual model in Settings › Dictation. These are Whisper models: larger ones are more accurate and need more disk space and memory. Then set Settings › Dictation › Spoken language to Any language, and Sayzen finds the one you speak. Parakeet hears English only.</p>
+<p>Choose Parakeet for English or a Whisper model for other languages. Choose <strong>Download model</strong> and wait for Ready. Transcription runs on your Mac.</p>
+<p>With Whisper, set Spoken language to Any language for automatic detection. You can change both choices in Settings › Dictation.</p>
+
+<h2 id="first-dictation">Your first dictation</h2>
+<p>After the microphone check, hold fn in the test box, say “Bring a blue folder” and release fn. When the words appear, choose <strong>Open Sayzen</strong>.</p>
+<p>To keep a sentence, open Notes › New note, click in the body and try again. With no text field selected, Sayzen copies the text to the clipboard.</p>
+
+<h2 id="meetings">Record a meeting</h2>
+<p>On macOS 14.2 or later, tell everyone before recording. When Sayzen notices a <a href="/docs/features/meetings">supported call</a>, choose <strong>Record</strong> at the top of your screen. Allow System Audio Recording to include the other side. Choose <strong>Stop</strong> and open Notes for the transcript.</p>
 
 <h2 id="cleanup">Dictation cleanup</h2>
 <p>Sayzen tidies what you said: punctuation, filler words, lists. On a Mac with Apple Intelligence (macOS 26 or later), this runs on the Mac with Apple’s own model. It’s free and needs no key.</p>
 <p>You can have your AI provider clean up instead, in Settings › AI › Dictation cleanup. Where Apple Intelligence can’t run, cleanup uses your provider when a key is saved; without one, your words stay as transcribed.</p>
 
-<h2 id="api-key">Add an API key</h2>
-<p>Dictation works without a key. Commands, the Assistant and asking about a note use an AI provider, with your own key:</p>
+<h2 id="api-key">Add an API key (optional)</h2>
+<p>Commands, the Assistant and questions about a note use your own key. Your provider may charge for use.</p>
 <ol>
   <li>In Settings › AI, choose Anthropic, OpenAI or OpenRouter.</li>
   <li>Paste your key from that provider and save it. It is stored encrypted with a key kept in the macOS Keychain.</li>
@@ -137,8 +142,7 @@
 <p>Escape cancels a session. Enter can stop a recording or paste an answer. You can change this in Settings. Command and comma opens Settings.</p>
 <p>Every shortcut can be changed in Settings › Dictation › Shortcuts, including left- or right-side modifier keys.</p>
 
-<h2 id="first-dictation">Your first dictation</h2>
-<p>Click into any text field, hold fn and say a sentence. Let go, and the text appears in that field. With no text field selected, it goes to your clipboard. Hold Right Command and ask a question to try Commands.</p>
+<p>Screen Recording is optional for Commands. <a href="/docs/features/annotate">Annotate</a> asks for it the first time you use it.</p>
           <nav class="docs-next" aria-label="Previous and next">
             <a href="/docs">Previous: Overview</a>
             <a href="/docs/personalization/dictionary">Next: Dictionary</a>

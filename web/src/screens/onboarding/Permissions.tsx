@@ -30,7 +30,7 @@ export function usePermissions() {
   return { permissions, failed, check };
 }
 
-export function PermissionsStep({ next, back }: StepProps) {
+export function PermissionsStep({ next, back, goTo }: StepProps) {
   const { t } = useTranslation("onboarding");
   const { permissions, failed, check } = usePermissions();
   const { busy, error, run, clearError } = useAction();
@@ -54,7 +54,7 @@ export function PermissionsStep({ next, back }: StepProps) {
       title={t("permissions.title")}
       footer={
         <StepFooter onBack={back}>
-          {!allGranted && <Button variant="ghost" onClick={next}>{t("skip")}</Button>}
+          {!allGranted && <Button variant="ghost" disabled={busy} onClick={() => permissions?.microphone ? next() : goTo("deferred")}>{t("skip")}</Button>}
           <Button variant="primary" disabled={!allGranted} onClick={next}>{t("continue")}</Button>
         </StepFooter>
       }

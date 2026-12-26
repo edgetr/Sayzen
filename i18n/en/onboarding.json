@@ -99,7 +99,7 @@
     "get_key": "Get a key from {provider}",
     "save": "Save key",
     "saved": "Key saved",
-    "key_note": "Optional. Commands and the assistant need your own AI key; dictation works without one."
+    "key_note": "Dictation works without a key. Commands and the assistant use your own AI key. Your provider may charge for use."
   },
   "extras": {
     "title": "Import and connect",
@@ -116,7 +116,10 @@
   },
   "done": {
     "title": "Sayzen is ready",
+    "checking": "Checking dictation setup…",
+    "check_failed": "Couldn’t check dictation setup",
     "incomplete": "Dictation still needs setup",
+    "later": "You can write in Notes now and finish dictation setup from Home.",
     "dictate": "Hold to dictate",
     "fix_model": "Choose a model",
     "dictate_double": "Tap twice and hold to dictate",

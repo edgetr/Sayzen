@@ -53,6 +53,6 @@ export function dictationShortcut(hotkeys: Settings["hotkeys"] | undefined, usag
   const binding = hotkeys?.[slot];
   const ready = toggle ? usage?.persistent_ready : usage?.push_to_talk_ready;
   const usesFn = binding && (binding.primary_keycode === 63 || !!(binding.required_flags & 0x800000));
-  const unavailable = !!binding && (ready === false || (ready === undefined && !!usesFn && usage?.listener_ready === false));
+  const unavailable = !!binding && (ready === false || (ready === undefined && (usesFn || platform() === "windows") && usage?.listener_ready === false));
   return { slot, binding, unavailable } as const;
 }

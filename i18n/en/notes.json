@@ -57,7 +57,7 @@
   "deleted": "Note deleted",
   "empty": {
     "title": "No notes yet",
-    "description": "Write one, or tell Sayzen: “Take a note: call the bank on Friday.”",
+    "description": "Write a note here. When you choose Record on a call, the meeting transcript appears here too.",
     "action": "New note"
   },
   "choose": "Choose a note",

@@ -92,28 +92,28 @@
       <main id="main">
         <article>
           <h1>Meetings</h1>
-<p class="intro">Sayzen notices when a call starts and asks whether to record it. Afterwards it writes the meeting’s notes in Notes, with the transcript.</p>
+<p class="intro">Dictation types your words at the cursor. When you record a call, Sayzen saves the transcript in Notes. On macOS 14.2 or later, look for the recording prompt at the top of your screen.</p>
 
 <h2 id="calls">Which calls</h2>
 <p>Zoom, Microsoft Teams, Slack huddles, FaceTime, Webex, Discord and WhatsApp, and calls on Google Meet, Teams, Zoom and other sites in a browser.</p>
 <p>Sayzen recognizes a call by which app is using the microphone. It never listens to find out.</p>
 
 <h2 id="asking">Asking first</h2>
-<p>When a call starts, the island asks “Record this meeting?”:</p>
+<p>By default, the island asks “Record this meeting?” when it recognizes a call.</p>
 <ul>
   <li><strong>Record</strong> records this call.</li>
   <li><strong>Not now</strong> records nothing this time.</li>
-  <li><strong>Always</strong> records every call in that app from now on.</li>
+  <li><strong>Always</strong> records this call and future calls in that app. Sayzen still asks if it can’t tell which site is in use.</li>
   <li><strong>Never</strong> records nothing in that app from now on.</li>
 </ul>
 <p>Settings › Meetings sets each app to Ask each time, Always record or Never record, and Recognise meetings turns it all off. Let everyone on the call know they’re being recorded; in some places the law requires it.</p>
 
 <h2 id="recording">While it records</h2>
-<p>The island shows Recording with the time, and Stop. Sayzen records your microphone (You) and the call app’s own sound (Them), and transcribes both on your computer during the call. What you say to Sayzen meanwhile, such as a dictation or a question, is left out of the transcript.</p>
+<p>The island shows Recording and the elapsed time. Move the pointer over it to reveal Stop. Sayzen records your microphone (You) and the call app’s own sound (Them), and transcribes both on your computer during the call. What you say to Sayzen meanwhile, such as a dictation or a question, is left out of the transcript.</p>
 <p>Recording ends when you choose Stop, or when the call app has stopped using the microphone for 15 seconds.</p>
 
 <h2 id="note">The meeting’s note</h2>
-<p>The note has a Summary, Decisions, Action items and Open questions, with the transcript under it.</p>
+<p>Choose Open notes when the call ends, or find the meeting in Notes later. When a summary is available, it appears above the transcript with decisions, action items and open questions.</p>
 <ul>
   <li>Your AI provider writes it when a key is saved.</li>
   <li>Otherwise, Apple Intelligence writes it.</li>
@@ -125,7 +125,7 @@
 <p>The audio is deleted once it has been transcribed. Turn on Settings › Meetings › Keep the audio to keep it with the note, encrypted, until you delete the note.</p>
 
 <h2 id="requirements">Requirements</h2>
-<p>Meetings need macOS 14.2 or later, and the first recording asks for System Audio Recording so Sayzen can hear the call’s sound.</p>
+<p>Finish <a href="/docs/getting-started#permissions">microphone and speech model setup</a>. The first recording asks for System Audio Recording to include the other side of the call. Without it, the transcript may contain only your microphone.</p>
           <nav class="docs-next" aria-label="Previous and next">
             <a href="/docs/features/notes">Previous: Notes</a>
             <a href="/docs/features/shared-notes">Next: Shared notes</a>

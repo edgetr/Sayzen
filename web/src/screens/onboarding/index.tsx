@@ -15,13 +15,14 @@ import { EASE, reducedMotion } from "./motion";
 // optional assistant key, and what can come along (a Wispr Flow profile, coding agents). The step is remembered, so a
 // restart (for Input Monitoring) resumes where it left off.
 export const steps = ["welcome", "permissions", "model", "microphone", "tryit", "assistant", "extras", "done"] as const;
-export type StepId = (typeof steps)[number];
+export type StepId = (typeof steps)[number] | "deferred";
 export type StepProps = { next: () => void; back: () => void; goTo: (step: StepId) => void };
 
 const storageKey = "sayzen:onboarding-step";
 
 function savedStep(): StepId {
   const value = localStorage.getItem(storageKey);
+  if (value === "deferred") return value;
   return (steps as readonly string[]).includes(value ?? "") ? (value as StepId) : "welcome";
 }
 
@@ -50,7 +51,9 @@ export default function Onboarding({ onDone, jump }: { onDone: () => void; jump?
   const [step, setStep] = useState<StepId>(savedStep);
   // A notification's "Open Settings" lands on the step that fixes the same thing.
   useEffect(() => { if (jump) setStep(jump.step); }, [jump]);
-  const index = steps.indexOf(step);
+  // The same finish screen, reached directly from permissions. Remember the route for Back after a restart.
+  const currentStep = step === "deferred" ? "done" : step;
+  const index = steps.indexOf(currentStep);
   const scroll = useRef<HTMLElement>(null);
 
   useEffect(() => { localStorage.setItem(storageKey, step); }, [step]);
@@ -58,8 +61,8 @@ export default function Onboarding({ onDone, jump }: { onDone: () => void; jump?
   useLayoutEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [step]);
 
   const goTo = useCallback((next: StepId) => setStep(next), []);
-  const next = useCallback(() => setStep(current => steps[Math.min(steps.indexOf(current) + 1, steps.length - 1)]), []);
-  const back = useCallback(() => setStep(current => steps[Math.max(steps.indexOf(current) - 1, 0)]), []);
+  const next = useCallback(() => setStep(steps[Math.min(index + 1, steps.length - 1)]), [index]);
+  const back = useCallback(() => setStep(step === "deferred" ? "permissions" : steps[Math.max(index - 1, 0)]), [index, step]);
   const finish = useCallback(async () => {
     await invoke("complete_onboarding");
     localStorage.removeItem(storageKey);
@@ -96,7 +99,7 @@ export default function Onboarding({ onDone, jump }: { onDone: () => void; jump?
         <div className="h-px bg-accent transition-[width] duration-500 ease-out-soft" style={{ width: `${fill * 100}%` }} />
       </div>
       <main ref={scroll} className="relative min-h-0 flex-1 overflow-y-auto">
-        <StepLayer key={step}>{render(step)}</StepLayer>
+        <StepLayer key={step}>{render(currentStep)}</StepLayer>
       </main>
     </div>
   );
