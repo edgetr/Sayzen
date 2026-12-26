@@ -240,7 +240,9 @@ code{font:.9em Mono,ui-monospace,monospace}
 @media(max-width:600px){
   .hero{height:clamp(720px,98svh,840px)}
   .hero .sample{top:66%}
-  .landscape{background-size:100% 100%,auto 74%;background-position:center,88% bottom}
+  /* The part of each painting a phone shows. A cut from x = position × (full width − cut width) keeps the position in percent; it must stay as wide as the page at the shortest hero. */
+  .landscape{background-image:linear-gradient(#fffcf0df,#fff6e364 34%,#fff4d900 53%),url(assets/lake-phone.webp);background-size:100% 100%,auto 74%;background-position:center,88% bottom}
+  .desktop,.closing{background-image:url(assets/night-phone.webp)}
   .landscape:before{background:linear-gradient(#fff8e9 19%,#ffefd6 30%,transparent 57%)}
   .headline p{max-width:340px}
   .utterance{font-size:17px}

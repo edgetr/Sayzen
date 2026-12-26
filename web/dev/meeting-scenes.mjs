@@ -224,6 +224,7 @@ for (const theme of themes) {
     assert.match(await page.locator("article").innerText(), /ZOOM|Zoom/, "the app is named");
     assert.match(await page.locator("article").innerText(), /With Selin Kaya, Mert Demir/, "and who was invited");
     await shot(page, "notes-1-meeting");
+    assert.equal(await page.locator(".sz-transcript li").count(), 0, "a folded transcript draws no turns");
     await page.locator(".sz-transcript summary").click();
     await page.waitForTimeout(300);
     assert.equal(await page.locator(".sz-transcript li").count(), 9, "the transcript shows every turn");

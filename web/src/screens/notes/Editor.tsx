@@ -54,6 +54,7 @@ export function NoteEditor({ markdown, replacement, placeholder, label, sourceNo
   const setup = useEditorSetup(placeholder, label);
   const editor = useEditor({
     ...setup,
+    injectCSS: false, // editor.css has it
     editable,
     content: markdown,
     contentType: "markdown",
@@ -107,6 +108,7 @@ export function SyncedEditor({ sync, content, placeholder, label, onChange, clas
   const setup = useEditorSetup(placeholder, label, sync);
   const editor = useEditor({
     ...setup,
+    injectCSS: false, // editor.css has it
     editable,
     content,
     onUpdate: ({ editor }) => changed.current(editor.getMarkdown()),

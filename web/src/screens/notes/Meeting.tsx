@@ -1,7 +1,7 @@
 // A meeting note's details and transcript (Meetings.swift, docs/NOTES.md "Meetings"): the app, when and how long, who
 // was invited, then what was said, You and Them (in a meeting someone else recorded and shared, they are named and
 // the rest are Others), collapsible and searchable.
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage, invoke, platform } from "@/lib/bridge";
 import { clock } from "@/lib/clock";
@@ -71,18 +71,24 @@ export function MeetingFacts({ info, noteId }: { info: MeetingInfo; noteId?: str
 }
 
 /** What was said, folded away until opened; a search keeps the turns that hold every word. `recordedBy` names who
- *  recorded someone else's meeting: their microphone's turns are theirs, never the person's "You". */
-export function MeetingTranscript({ info, recordedBy }: { info: MeetingInfo; recordedBy?: string }) {
+ *  recorded someone else's meeting: their microphone's turns are theirs, never the person's "You".
+ *  A long meeting has over a thousand turns: they are drawn once it is first opened, and a key typed elsewhere in the
+ *  note doesn't draw them again (a save does, with the meeting it brings back). */
+export const MeetingTranscript = memo(function MeetingTranscript({ info, recordedBy }: { info: MeetingInfo; recordedBy?: string }) {
   const { t } = useTranslation("notes");
   const [query, setQuery] = useState("");
+  const [opened, setOpened] = useState(false);
+  // Each turn keeps its place in the meeting as its key, so a search leaves the turns it still shows as they are.
+  const turns = useMemo(() => info.transcript.map((turn, place) => ({ turn, place, folded: "" })), [info.transcript]);
   const shown = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
-    return words.length ? info.transcript.filter(turn => words.every(word => fold(turn.text).includes(word))) : info.transcript;
-  }, [info.transcript, query]);
+    return words.length ? turns.filter(item => { item.folded ||= fold(item.turn.text); return words.every(word => item.folded.includes(word)); }) : turns;
+  }, [turns, query]);
   if (!info.transcript.length) return null;
   return (
-    <details className="sz-transcript group mt-8">
-      <summary className="flex h-9 cursor-default list-none items-center gap-4 rounded-[8px] select-none">
+    <details className="sz-transcript group mt-8" onToggle={event => { if (event.currentTarget.open) setOpened(true); }}>
+      {/* The click comes before the toggle, so the turns are there when it opens. */}
+      <summary onClick={() => setOpened(true)} className="flex h-9 cursor-default list-none items-center gap-4 rounded-[8px] select-none">
         <span className="text-[15px] font-semibold text-ink">{t("meeting.transcript")}</span>
         <span className="ml-auto text-[13px] text-muted group-open:hidden">{t("meeting.show")}</span>
         <span className="ml-auto hidden text-[13px] text-muted group-open:inline">{t("meeting.hide")}</span>
@@ -90,8 +96,8 @@ export function MeetingTranscript({ info, recordedBy }: { info: MeetingInfo; rec
       <div className="mt-2">
         <SearchField value={query} onChange={event => setQuery(event.target.value)} placeholder={t("meeting.find")} aria-label={t("meeting.find")} />
         <ol className="mt-4 flex flex-col gap-3">
-          {shown.map((turn, index) => (
-            <li key={`${turn.start}-${index}`} className={cx("grid items-baseline gap-3", recordedBy ? "grid-cols-[52px_96px_minmax(0,1fr)]" : "grid-cols-[52px_52px_minmax(0,1fr)]")}>
+          {opened && shown.map(({ turn, place }) => (
+            <li key={place} className={cx("grid items-baseline gap-3", recordedBy ? "grid-cols-[52px_96px_minmax(0,1fr)]" : "grid-cols-[52px_52px_minmax(0,1fr)]")}>
               <time className="sz-label">{clock(turn.start)}</time>
               {recordedBy
                 ? <span className="sz-label truncate" title={turn.speaker === "you" ? recordedBy : undefined}>{turn.speaker === "you" ? recordedBy : t("meeting.others")}</span>
@@ -104,4 +110,4 @@ export function MeetingTranscript({ info, recordedBy }: { info: MeetingInfo; rec
       </div>
     </details>
   );
-}
+});

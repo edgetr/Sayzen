@@ -10,7 +10,15 @@ import ServiceManagement
     @Published var vocabulary: [VocabularyEntry] = []
     @Published var snippets: [SnippetEntry] = []
     @Published var commands = CommandPreset.defaults
-    @Published var history: [HistoryEntry] = []
+    @Published var history: [HistoryEntry] = [] { didSet { currentHistoryIndex = nil } }
+    private var currentHistoryIndex: HistoryIndex?
+    /// `history` by conversation, worked out when first asked for after a change.
+    var historyIndex: HistoryIndex {
+        if let currentHistoryIndex { return currentHistoryIndex }
+        let index = HistoryIndex(history)
+        currentHistoryIndex = index
+        return index
+    }
     @Published var phase: VoicePhase = .idle
     @Published var mode: VoiceMode = .dictation
     @Published var transcript = ""
@@ -283,9 +291,6 @@ import ServiceManagement
     @Published var commandInput = ""
     @Published var selectedCommandID: UUID?
     let storageDirectory: URL
-    var totalWords: Int { history.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count } }
-    /// Home's figures (UsageStatistics says what counts).
-    var usage: UsageStatistics { UsageStatistics(history: history) }
 
     private let store: LocalStore?
     /// API keys and the history key, sealed under the master key in the Keychain (Credentials.swift).
