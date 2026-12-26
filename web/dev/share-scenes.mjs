@@ -81,7 +81,7 @@ const browser = await chromium.launch();
   await page.locator("article .sz-transcript summary").click();
   assert.match(await page.locator("article .sz-transcript").innerText(), /The Windows build is green\./);
   // Someone else's meeting: their microphone's turns are theirs, named, never the person's "You".
-  const speakers = async () => page.locator("article .sz-transcript li .sz-label").allInnerTexts();
+  const speakers = async () => page.locator("article .sz-transcript li span.sz-label").allInnerTexts();
   assert.deepEqual(await speakers(), ["Selin Kaya", "Others"], "the one who recorded it is named, the rest are Others");
   await page.screenshot({ path: `${out}/${theme}-03-transcript.png`, fullPage: true });
   results.push("a transcript included later reaches the copy, naming who recorded it");

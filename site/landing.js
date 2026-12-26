@@ -5,6 +5,20 @@ function showMenu(open) {
   $('header').classList.toggle('open', open)
 }
 menu.addEventListener('click', () => showMenu(menu.getAttribute('aria-expanded') !== 'true'))
+$('header').addEventListener('keydown', e => {
+  if (menu.getAttribute('aria-expanded') !== 'true' || e.altKey || e.ctrlKey || e.metaKey) return
+  const links = [...document.querySelectorAll('#menu a')]
+  const index = links.indexOf(e.target)
+  if (e.target !== menu && index < 0) return
+  // WebKit can skip links in the Tab order. Keep the open menu reachable there too.
+  if (e.key === 'ArrowDown' || (e.target === menu && e.key === 'Tab' && !e.shiftKey)) {
+    e.preventDefault()
+    links[(index + 1) % links.length].focus()
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    links[index > 0 ? index - 1 : links.length - 1].focus()
+  }
+})
 document.addEventListener('click', e => {
   if (!menu.contains(e.target)) showMenu(false)
 })

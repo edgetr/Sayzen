@@ -6,6 +6,7 @@ import { Fragment, StrictMode, useCallback, useEffect, useLayoutEffect, useRef, 
 import { createRoot } from "react-dom/client";
 import { useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
+import { tabKeys } from "@/ui/tabKeys";
 import "./overlay.css";
 import { invoke, listen } from "@/lib/bridge";
 import { agentNames } from "@/lib/agents";
@@ -843,9 +844,9 @@ function AgentCards({ working, tasks, t }: { working: Snapshot["agentsWorking"];
   return (
     <div className="sz-agent-cards">
       {working.length > 1 && (
-        <div className="sz-agent-tabs" role="tablist" aria-label={t("agents_working", { count: working.length })}>
+        <div className="sz-agent-tabs" role="tablist" onKeyDown={tabKeys} aria-label={t("agents_working", { count: working.length })}>
           {working.map((item, index) => (
-            <button key={item.taskId} type="button" role="tab" aria-selected={item.taskId === summary.taskId}
+            <button key={item.taskId} type="button" role="tab" tabIndex={item.taskId === summary.taskId ? 0 : -1} aria-selected={item.taskId === summary.taskId}
               className={item.taskId === summary.taskId ? "on" : undefined} onClick={() => setChosen(item.taskId)}>
               <kbd>{index + 1}</kbd><span>{folderName(item.project || tasks[item.taskId]?.project) || item.agentName}</span>
             </button>

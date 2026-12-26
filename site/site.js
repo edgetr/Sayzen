@@ -15,9 +15,11 @@
     toggle.addEventListener('click', () => {
       toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'))
     })
-    topics.parentElement.addEventListener('keydown', event => {
+    // A touch in WebKit can leave focus on the body, outside the topics panel.
+    document.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || !toggle.getClientRects().length) return
-      if (toggle.getAttribute('aria-expanded') !== 'true') return
+      if (toggle.getAttribute('aria-expanded') !== 'true' || document.querySelector('.accent-menu:not([hidden])')) return
+      event.preventDefault()
       toggle.setAttribute('aria-expanded', 'false')
       toggle.focus()
     })
@@ -114,12 +116,17 @@
         setAccent(control.dataset.setAccent)
         closeAccentMenus(event.detail === 0)
       } else {
+        closeAccentMenus()
         setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark')
       }
       return
     }
 
     if (!el.closest('[data-accent-picker]')) closeAccentMenus(false)
+  })
+
+  document.addEventListener('focusin', event => {
+    if (!event.target.closest('[data-accent-picker]')) closeAccentMenus()
   })
 
   document.addEventListener('keydown', (event) => {

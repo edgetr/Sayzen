@@ -105,6 +105,7 @@ export function FinishedTask({ task }: { task: AgentTask }) {
   const [replying, setReplying] = useState(false);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const editedWhileSending = useRef(false);
   const confirm = useConfirm();
   // A task that finished is the ordinary case; only one that didn't says so.
   const status = task.status === "done" ? null : task.status === "failed" ? "failed" : "stopped";
@@ -113,10 +114,13 @@ export function FinishedTask({ task }: { task: AgentTask }) {
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
-    if (!message.trim() || !task.sessionId) return;
+    if (sending || !message.trim() || !task.sessionId) return;
+    editedWhileSending.current = false;
     setSending(true);
-    try { await invoke("reply_agent_task_from_history", { sessionId: task.sessionId, taskId: task.id, message: message.trim() }); setReplying(false); setMessage(""); }
-    catch (error) { notify({ tone: "danger", title: t("tasks.reply_failed"), description: errorMessage(error) }); }
+    try {
+      await invoke("reply_agent_task_from_history", { sessionId: task.sessionId, taskId: task.id, message: message.trim() });
+      if (!editedWhileSending.current) { setReplying(false); setMessage(""); }
+    } catch (error) { notify({ tone: "danger", title: t("tasks.reply_failed"), description: errorMessage(error) }); }
     finally { setSending(false); }
   };
 
@@ -147,7 +151,7 @@ export function FinishedTask({ task }: { task: AgentTask }) {
       </div>
       {replying && (
         <form onSubmit={send} className="col-span-2 mt-3 flex items-center gap-2">
-          <TextField autoFocus value={message} onChange={event => setMessage(event.target.value)} aria-label={t("tasks.reply_label", { agent: agentName(task.agent) })}
+          <TextField autoFocus value={message} onChange={event => { editedWhileSending.current = true; setMessage(event.target.value); }} aria-label={t("tasks.reply_label", { agent: agentName(task.agent) })}
             placeholder={t("tasks.reply_placeholder")} onKeyDown={event => { if (event.key === "Escape") setReplying(false); }} />
           <Button variant="ghost" size="sm" onClick={() => setReplying(false)}>{t("cancel")}</Button>
           <Button type="submit" variant="primary" size="sm" loading={sending} disabled={!message.trim()}>{t("tasks.send")}</Button>

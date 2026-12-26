@@ -1,5 +1,5 @@
 import { RiArrowLeftLine, RiDeleteBinLine, RiFileCopyLine, RiMore2Fill, RiRefreshLine, RiSave3Line, RiSendPlaneLine, RiStopLine, RiToolsLine } from "@remixicon/react";
-import { useCallback, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { agentName } from "@/lib/agents";
 import { invoke } from "@/lib/bridge";
@@ -32,7 +32,12 @@ function Message({ label, children, copy, tone }: { label: ReactNode; children: 
   );
 }
 
-export function SessionDetail({ id, onBack, onDeleted }: { id: string; onBack: () => void; onDeleted: () => void }) {
+export type ReplyDraft = { text: string; pending?: symbol };
+
+export function SessionDetail({ id, draft, updateDraft, onBack, onDeleted }: {
+  id: string; draft?: ReplyDraft; updateDraft: (change: (current: ReplyDraft) => ReplyDraft) => void;
+  onBack: () => void; onDeleted: () => void;
+}) {
   const { t, i18n } = useTranslation("history");
   const { t: tApp } = useTranslation("app");
   // Sayzen's own tools are named as the notch names them, in the person's language.
@@ -42,8 +47,14 @@ export function SessionDetail({ id, onBack, onDeleted }: { id: string; onBack: (
   const { data: item, error, reload } = useNative<Session>("get_session_detail", { sessionId: id }, ["history-updated", "command-run-changed"]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const closeConfirm = useCallback(() => setConfirmDelete(false), []);
-  const [reply, setReply] = useState("");
-  const [sending, setSending] = useState(false);
+  const reply = draft?.text ?? "";
+  const sending = !!draft?.pending;
+  // A palette jump can replace this session before the engine acknowledges a reply.
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
   const confirm = useConfirm();
 
   const back = (
@@ -74,11 +85,19 @@ export function SessionDetail({ id, onBack, onDeleted }: { id: string; onBack: (
   const retranscribe = () => audioPath && invoke("retranscribe_session", { sessionId: id, audioPath }).then(() => { reload(); notify({ tone: "success", title: t("detail.retranscribed") }); }, fail);
   const send = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (!handoff || !reply.trim()) return;
-    setSending(true);
-    try { await invoke("reply_agent_task_from_history", { sessionId: id, taskId: handoff.taskId, message: reply.trim() }); setReply(""); reload(); notify({ tone: "success", title: t("detail.reply_sent", { agent: agentName(handoff.agent) }) }); }
-    catch (failure) { fail(failure); }
-    finally { setSending(false); }
+    if (sending || !handoff || !reply.trim()) return;
+    const pending = Symbol();
+    updateDraft(current => ({ ...current, pending }));
+    try {
+      await invoke("reply_agent_task_from_history", { sessionId: id, taskId: handoff.taskId, message: reply.trim() });
+      updateDraft(current => current.pending === pending ? { text: current.text === reply ? "" : current.text } : current);
+      if (!active.current) return;
+      reload();
+      notify({ tone: "success", title: t("detail.reply_sent", { agent: agentName(handoff.agent) }) });
+    } catch (failure) {
+      updateDraft(current => current.pending === pending ? { text: current.text } : current);
+      fail(failure);
+    }
   };
 
   const entry = (value: Entry, index: number) => {
@@ -186,8 +205,16 @@ export function SessionDetail({ id, onBack, onDeleted }: { id: string; onBack: (
       {handoff && (
         <form onSubmit={send} className="mt-2">
           <label htmlFor="agent-reply" className="sz-label mb-2 block">{t("detail.reply_label", { agent: agentName(handoff.agent) })}</label>
-          <TextArea id="agent-reply" value={reply} onChange={event => setReply(event.target.value)} placeholder={t("detail.reply_placeholder")} rows={3}
-            onKeyDown={event => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) send(); }} />
+          <TextArea id="agent-reply" value={reply} onChange={event => {
+            const text = event.target.value;
+            updateDraft(current => ({ ...current, text }));
+          }} placeholder={t("detail.reply_placeholder")} rows={3}
+            onKeyDown={event => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                if (!event.repeat) send();
+              }
+            }} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <TaskRunChoice taskId={handoff.taskId} agentName={agentName(handoff.agent)} />
             <Button type="submit" variant="primary" icon={<RiSendPlaneLine size={17} />} loading={sending} disabled={!reply.trim()} className="ml-auto">{t("detail.send")}</Button>

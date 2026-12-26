@@ -147,7 +147,7 @@ h1,h2{letter-spacing:-.058em}
   .brand{font-size:23px;gap:8px}
   .brand img{width:31px;height:31px}
   .github{margin-left:auto;padding:0 14px;min-height:40px}
-  #toggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:44px;height:44px;border-radius:50%;margin-right:-9px}
+  #toggle{display:flex;order:1;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:44px;height:44px;border-radius:50%;margin-right:-9px}
   #toggle span{width:22px;height:1.7px;background:currentColor;transition:transform .25s}
   #toggle[aria-expanded=true] span:first-child{transform:translateY(3.85px) rotate(45deg)}
   #toggle[aria-expanded=true] span:last-child{transform:translateY(-3.85px) rotate(-45deg)}
