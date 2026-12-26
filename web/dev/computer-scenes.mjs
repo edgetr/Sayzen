@@ -45,7 +45,7 @@ async function dictation() {
     };
   });
   await setup.getByRole("button", { name: "Skip for now" }).click();
-  await setup.getByRole("heading", { name: "Choose a speech model" }).waitFor();
+  await setup.getByRole("heading", { name: "Dictation still needs setup" }).waitFor();
   assert.equal(await setup.locator("main h1").count(), 1);
   assert.equal(await setup.locator("main [inert]").count(), 0);
   await setup.close();
@@ -87,6 +87,101 @@ async function dictation() {
   await missing.getByRole("button", { name: "Cancel", exact: true }).click();
   await missing.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Dictation test");
   await missing.close();
+}
+
+async function deferredDictation() {
+  const page = await app("onboarding=1&empty=1&keys=0&home=nokey");
+  const button = name => page.getByRole("button", { name, exact: true });
+  const skip = button("Skip for now");
+  const incomplete = page.getByRole("heading", { name: "Dictation still needs setup" });
+  const ready = page.getByText("Hold to dictate", { exact: true });
+  await button("Set up Sayzen").click();
+  await skip.click();
+  await incomplete.waitFor();
+  await page.reload();
+  await incomplete.waitFor();
+  await button("Back").click();
+  await page.getByText("Input Monitoring", { exact: true }).waitFor();
+  await skip.click();
+  await button("Open Sayzen").click();
+  const mic = button("Allow microphone");
+  await mic.waitFor();
+  assert.equal(await ready.count(), 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem("sayzen:onboarding-step")), null);
+  assert(!(await commands(page)).some(name => name.startsWith("request_") ||
+    ["start_mic_monitor", "mark_onboarding_reached_tryit", "sayzen_load_whisper"].includes(name)));
+
+  // Only a deliberate request should start each simulated grant.
+  await mic.click();
+  await button("Set up shortcuts").click();
+  await button("Allow Input Monitoring").click();
+  await button("Choose a model").waitFor();
+  assert.equal(await ready.count(), 0);
+  await button("Choose a model").click();
+  await page.getByText("Parakeet is not on this Mac.", { exact: false }).waitFor();
+  await button("Download").first().click();
+  await button("Home").click();
+  await page.getByText("Preparing dictation…").waitFor();
+  await ready.waitFor({ timeout: 15000 });
+  await page.evaluate(() => {
+    window.__mock.state.permissions.microphone = false;
+    window.dispatchEvent(new Event("focus"));
+  });
+  await mic.waitFor();
+  assert.equal(await ready.count(), 0);
+  await page.close();
+
+  const windows = await app("platform=windows&onboarding=1&home=nokey&empty=1", "permissions");
+  await windows.getByRole("button", { name: "Skip for now" }).click();
+  await windows.getByRole("button", { name: "Open Sayzen" }).click();
+  await windows.getByRole("button", { name: "Open microphone settings" }).waitFor();
+  assert.doesNotMatch(await windows.locator("main").innerText(), /Hold to dictate|Input Monitoring/);
+  await windows.close();
+
+  const stopped = await app("platform=windows&home=nokey&listener=0");
+  await stopped.getByRole("button", { name: "Check shortcuts" }).waitFor();
+  assert.doesNotMatch(await stopped.locator("main").innerText(), /Hold to dictate|Input Monitoring/);
+  await stopped.close();
+}
+
+async function delayedDictationChecks() {
+  for (const step of ["deferred", undefined]) {
+    const page = await app("home=nokey&empty=1&granted=1&model=ready" + (step ? "&onboarding=1" : ""), step);
+    const ready = page.getByText("Hold to dictate", { exact: true });
+    const retry = page.getByRole("button", { name: step ? "Try again" : "Check dictation setup again" });
+    await ready.waitFor();
+    // Hold just one reply while a focus event rechecks a previously working setup.
+    const holdCheck = async command => {
+      await page.evaluate(command => {
+        const bridge = window.webkit.messageHandlers.sayzen;
+        const post = bridge.postMessage;
+        bridge.postMessage = message => {
+          if (message.command !== command) return post(message);
+          bridge.postMessage = post;
+          window.failCheck = () => window.__sayzenReject(message.id, { message: "Unavailable" });
+        };
+        window.dispatchEvent(new Event("focus"));
+      }, command);
+      await ready.waitFor({ state: "detached", timeout: 2000 });
+      assert.doesNotMatch(await page.locator("main").innerText(), /Hold to dictate|Sayzen is ready/);
+    };
+    for (const command of ["check_permissions", "sayzen_get_provider_settings", "get_fn_key_usage"]) {
+      await holdCheck(command);
+      await page.evaluate(() => window.failCheck());
+      await retry.waitFor({ timeout: 2000 });
+      assert.doesNotMatch(await page.locator("main").innerText(), /Hold to dictate|Sayzen is ready/);
+      await retry.click();
+      await ready.waitFor();
+    }
+    // A late failure from a superseded check must not undo a successful refresh.
+    await holdCheck("check_permissions");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await ready.waitFor();
+    await page.evaluate(() => window.failCheck());
+    await page.waitForTimeout(100);
+    assert(await ready.isVisible());
+    await page.close();
+  }
 }
 
 async function skippedAccessibility() {
@@ -496,6 +591,8 @@ async function island(theme, notchHeight) {
 
 try {
   await dictation();
+  await deferredDictation();
+  await delayedDictationChecks();
   await skippedAccessibility();
   await onboardingAssistant();
   await settings();

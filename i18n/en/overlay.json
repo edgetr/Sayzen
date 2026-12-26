@@ -298,6 +298,7 @@
     "recording": "Recording",
     "recording_body": "Recording this meeting",
     "recording_note": "Your voice and the call’s sound are transcribed on this Mac.",
+    "recording_note_windows": "Your voice and the call’s sound are transcribed on this PC.",
     "stop": "Stop",
     "writing": "Writing the meeting’s notes",
     "writing_short": "Writing notes",

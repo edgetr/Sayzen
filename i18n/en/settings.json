@@ -552,8 +552,9 @@
   "meetings": {
     "title": "Meetings",
     "unsupported": "Meetings need macOS 14.2 or later.",
+    "unsupported_windows": "Meetings need Windows build 20348 or later.",
     "recognise": "Recognise meetings",
-    "recognise_note": "Sayzen sees which app is using the microphone and asks in the notch whether to record. It never listens to find out.",
+    "recognise_note": "Sayzen checks which app is using the microphone without listening. When prompted at the top of the screen, choose Record to save a transcript in Notes.",
     "consent": "Let everyone on the call know they’re being recorded. In some places the law requires it.",
     "apps": "Apps",
     "policy": { "ask": "Ask each time", "always": "Always record", "never": "Never record" },
@@ -567,7 +568,8 @@
     "audio": "Recordings",
     "keep_audio": "Keep the audio",
     "keep_audio_note": "When off, the audio is deleted once it has been transcribed. When on, the call, including anything you said to Sayzen, is kept encrypted with the note until you delete it.",
-    "privacy_note": "Calls are transcribed on this Mac. To write the notes, the transcript goes to your AI provider when a key is saved, otherwise to Apple Intelligence on this Mac."
+    "privacy_note": "Transcription runs on this Mac. With a key, your AI provider receives the transcript and any available event title, invitees and duration for a summary. Otherwise, Apple Intelligence summarizes it when available.",
+    "privacy_note_windows": "Transcription runs on this PC. With a key, your AI provider receives the transcript, meeting title and duration for a summary. Without a key, Notes keeps the transcript alone."
   },
   "annotate": {
     "title": "Annotate",
