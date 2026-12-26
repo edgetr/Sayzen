@@ -21,6 +21,7 @@
     "label": "Search and go",
     "placeholder": "Search screens, notes and history",
     "empty": "Nothing matches “{query}”",
+    "history_failed": "Couldn’t search History",
     "failed": "Couldn’t do that",
     "groups": {
       "screens": "Go to",

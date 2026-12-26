@@ -3,9 +3,10 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { errorMessage, invoke, platform } from "@/lib/bridge";
-import { firstLine, type Session } from "@/screens/history/model";
+import { SessionPreview } from "@/screens/history/SessionPreview";
+import type { Session } from "@/screens/history/model";
 import type { Note, NoteItem } from "@/screens/notes/types";
-import { Kbd, cx, usePresence, useToast } from "@/ui";
+import { Kbd, Spinner, cx, usePresence, useToast } from "@/ui";
 import { numberedScreens, useNavigation, type Screen } from "./navigation";
 import { limits, matches, rank } from "./paletteSearch";
 
@@ -14,7 +15,7 @@ const openers = new Set<() => void>();
 export function openPalette() { openers.forEach(open => open()); }
 
 /** One thing the palette can open or do. `detail` says what kind of thing a search found, in words. */
-type Item = { id: string; label: string; detail?: string; keys?: string[]; run: () => void };
+type Item = { id: string; label: ReactNode; detail?: string; keys?: string[]; run: () => void };
 type Group = { id: string; title: string; items: Item[] };
 
 /** The notes as they were the last time the palette asked, shown at once while it asks again. */
@@ -23,8 +24,8 @@ let knownNotes: NoteItem[] | undefined;
 /** The command palette: ⌘K (Ctrl+K on Windows) opens one field to go to any screen or Settings section, do a few
  *  things (add a word, snippet or formatting rule opens that screen's add dialog), see the notes worked on last, and
  *  find a note or something said. It only uses commands the screens already call (notes_list,
- *  search_transcripts, notes_create, assistant_voice_toggle, check_for_updates_now); a search that fails simply has
- *  no results. ⌘1 to ⌘9 and ⌘, belong to App.tsx and close it on their way. */
+ *  search_transcripts, notes_create, assistant_voice_toggle, check_for_updates_now). ⌘1 to ⌘9 and ⌘, belong to
+ *  App.tsx and close it on their way. */
 export function Palette() {
   const { t, i18n } = useTranslation("app");
   const notify = useToast();
@@ -33,7 +34,7 @@ export function Palette() {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [notes, setNotes] = useState<NoteItem[] | undefined>(knownNotes);
-  const [sessions, setSessions] = useState<{ query: string; items: Session[] } | null>(null);
+  const [sessions, setSessions] = useState<{ query: string; items: Session[]; failed?: boolean } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
@@ -78,7 +79,8 @@ export function Palette() {
     let cancelled = false;
     const timer = window.setTimeout(() => {
       invoke<Session[]>("search_transcripts", { query: text, limit: limits.history })
-        .then(value => { if (!cancelled) setSessions({ query: text, items: Array.isArray(value) ? value : [] }); }, () => { if (!cancelled) setSessions(null); });
+        .then(value => { if (!cancelled) setSessions({ query: text, items: Array.isArray(value) ? value : [] }); },
+          () => { if (!cancelled) setSessions({ query: text, items: [], failed: true }); });
     }, 200);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [open, text]);
@@ -99,10 +101,10 @@ export function Palette() {
 
   const groups = useMemo<Group[]>(() => {
     const leave = (work: () => void) => () => { hide(false); work(); };
-    const screens: Item[] = [...numberedScreens, "settings" as const].map((id, index) => ({
+    const screens = [...numberedScreens, "settings" as const].map((id, index) => ({
       id: `screen-${id}`, label: t(`nav.${id}`), keys: [mod, id === "settings" ? "," : String(index + 1)], run: leave(() => go(id)),
     }));
-    const actions: Item[] = [
+    const actions = [
       { id: "do-note", label: t("palette.actions.new_note"), run: leave(() => {
         invoke<Note>("notes_create", {}).then(note => go("notes", note.id), failure => notify({ tone: "danger", title: t("palette.failed"), description: errorMessage(failure) }));
       }) },
@@ -136,13 +138,14 @@ export function Palette() {
       { id: "settings", title: t("palette.groups.settings"), items: rank(text, settings, entry => entry.words, entry => entry.item.label).slice(0, limits.settings).map(entry => entry.item) },
       { id: "notes", title: t("palette.groups.notes"), items: rank(text, found, note => `${note.title} ${note.preview}`, note => note.title).slice(0, limits.notes).map(noteItem) },
       { id: "history", title: t("palette.groups.history"), items: heard.slice(0, limits.history).map(item => ({
-        id: `session-${item.session.id}`, label: firstLine(item) || t("empty_session", { ns: "history" }), detail: item.session.mode === "dictation" ? undefined : t(`kind.${item.session.mode}`, { ns: "history", defaultValue: "" }),
+        id: `session-${item.session.id}`, label: <SessionPreview item={item} query={text} />, detail: item.session.mode === "dictation" ? undefined : t(`kind.${item.session.mode}`, { ns: "history", defaultValue: "" }),
         run: leave(() => openOn("history", item.session.id)),
       })) },
     ];
     return result.filter(group => group.items.length > 0);
   }, [text, notes, sessions, t, i18n, mod, go, hide, notify, openOn]);
 
+  const searchingHistory = text.length >= 2 && sessions?.query !== text;
   const items = useMemo(() => groups.flatMap(group => group.items), [groups]);
   const current = Math.min(active, Math.max(0, items.length - 1));
   // A new search starts from its first result; results that arrive later (History) leave the choice where it is.
@@ -189,7 +192,13 @@ export function Palette() {
           <Kbd>esc</Kbd>
         </label>
         <div ref={list} id={listId} role="listbox" aria-label={t("palette.label")} className="min-h-0 scroll-py-1.5 overflow-y-auto p-1.5">
-          {groups.length === 0 && <p className="px-3 py-6 text-center text-[13.5px] text-muted" role="status">{t("palette.empty", { query: text })}</p>}
+          {groups.length === 0 && (
+            <div className="flex justify-center px-3 py-6 text-center text-[13.5px] text-muted [overflow-wrap:anywhere]">
+              {searchingHistory ? <Spinner /> : (
+                <p role="status">{sessions?.failed ? t("palette.history_failed") : t("palette.empty", { query: text })}</p>
+              )}
+            </div>
+          )}
           {groups.map(group => (
             <div key={group.id} role="group" aria-labelledby={`${listId}-${group.id}`} className="pb-1">
               <div id={`${listId}-${group.id}`} className="sz-label px-2.5 pt-2 pb-1">{group.title}</div>

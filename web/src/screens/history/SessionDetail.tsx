@@ -46,15 +46,13 @@ export function SessionDetail({ id, onBack, onDeleted }: { id: string; onBack: (
   const [sending, setSending] = useState(false);
   const confirm = useConfirm();
 
-  if (error) {
-    return (
-      <div>
-        <Button variant="ghost" size="sm" icon={<RiArrowLeftLine size={16} />} onClick={onBack} className="-ml-3 mb-6">{t("title")}</Button>
-        <p className="text-[14px] text-muted">{t("detail.missing")}</p>
-      </div>
-    );
-  }
-  if (!item) return <div className="flex justify-center py-20 text-muted"><Spinner size={20} /></div>;
+  const back = (
+    <Button autoFocus variant="ghost" size="sm" icon={<RiArrowLeftLine size={16} />} onClick={onBack} className="-ml-3 mb-4">
+      {t("title")}
+    </Button>
+  );
+  if (error) return <div>{back}<p className="text-[14px] text-muted">{t("detail.missing")}</p></div>;
+  if (!item) return <div>{back}<div className="flex justify-center py-20 text-muted"><Spinner size={20} /></div></div>;
 
   const at = sessionTime(item);
   const app = appName(item);
@@ -162,7 +160,7 @@ export function SessionDetail({ id, onBack, onDeleted }: { id: string; onBack: (
 
   return (
     <div>
-      <Button variant="ghost" size="sm" icon={<RiArrowLeftLine size={16} />} onClick={onBack} className="-ml-3 mb-4">{t("title")}</Button>
+      {back}
       <PageHeader
         title={t(`kind.${item.session.mode}`)}
         actions={<>

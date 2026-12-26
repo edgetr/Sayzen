@@ -1,6 +1,28 @@
-// The docs, download and not-found pages' appearance controls: the accent popover and light or dark.
+// Docs navigation and appearance controls on the docs, download and not-found pages.
 ;(() => {
   const root = document.documentElement
+  // Keep the same links and current page at every width. Without JS they remain visible.
+  const topics = document.querySelector('.docs .side')
+  if (topics) {
+    const toggle = document.createElement('button')
+    toggle.type = 'button'
+    toggle.className = 'topics-toggle'
+    toggle.textContent = 'Browse docs'
+    topics.id = 'docs-topics'
+    toggle.setAttribute('aria-controls', topics.id)
+    toggle.setAttribute('aria-expanded', 'false')
+    topics.before(toggle)
+    toggle.addEventListener('click', () => {
+      toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'))
+    })
+    topics.parentElement.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !toggle.getClientRects().length) return
+      if (toggle.getAttribute('aria-expanded') !== 'true') return
+      toggle.setAttribute('aria-expanded', 'false')
+      toggle.focus()
+    })
+  }
+
   const accentNames = {
     graphite: 'Graphite',
     ultramarine: 'Ultramarine',
