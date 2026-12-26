@@ -1,7 +1,8 @@
 // The rows of the Notes list (index.tsx). A library of notes grows without end and the list holds all of it, so the
-// screen opens with the rows near the top and draws the rest while the page is idle, or at once where the list is
-// scrolled to. Until then an empty item keeps their height, so the scrollbar doesn't move.
-import { memo, startTransition, useEffect, useRef, useState } from "react";
+// screen opens with the rows at both ends of the list and draws those between while the page is idle, or at once where
+// the list is scrolled to or the keyboard comes near. Both ends are there from the start because Tab enters the list by
+// its first row and Shift+Tab by its last. An empty item keeps the missing rows' height, so the scrollbar doesn't move.
+import { memo, startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { whenIdle } from "@/lib/preload";
 import { cx } from "@/ui";
@@ -29,12 +30,16 @@ function shortWhen(at: number, now: number, language: string) {
   return shortWhenFormat(language, "day").format(date);
 }
 
-/** Rows drawn at first and added at a time: more than a tall window shows. */
+/** Rows drawn at first at the top, more than a tall window shows, and added at a time. */
 const STEP = 40;
-/** A row and the gap under it: two lines cut to the column, or the title alone when there is nothing for the second. */
-const ROW = 59, TITLE_ROW = 40.25;
-const rowHeight = (note: NoteItem) => (note.preview || note.kind !== "note" || note.shared ? ROW : TITLE_ROW);
-/** How far under the list's visible foot rows are drawn ahead of the scroll. */
+/** Rows drawn at first at the end. */
+const LAST = 20;
+/** Rows always drawn on both sides of the focused one, so the next Tab or Shift+Tab finds its neighbour. */
+const NEAR = 10;
+/** A row and the gap under it: two lines cut to the column, the second with labels alone, or only the title. */
+const ROW = 59, LABEL_ROW = 57.05, TITLE_ROW = 40.25;
+const rowHeight = (note: NoteItem) => (note.preview ? ROW : note.kind !== "note" || note.shared ? LABEL_ROW : TITLE_ROW);
+/** How far above and under the visible part of the list rows are drawn ahead of the scroll. */
 const AHEAD = 900;
 
 const Row = memo(function Row({ note, selected, when, place, of, onSelect }: {
@@ -43,7 +48,7 @@ const Row = memo(function Row({ note, selected, when, place, of, onSelect }: {
   const { t } = useTranslation("notes");
   return (
     <li aria-setsize={of} aria-posinset={place}>
-      <button type="button" onClick={() => onSelect(note.id)} aria-current={selected ? "true" : undefined}
+      <button type="button" data-note={note.id} onClick={() => onSelect(note.id)} aria-current={selected ? "true" : undefined}
         className={cx("block w-full rounded-[8px] px-2.5 py-2 text-left transition-colors duration-150", selected ? "bg-tint-strong" : "hover:bg-tint")}>
         <span className="flex items-baseline justify-between gap-3">
           <span className={cx("truncate text-[13.5px] font-medium", note.title ? "text-ink" : "text-muted")}>{note.title || t("untitled")}</span>
@@ -63,33 +68,51 @@ export const NoteList = memo(function NoteList({ notes, selected, now, onSelect 
   notes: NoteItem[]; selected: string | null; now: number; onSelect: (id: string) => void;
 }) {
   const { i18n } = useTranslation("notes");
-  const [drawn, setDrawn] = useState(STEP);
+  // The rows drawn from the top and from the end; those between wait.
+  const [top, setTop] = useState(STEP);
+  const [end, setEnd] = useState(LAST);
+  const [focused, setFocused] = useState<string | null>(null);
   const rest = useRef<HTMLLIElement>(null);
-  const waiting = notes.length > drawn;
+  const until = notes.length - end;
+  const waiting = until > top; // once both ends meet, every row is drawn
+  // React draws what a focus event asks for before the next key arrives. Also when the notes change under the focus.
+  if (waiting && focused) {
+    const at = notes.findIndex(note => note.id === focused);
+    if (at >= top - NEAR && at < until + NEAR) {
+      if (at - top < until - at) setTop(at + NEAR + STEP); else setEnd(notes.length - at + NEAR + STEP);
+    }
+  }
   useEffect(() => {
-    if (waiting) return whenIdle(() => startTransition(() => setDrawn(count => count + 2 * STEP)));
-  }, [drawn, waiting]);
-  // Watched again after each step, so a jump to the end goes on until the rows reach what is in view.
+    if (waiting) return whenIdle(() => startTransition(() => setTop(count => count + 2 * STEP)));
+  }, [top, waiting]);
+  // Watched again after each step, so a jump goes on until the rows fill what is in view.
   useEffect(() => {
     const element = rest.current;
     const scroller = element?.closest<HTMLElement>("[data-note-scroller]");
     if (!element || !scroller) return;
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
-      const missing = scroller.getBoundingClientRect().bottom + AHEAD - element.getBoundingClientRect().top;
-      setDrawn(count => count + Math.max(STEP, Math.ceil(missing / ROW)));
-    }, { root: scroller, rootMargin: `0px 0px ${AHEAD}px 0px` });
+      const view = scroller.getBoundingClientRect(), gap = element.getBoundingClientRect();
+      const down = view.bottom + AHEAD - gap.top, up = gap.bottom - view.top + AHEAD;
+      const step = Math.max(STEP, Math.ceil(Math.min(down, up) / ROW));
+      if (down <= up) setTop(count => count + step); else setEnd(count => count + step);
+    }, { root: scroller, rootMargin: `${AHEAD}px 0px` });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [drawn, waiting]);
+  }, [top, end, waiting]);
 
-  return (
-    <ul className="flex flex-col gap-0.5">
-      {notes.slice(0, drawn).map((note, index) => (
-        <Row key={note.id} note={note} selected={note.id === selected} when={shortWhen(note.updated_at, now, i18n.language)}
-          place={index + 1} of={notes.length} onSelect={onSelect} />
-      ))}
-      {waiting && <li ref={rest} aria-hidden style={{ height: notes.slice(drawn).reduce((height, note) => height + rowHeight(note), -2) }} />}
-    </ul>
-  );
+  // Kept between renders, so moving the focus alone draws nothing again.
+  return useMemo(() => {
+    const row = (note: NoteItem, index: number) => (
+      <Row key={note.id} note={note} selected={note.id === selected} when={shortWhen(note.updated_at, now, i18n.language)}
+        place={index + 1} of={notes.length} onSelect={onSelect} />
+    );
+    // One array, so a row stays the same element, focus and all, whichever end it was drawn from.
+    const rows = (waiting ? notes.slice(0, top) : notes).map(row);
+    if (waiting) {
+      const height = notes.slice(top, until).reduce((sum, note) => sum + rowHeight(note), -2);
+      rows.push(<li key="rest" ref={rest} aria-hidden style={{ height }} />, ...notes.slice(until).map((note, index) => row(note, until + index)));
+    }
+    return <ul className="flex flex-col gap-0.5" onFocus={event => setFocused((event.target as HTMLElement).dataset.note ?? null)}>{rows}</ul>;
+  }, [notes, top, until, waiting, selected, now, i18n.language, onSelect]);
 });
