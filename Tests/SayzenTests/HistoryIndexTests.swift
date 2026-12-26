@@ -112,7 +112,7 @@ import XCTest
 
     func testWordsAreCountedAsSplittingOnWhiteSpaceDoes() {
         let pieces = [" ", " ", "\t", "\n", "\r\n", "\u{A0}", "\u{3000}", "\u{2028}", "\u{85}", "a", "Word", "don’t", "é", "e\u{301}", "\u{301}", "\u{200D}", "\u{FE0F}",
-                      "👩🏽‍💻", "🏽", "🇹🇷", "“", "—", "\u{600}", "\u{6DD}", "سلام", "\u{64E}", "नमस्ते", "\u{93F}", "\u{D4E}", "\u{110BD}", "漢字", "한", "\u{1161}", "\u{1C}", "\u{0}", "\u{200B}", "\u{FEFF}"]
+                      "👩🏽‍💻", "🏽", "🇹🇷", "“", "—", "\u{600}", "\u{6DD}", "سلام", "\u{64E}", "नमस्ते", "\u{93F}", "\u{D4E}", "\u{110BD}", "\u{E33}", "\u{EB3}", "漢字", "한", "\u{1161}", "\u{1C}", "\u{0}", "\u{200B}", "\u{FEFF}"]
         var random = SystemRandomNumberGenerator()
         for _ in 0..<20_000 {
             let text = (0..<Int.random(in: 0...9, using: &random)).map { _ in pieces.randomElement(using: &random)! }.joined()

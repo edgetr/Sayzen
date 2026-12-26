@@ -58,7 +58,8 @@ struct UsageStatistics: Equatable {
     }
     private static func charactersWords(_ text: String) -> Int { text.split(whereSeparator: \.isWhitespace).count }
     private static func joinsPrevious(_ scalar: Unicode.Scalar) -> Bool {
-        scalar.value == 0x200D || scalar.properties.isGraphemeExtend || scalar.properties.generalCategory == .spacingMark || scalar.properties.isEmojiModifier
+        // U+0E33 and U+0EB3: Thai and Lao vowels that join although they are letters.
+        [0x200D, 0x0E33, 0x0EB3].contains(scalar.value) || scalar.properties.isGraphemeExtend || scalar.properties.generalCategory == .spacingMark || scalar.properties.isEmojiModifier
     }
     private static func mayTakeInNext(_ scalar: Unicode.Scalar) -> Bool {
         (0x0600..<0x1100).contains(scalar.value) || (0x11000..<0x12000).contains(scalar.value)

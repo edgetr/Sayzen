@@ -87,7 +87,7 @@ export function Status({ tone, children }: { tone: "success" | "warning" | "dang
   return <Chip tone={tone}>{children}</Chip>;
 }
 
-/** A section on its way: its code (the shell's fallback) or the answers its layout depends on. */
+/** A section waiting for the answers its layout depends on. */
 export function SectionLoading() {
   return <div className="flex h-40 items-center justify-center text-muted"><Spinner size={18} /></div>;
 }

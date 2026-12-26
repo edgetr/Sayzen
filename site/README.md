@@ -6,7 +6,7 @@ The rules for these pages are in `docs/agents/design.md`, under "What a screen m
 
 ## Two looks
 
-- **Homepage and privacy policy:** `style.css` and `landing.js` (the menu, the dictation demo, the feature windows), with the paintings and sounds in `assets/`. `lake-phone.webp` and `night-phone.webp` are the parts of the paintings a screen up to 600px wide shows (`lake.webp` cut to 1004px from x 588, `night.webp` to 1230px from x 113, WebP quality 85): cut them again when a painting, its size or its position on phones changes.
+- **Homepage and privacy policy:** `style.css` and `landing.js` (the menu, the dictation demo, the feature windows), with the paintings and sounds in `assets/`. `lake-phone.webp` and `night-phone.webp` are the parts of the paintings a screen up to 600px wide shows (`lake.webp` cut to 1064px from x 535, `night.webp` to 1230px from x 113, WebP quality 85): cut them again when a painting, its size or its position on phones changes.
 - **Docs, download and not found:** `styles.css`, whose tokens are the app's (`web/src/styles/accent.css` and `tokens.css`; change them together), `theme.js` (in `<head>`: light or dark and the accent, remembered in `localStorage`, following the system until chosen) and `site.js` (the accent popover and the light or dark button).
 
 Everything holds at 390px wide with no horizontal scroll.

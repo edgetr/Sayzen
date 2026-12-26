@@ -1,7 +1,9 @@
-// The rows of the Notes list (index.tsx). A library of notes grows without end and the list holds all of it, so rows
-// are drawn as the list is scrolled to them; an empty item keeps the height of the rest, so the scrollbar is true.
-import { memo, useEffect, useRef, useState } from "react";
+// The rows of the Notes list (index.tsx). A library of notes grows without end and the list holds all of it, so the
+// screen opens with the rows near the top and draws the rest while the page is idle, or at once where the list is
+// scrolled to. Until then an empty item keeps their height, so the scrollbar doesn't move.
+import { memo, startTransition, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { whenIdle } from "@/lib/preload";
 import { cx } from "@/ui";
 import type { NoteItem } from "./types";
 
@@ -29,18 +31,44 @@ function shortWhen(at: number, now: number, language: string) {
 
 /** Rows drawn at first and added at a time: more than a tall window shows. */
 const STEP = 40;
-/** A row and the gap under it. Every row is two lines cut to the column. */
-const ROW = 59;
+/** A row and the gap under it: two lines cut to the column, or the title alone when there is nothing for the second. */
+const ROW = 59, TITLE_ROW = 40.25;
+const rowHeight = (note: NoteItem) => (note.preview || note.kind !== "note" || note.shared ? ROW : TITLE_ROW);
 /** How far under the list's visible foot rows are drawn ahead of the scroll. */
 const AHEAD = 900;
+
+const Row = memo(function Row({ note, selected, when, place, of, onSelect }: {
+  note: NoteItem; selected: boolean; when: string; place: number; of: number; onSelect: (id: string) => void;
+}) {
+  const { t } = useTranslation("notes");
+  return (
+    <li aria-setsize={of} aria-posinset={place}>
+      <button type="button" onClick={() => onSelect(note.id)} aria-current={selected ? "true" : undefined}
+        className={cx("block w-full rounded-[8px] px-2.5 py-2 text-left transition-colors duration-150", selected ? "bg-tint-strong" : "hover:bg-tint")}>
+        <span className="flex items-baseline justify-between gap-3">
+          <span className={cx("truncate text-[13.5px] font-medium", note.title ? "text-ink" : "text-muted")}>{note.title || t("untitled")}</span>
+          <time className="sz-label shrink-0" dateTime={new Date(note.updated_at).toISOString()}>{when}</time>
+        </span>
+        <span className="mt-0.5 flex items-baseline gap-2.5">
+          {note.kind !== "note" && <span className="sz-label shrink-0 !text-ink-2">{t(`kind.${note.kind}`)}</span>}
+          {note.shared && <span className="sz-label shrink-0 !text-ink-2">{t("share.shared")}</span>}
+          <span className="truncate text-[12.5px] text-muted">{note.preview}</span>
+        </span>
+      </button>
+    </li>
+  );
+});
 
 export const NoteList = memo(function NoteList({ notes, selected, now, onSelect }: {
   notes: NoteItem[]; selected: string | null; now: number; onSelect: (id: string) => void;
 }) {
-  const { t, i18n } = useTranslation("notes");
+  const { i18n } = useTranslation("notes");
   const [drawn, setDrawn] = useState(STEP);
   const rest = useRef<HTMLLIElement>(null);
-  const waiting = notes.length - drawn;
+  const waiting = notes.length > drawn;
+  useEffect(() => {
+    if (waiting) return whenIdle(() => startTransition(() => setDrawn(count => count + 2 * STEP)));
+  }, [drawn, waiting]);
   // Watched again after each step, so a jump to the end goes on until the rows reach what is in view.
   useEffect(() => {
     const element = rest.current;
@@ -53,28 +81,15 @@ export const NoteList = memo(function NoteList({ notes, selected, now, onSelect 
     }, { root: scroller, rootMargin: `0px 0px ${AHEAD}px 0px` });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [drawn, waiting > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [drawn, waiting]);
 
   return (
     <ul className="flex flex-col gap-0.5">
       {notes.slice(0, drawn).map((note, index) => (
-        <li key={note.id} aria-setsize={notes.length} aria-posinset={index + 1}>
-          <button type="button" onClick={() => onSelect(note.id)} aria-current={note.id === selected ? "true" : undefined}
-            className={cx("block w-full rounded-[8px] px-2.5 py-2 text-left transition-colors duration-150",
-              note.id === selected ? "bg-tint-strong" : "hover:bg-tint")}>
-            <span className="flex items-baseline justify-between gap-3">
-              <span className={cx("truncate text-[13.5px] font-medium", note.title ? "text-ink" : "text-muted")}>{note.title || t("untitled")}</span>
-              <time className="sz-label shrink-0" dateTime={new Date(note.updated_at).toISOString()}>{shortWhen(note.updated_at, now, i18n.language)}</time>
-            </span>
-            <span className="mt-0.5 flex items-baseline gap-2.5">
-              {note.kind !== "note" && <span className="sz-label shrink-0 !text-ink-2">{t(`kind.${note.kind}`)}</span>}
-              {note.shared && <span className="sz-label shrink-0 !text-ink-2">{t("share.shared")}</span>}
-              <span className="truncate text-[12.5px] text-muted">{note.preview}</span>
-            </span>
-          </button>
-        </li>
+        <Row key={note.id} note={note} selected={note.id === selected} when={shortWhen(note.updated_at, now, i18n.language)}
+          place={index + 1} of={notes.length} onSelect={onSelect} />
       ))}
-      {waiting > 0 && <li ref={rest} aria-hidden style={{ height: waiting * ROW - 2 }} />}
+      {waiting && <li ref={rest} aria-hidden style={{ height: notes.slice(drawn).reduce((height, note) => height + rowHeight(note), -2) }} />}
     </ul>
   );
 });

@@ -72,8 +72,8 @@ export function MeetingFacts({ info, noteId }: { info: MeetingInfo; noteId?: str
 
 /** What was said, folded away until opened; a search keeps the turns that hold every word. `recordedBy` names who
  *  recorded someone else's meeting: their microphone's turns are theirs, never the person's "You".
- *  A long meeting has over a thousand turns: they are drawn once it is first opened, and typing elsewhere in the note
- *  doesn't draw them again. */
+ *  A long meeting has over a thousand turns: they are drawn once it is first opened, and a key typed elsewhere in the
+ *  note doesn't draw them again (a save does, with the meeting it brings back). */
 export const MeetingTranscript = memo(function MeetingTranscript({ info, recordedBy }: { info: MeetingInfo; recordedBy?: string }) {
   const { t } = useTranslation("notes");
   const [query, setQuery] = useState("");
