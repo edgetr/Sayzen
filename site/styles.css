@@ -290,7 +290,21 @@ article td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); co
 
 /* Docs: the sidebar is a column of plain rows, like the app's. */
 .docs { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 48px; padding-top: clamp(32px, 5vw, 56px); padding-bottom: clamp(56px, 7vw, 88px); }
-.docs .side { position: sticky; top: 72px; align-self: start; display: grid; gap: 1px; }
+.topics-toggle { display: none; }
+.docs .side {
+  position: sticky;
+  top: 72px;
+  align-self: start;
+  display: grid;
+  gap: 1px;
+  /* Leave room for the header, the initial gap before the sidebar sticks and the focus ring. */
+  max-height: calc(100dvh - 128px);
+  overflow-y: auto;
+  scroll-padding-block: 4px;
+  scrollbar-width: thin;
+  padding: 4px;
+  margin: -4px;
+}
 .docs .side h4 { margin: 16px 0 4px; padding: 0 10px; color: var(--faint); font: 450 12px/1.4 var(--text); }
 .docs .side h4:first-child { margin-top: 0; }
 .docs .side a { display: flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: 8px; color: var(--ink-2); font: 500 14px/1.3 var(--text); text-decoration: none; }
@@ -351,9 +365,34 @@ article td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); co
 @media (max-width: 940px) {
   .install > .wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .docs, .get-card { grid-template-columns: minmax(0, 1fr); }
-  .docs { gap: 28px; }
-  .docs .side { position: static; display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -10px; }
-  .docs .side h4 { display: none; }
+  .docs { gap: 20px; padding-top: 16px; }
+  .topics-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 16px;
+    background: var(--tint);
+    border: 0;
+    border-radius: 8px;
+    font: 500 14px/1.4 var(--text);
+    cursor: pointer;
+  }
+  .topics-toggle::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border: solid var(--muted);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .topics-toggle[aria-expanded='true']::after { transform: translateY(2px) rotate(225deg); }
+  .topics-toggle[aria-expanded='false'] + .side { display: none; }
+  .docs .side { position: static; max-height: none; overflow: visible; }
+  .topics-toggle + .side a { min-height: 40px; }
+  /* Keep the compact link list until the disclosure is available, including without JS. */
+  .docs .side:first-child { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -10px; padding: 0; }
+  .docs .side:first-child h4 { display: none; }
   .get .app-icon { order: -1; width: 72px; height: 72px; }
 }
 @media (max-width: 640px) {
