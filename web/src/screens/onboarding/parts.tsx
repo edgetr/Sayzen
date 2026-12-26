@@ -6,13 +6,21 @@ import sayzenIcon from "@/assets/icon.png";
 import { Button, cx, Kbd } from "@/ui";
 import { EASE, EASE_IN_OUT, reducedMotion } from "./motion";
 
+function useStepHeading() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Moving to a step moves focus to its title, so screen readers announce where the person is.
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
+  return heading;
+}
+
 /** The first and last screens: Sayzen's icon, a headline and what follows it, in the middle of the window. */
 export function Intro({ title, children, footer }: { title: ReactNode; children?: ReactNode; footer: ReactNode }) {
+  const heading = useStepHeading();
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <div className="flex flex-1 flex-col items-center justify-center pb-10 text-center">
         <img alt="" src={sayzenIcon} draggable={false} className="size-24" />
-        <h1 className="mt-6 text-[34px] leading-[1.15] font-semibold tracking-[-0.025em] text-ink">{title}</h1>
+        <h1 ref={heading} tabIndex={-1} aria-live="polite" className="mt-6 focus:outline-none text-[34px] leading-[1.15] font-semibold tracking-[-0.025em] text-ink">{title}</h1>
         {children}
       </div>
       {footer}
@@ -22,9 +30,7 @@ export function Intro({ title, children, footer }: { title: ReactNode; children?
 
 /** One onboarding step: a sentence-case headline, a line of context, the step's content and its footer. */
 export function StepFrame({ title, description, children, footer }: { title: ReactNode; description?: ReactNode; children?: ReactNode; footer: ReactNode }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  // Moving to a step moves focus to its title, so screen readers announce where the person is.
-  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
+  const heading = useStepHeading();
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="pb-8 [@media(max-height:760px)]:pb-5">

@@ -1,3 +1,4 @@
+import { useActionFocus } from "@/lib/useActionFocus";
 import { invoke } from "@/lib/bridge";
 import { useShared, type AccountStatus } from "@/lib/shared";
 import { Button, Section, SettingRow, Spinner } from "@/ui";
@@ -10,7 +11,11 @@ export default function Account() {
   const run = useRun();
   const [busy, during] = useBusy();
   const { account, state } = useShared();
-  const act = (command: string) => during(command, () => run(() => invoke<AccountStatus>(command)));
+  const { action, remember } = useActionFocus(!!account?.signing_in || !!busy);
+  const act = (command: string) => {
+    remember();
+    return during(command, () => run(() => invoke<AccountStatus>(command)));
+  };
 
   return (
     <>
@@ -25,7 +30,7 @@ export default function Account() {
                 description={state === "failed" ? t("account.server_refused") : undefined}
                 control={<>
                   {state === "connecting" && <Status tone="plain">{t("account.connecting")}</Status>}
-                  <Button loading={busy === "account_sign_out"} onClick={() => act("account_sign_out")}>{t("account.sign_out")}</Button>
+                  <Button ref={action} loading={busy === "account_sign_out"} onClick={() => act("account_sign_out")}>{t("account.sign_out")}</Button>
                 </>}
               />
             ) : (
@@ -34,8 +39,8 @@ export default function Account() {
                 description={t("account.sign_in_note")}
                 control={account.signing_in ? <>
                   <Status tone="plain">{t("account.signing_in")}</Status>
-                  <Button variant="ghost" onClick={() => act("account_cancel_sign_in")}>{t("account.cancel")}</Button>
-                </> : <Button variant="primary" loading={busy === "account_sign_in"} onClick={() => act("account_sign_in")}>{t(account.expired ? "account.sign_in_again" : "account.sign_in")}</Button>}
+                  <Button ref={action} variant="ghost" onClick={() => act("account_cancel_sign_in")}>{t("account.cancel")}</Button>
+                </> : <Button ref={action} variant="primary" loading={busy === "account_sign_in"} onClick={() => act("account_sign_in")}>{t(account.expired ? "account.sign_in_again" : "account.sign_in")}</Button>}
               />
             )}
           </Section>

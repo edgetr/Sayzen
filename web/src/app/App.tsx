@@ -57,6 +57,16 @@ export function App() {
   }), []);
 
   const ready = !!profile?.has_completed_onboarding;
+  // Leaving setup replaces its entire window. The selected sidebar item is present
+  // even if the destination page still has to load.
+  const leavingSetup = useRef(false);
+  useEffect(() => {
+    if (leavingSetup.current && ready && document.activeElement === document.body) {
+      document.querySelector<HTMLElement>('nav [aria-current="page"]')?.focus();
+    }
+    leavingSetup.current = onboarding;
+  }, [onboarding, ready]);
+
   // ⌘1 to ⌘9 open the sidebar's numbered screens and ⌘, opens Settings (Ctrl on Windows). Handled here, in the page,
   // so both engines have them without a menu of their own.
   useEffect(() => {

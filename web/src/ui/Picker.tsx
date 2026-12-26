@@ -57,7 +57,7 @@ export function Picker({ label, value, groups, more, onChange, disabled, classNa
     if (to !== undefined) { event.preventDefault(); all[to]?.focus(); }
     else if (event.key === "Escape" || event.key === "Tab") { event.preventDefault(); event.stopPropagation(); dismiss(); }
   };
-  const row = "flex h-8 w-full shrink-0 items-center gap-2 rounded-[6px] pr-3 pl-2 text-left text-[13.5px] transition-colors duration-100 hover:bg-tint focus-visible:bg-tint focus-visible:outline-none";
+  const row = "flex h-8 w-full shrink-0 items-center gap-2 rounded-[6px] pr-3 pl-2 text-left text-[13.5px] transition-colors duration-100 hover:bg-tint focus-visible:bg-tint focus-visible:-outline-offset-2";
   const option = (item: PickerOption) => (
     <button key={item.value} type="button" role="menuitemradio" aria-checked={item.value === value} tabIndex={-1} className={cx(row, "text-ink")}
       onClick={() => { dismiss(); if (item.value !== value) onChange(item.value); }}>

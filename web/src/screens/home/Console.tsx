@@ -119,7 +119,7 @@ export function Console({ home }: { home: AssistantHome | undefined }) {
             <textarea
               rows={1} value={text} disabled={!home} onChange={event => setText(event.target.value)} onKeyDown={keyDown}
               placeholder={t("composer.placeholder")}
-              className="field-sizing-content max-h-[160px] min-h-[24px] w-full resize-none bg-transparent py-2.5 text-[14.5px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+              className="field-sizing-content max-h-[160px] min-h-[24px] w-full resize-none bg-transparent py-2.5 text-[14.5px] leading-[1.5] text-ink rounded-[5px] placeholder:text-faint"
             />
           </label>
           <div className="flex shrink-0 items-center gap-2 pb-1.5">

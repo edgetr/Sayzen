@@ -149,7 +149,7 @@ export function Ask({ thread, onAsk, onStop, onUndo }: {
             <span className="sr-only">{t("ask.placeholder")}</span>
             <textarea
               ref={box} rows={1} value={text} onChange={event => setText(event.target.value)} onKeyDown={keyDown} placeholder={placeholder}
-              className={cx("field-sizing-content max-h-[140px] min-h-[24px] w-full resize-none bg-transparent py-2 text-[14.5px] leading-[1.5] text-ink outline-none placeholder:text-faint",
+              className={cx("field-sizing-content max-h-[140px] min-h-[24px] w-full resize-none bg-transparent py-2 text-[14.5px] leading-[1.5] text-ink rounded-[5px] placeholder:text-faint",
                 dictation !== "idle" && dictation !== "starting" && "placeholder:text-accent-ink")}
             />
           </label>

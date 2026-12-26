@@ -2,7 +2,7 @@
    a checklist's box is drawn in the accent once it is ticked. */
 .sz-note-editor {
   min-height: 240px;
-  outline: none;
+  border-radius: 5px;
   font-size: 16px;
   line-height: 1.65;
   color: var(--color-ink);

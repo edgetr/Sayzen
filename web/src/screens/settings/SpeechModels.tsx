@@ -116,7 +116,7 @@ export function SpeechModels() {
               aria-expanded={othersOpen}
               aria-controls="sz-other-whisper-models"
               onClick={() => setOthersOpen(open => !open)}
-              className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-tint focus-visible:bg-tint focus-visible:outline-none"
+              className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-tint focus-visible:bg-tint focus-visible:-outline-offset-2"
             >
               <span className="flex-1 text-[13.5px] font-medium text-ink">{t(primary.length ? "ai.other_models" : "ai.whisper_models")}</span>
               <RiArrowDownSLine size={18} aria-hidden className={cx("text-muted transition-transform", othersOpen && "rotate-180")} />

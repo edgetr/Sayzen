@@ -108,7 +108,7 @@ p, li, dd { text-wrap: pretty; }
 p { margin: 0; }
 p + p { margin-top: 0.8em; }
 button { font: inherit; color: inherit; }
-code { padding: 0.1em 0.36em; border-radius: 5px; background: var(--tint-strong); font: 0.88em/1.4 var(--mono); }
+code { overflow-wrap: anywhere; padding: 0.1em 0.36em; border-radius: 5px; background: var(--tint-strong); font: 0.88em/1.4 var(--mono); }
 
 /* A block of code scrolls sideways inside itself on a narrow screen instead of widening the page. */
 pre { overflow-x: auto; margin: 1.2em 0; padding: 14px 16px; border-radius: 10px; background: var(--tint); }
@@ -144,7 +144,7 @@ pre code { padding: 0; background: none; font-size: 13.5px; line-height: 1.55; }
 .top.wrap { max-width: none; background: var(--paper); box-shadow: inset 0 -1px 0 var(--line); }
 .top-in {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 4px 18px;
@@ -406,6 +406,14 @@ article td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); co
   .brand span { font-size: 14.5px; }
   .button.small { padding: 0 10px; font-size: 13px; }
   .doc-cards { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 380px) {
+  /* Keep the home link's name when only its icon fits beside Download. */
+  .top-in { gap: 4px; }
+  .top .brand { justify-content: center; width: 24px; height: 32px; }
+  .top .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .top nav a { padding-inline: 3px; }
+  .top .button.small { padding-inline: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

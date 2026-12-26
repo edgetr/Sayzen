@@ -42,6 +42,21 @@ try {
   assert(await focused(word));
   await key("Escape");
   assert(await focused(add));
+  for (let pass = 0; pass < 2; pass++) {
+    await key("Shift+Tab");
+    assert(await focused(more));
+    await key("ArrowDown");
+    assert(await focused(page.getByRole("menuitem", { name: /Wispr Flow/ })));
+    await key("Enter");
+    await sheet.getByRole("checkbox").first().waitFor();
+    assert(await focused(sheet.getByRole("button", { name: "Cancel" })), "loading a fresh preview keeps focus inside");
+    await key("Shift+Tab");
+    assert(await focused(sheet.getByRole("checkbox").last()));
+    await key("Escape");
+    assert(await focused(more));
+    await key("Tab");
+  }
+  console.log("Wispr Flow preview keeps focus through close and reopen");
   await key("Control+8");
   await main.getByRole("heading", { name: "History", exact: true }).waitFor();
   console.log("Menu focus and draft survive keyboard and engine navigation");
@@ -63,6 +78,56 @@ try {
     assert.equal(await page.locator('[role="tab"]:focus').count(), 0);
   }
   console.log("Arrows, wrap, Home, End and Tab track the selected panel");
+
+  await page.goto(base + "?screen=insights");
+  await main.getByRole("tab", { selected: true }).press("Tab");
+  const chart = main.getByRole("slider");
+  assert(await focused(chart));
+  for (const [press, index] of [["End", 29], ["ArrowLeft", 28], ["Home", 0]]) {
+    await key(press);
+    const row = await main.getByRole("row").nth(index).locator("th,td").allTextContents();
+    assert.equal(await chart.getAttribute("aria-valuetext"), row.join(", "));
+  }
+  await key("Shift+Tab");
+  assert(await focused(main.getByRole("tab", { selected: true })));
+  console.log("Daily values by keyboard match the accessible table");
+
+  await page.goto(base + "?screen=notes&platform=windows");
+  const searchNotes = main.getByRole("searchbox");
+  await searchNotes.waitFor();
+  assert.equal(await page.getByRole("button", { name: "Notes", exact: true }).getAttribute("aria-keyshortcuts"), "Control+2");
+  const toggleList = main.getByRole("button", { name: /the list/ });
+  const initialNotes = await main.locator("[data-note]").count();
+  await searchNotes.press("Control+Backslash");
+  assert(await focused(toggleList));
+  await key("Enter");
+  await searchNotes.press("Tab");
+  await key("Tab");
+  await key("Enter");
+  await page.waitForFunction(() => document.activeElement.hasAttribute("aria-current"));
+  await more.press("ArrowDown");
+  await key("Enter");
+  assert(await focused(sheet.getByRole("button", { name: "Cancel" })));
+  assert(await sheet.getAttribute("aria-describedby"));
+  await key("Tab");
+  await key("Enter");
+  await page.waitForFunction(() => document.activeElement.matches("[data-note][aria-current]"));
+  assert.equal(await main.locator("[data-note]").count(), initialNotes - 1);
+  console.log("Hiding the Notes list and deleting its selection restore keyboard focus");
+
+  await page.goto(base + "?screen=settings/account&account=in");
+  await main.getByRole("button", { name: "Sign out" }).press("Enter");
+  const signIn = main.getByRole("button", { name: "Sign in", exact: true });
+  await signIn.waitFor();
+  assert(await focused(signIn));
+  await key("Enter");
+  const cancelSignIn = main.getByRole("button", { name: "Cancel", exact: true });
+  await cancelSignIn.waitFor();
+  assert(await focused(cancelSignIn));
+  await key("Enter");
+  await signIn.waitFor();
+  assert(await focused(signIn));
+  console.log("Account actions pass focus to the next available action");
 
   await page.goto(base + "?screen=settings/connections");
   const handles = main.locator(".cursor-grab");
@@ -243,6 +308,13 @@ try {
     assert(await focused(toggle));
   }
   await mobile.goto("https://site.invalid/docs.html");
+  await mobile.setViewportSize({ width: 320, height: 760 });
+  assert(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const accent = mobile.locator("[data-accent-trigger]");
+  await accent.press("Enter");
+  assert(await focused(mobile.getByRole("menuitemradio", { checked: true })));
+  await mobile.keyboard.press("Escape");
+  assert(await focused(accent));
   const topics = mobile.locator(".topics-toggle");
   await topics.tap();
   await topics.evaluate(button => button.blur());

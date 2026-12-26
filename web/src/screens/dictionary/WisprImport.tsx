@@ -26,21 +26,24 @@ export function WisprImport({ open, onClose, onImported, terms }: { open: boolea
   const isKnownWord = (item: Preview["dictionary"][number]) => known.has(fold(item.replacement || item.phrase)) && (!item.replacement || known.has(fold(item.phrase)));
 
   useEffect(() => {
-    if (!open) return;
-    setPreview(null); setError(null);
+    // The dialog keeps its own exit frame. Don't reopen on a control from the old preview.
+    if (!open) { setPreview(null); setError(null); return; }
+    let currentRequest = true;
     Promise.all([invoke<Preview>("get_wisprflow_preview"), invoke<{ trigger: string }[]>("get_snippets").catch(() => [])]).then(([value, current]) => {
+      if (!currentRequest) return;
       const triggers = new Set(current.map(item => fold(item.trigger)));
       setExistingTriggers(triggers);
       setPreview(value);
       setWords(new Set(value.dictionary.filter(item => !isKnownWord(item)).map(item => item.phrase)));
       setSnippets(new Set(value.snippets.filter(item => !triggers.has(fold(item.trigger))).map(item => item.trigger)));
-    }, failure => setError(errorMessage(failure)));
+    }, failure => { if (currentRequest) setError(errorMessage(failure)); });
+    return () => { currentRequest = false; };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = (set: Set<string>, update: (next: Set<string>) => void, value: string, on: boolean) => {
     const next = new Set(set); if (on) next.add(value); else next.delete(value); update(next);
   };
-  const chosen = words.size + snippets.size;
+  const chosen = preview ? words.size + snippets.size : 0;
 
   const run = async () => {
     setBusy(true);
@@ -82,7 +85,7 @@ export function WisprImport({ open, onClose, onImported, terms }: { open: boolea
         <Button variant="primary" loading={busy} disabled={!preview || chosen === 0} onClick={run}>{t("import.confirm", { count: chosen })}</Button>
       </>}
     >
-      {error && <div className="mb-4"><Callout tone="danger">{error}</Callout></div>}
+      {error && <div role="alert" className="mb-4"><Callout tone="danger">{error}</Callout></div>}
       {!preview && !error && <div className="flex justify-center py-10 text-muted"><Spinner size={20} /></div>}
       {preview && (
         <>

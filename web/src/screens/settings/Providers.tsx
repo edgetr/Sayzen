@@ -243,7 +243,7 @@ function OpenRouterSearch({ selected, onChoose }: { selected: string; onChoose: 
                     type="button"
                     aria-current={model.id === selected || undefined}
                     onClick={() => pick(model.id)}
-                    className="flex w-full items-center gap-3 px-3.5 py-2 text-left transition-colors hover:bg-tint focus-visible:bg-tint focus-visible:outline-none"
+                    className="flex w-full items-center gap-3 px-3.5 py-2 text-left transition-colors hover:bg-tint focus-visible:bg-tint focus-visible:-outline-offset-2"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] text-ink">{model.name}</span>
