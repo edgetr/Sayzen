@@ -297,15 +297,22 @@ enum SayzenVersion {
             return settings
         case "get_history":
             let page = max(1, args["page"] as? Int ?? 1), limit = max(1, min(200, args["limit"] as? Int ?? 50))
-            let all = try sessionGroups(kind: args["kind"]), offset = page > all.count / limit + 1 ? all.count : min((page - 1) * limit, all.count), end = min(offset + limit, all.count)
+            let all = try sessions(kind: args["kind"]), offset = page > all.count / limit + 1 ? all.count : min((page - 1) * limit, all.count), end = min(offset + limit, all.count)
             return ["sessions": all[offset..<end].map(historySession), "pagination": ["has_more": end < all.count, "page": page, "limit": limit, "total": all.count]]
         case "get_session_detail":
-            guard let id = UUID(uuidString: string("sessionId")), let group = sessionGroups.first(where: { ($0.first?.sessionID ?? $0.first?.id) == id }) else { throw LocalCommandError(message: "Session not found", code: "missing") }
-            return historySession(group)
+            guard let id = UUID(uuidString: string("sessionId")), let session = model.historyIndex.session(id) else { throw LocalCommandError(message: "Session not found", code: "missing") }
+            return historySession(session)
         case "search_transcripts":
             let query = string("query").trimmingCharacters(in: .whitespacesAndNewlines)
             let limit = max(1, min(200, args["limit"] as? Int ?? 15))
-            return Array(try sessionGroups(kind: args["kind"]).filter { group in query.isEmpty || group.contains { $0.text.localizedCaseInsensitiveContains(query) || $0.answer.localizedCaseInsensitiveContains(query) } }.prefix(limit)).map(historySession)
+            let history = model.history
+            // Stops at the last result asked for, instead of reading all of History for the first few.
+            var found: [[String: Any]] = []
+            for session in try sessions(kind: args["kind"]) where found.count < limit {
+                guard query.isEmpty || session.entries.contains(where: { history[$0].text.localizedCaseInsensitiveContains(query) || history[$0].answer.localizedCaseInsensitiveContains(query) }) else { continue }
+                found.append(historySession(session))
+            }
+            return found
         case "delete_history_session":
             guard let id = UUID(uuidString: string("sessionId")) else { throw LocalCommandError(message: "Invalid session ID") }
             try model.deleteSessionChecked(id); onEvent?("history-updated", null); return nil
@@ -327,7 +334,7 @@ enum SayzenVersion {
         case "get_analytics": return analytics()
         case "get_analytics_daily": return dailyAnalytics()
         case "get_device_analytics":
-            let grouped = Dictionary(grouping: sessionGroups.compactMap { $0.min(by: { $0.date < $1.date }) }.filter { $0.sourceName != nil }) { $0.sourceName! }
+            let grouped = Dictionary(grouping: sessionStarts.filter { $0.sourceName != nil }) { $0.sourceName! }
             return ["apps": grouped.map { ["app_name": $0.key, "sessions": $0.value.count] }.sorted { ($0["sessions"] as? Int ?? 0) > ($1["sessions"] as? Int ?? 0) }]
         case "get_analytics_rank": throw LocalCommandError(message: "Rankings are not available in Sayzen.")
         case "get_dictionary": return dictionary
@@ -700,9 +707,10 @@ enum SayzenVersion {
         default: throw LocalCommandError(message: "Unknown settings change", code: "unsupported")
         }
     }
-    private func historySession(_ turns: [HistoryEntry]) -> [String: Any] {
-        guard let first = turns.min(by: { $0.date < $1.date }) else { return ["session": [:], "entries": []] }
-        let formatter = ISO8601DateFormatter(), id = (first.sessionID ?? first.id).uuidString
+    private static let isoDates = ISO8601DateFormatter()
+    private func historySession(_ session: HistoryIndex.Session) -> [String: Any] {
+        let turns = session.entries.map { model.history[$0] }, first = model.history[session.first]
+        let formatter = Self.isoDates, id = session.id.uuidString
         var rows: [(date: Date, order: Int, value: [String: Any])] = []
         func append(_ value: [String: Any], at date: Date) { rows.append((date, rows.count, value)) }
         let ordered = turns.sorted { $0.date < $1.date }
@@ -751,7 +759,7 @@ enum SayzenVersion {
             }
         }
         let entries = rows.sorted { $0.date != $1.date ? $0.date < $1.date : $0.order < $1.order }.map(\.value)
-        return ["session": ["id": id, "created_at": formatter.string(from: first.date), "mode": Self.kind(of: turns),
+        return ["session": ["id": id, "created_at": formatter.string(from: first.date), "mode": session.kind,
                             "status": ordered.last?.error == nil ? "completed" : "failed", "app_name": first.sourceName ?? "Sayzen", "app_icon_path": first.sourceBundleID.flatMap { applicationIcon?($0) } as Any? ?? null,
                             "audio_duration_ms": Int(turns.reduce(0) { $0 + max(0, $1.duration.isFinite ? $1.duration : 0) } * 1000),
                             "running": model.isRunningCommand(sessionID: id)], "entries": entries]
@@ -779,23 +787,27 @@ enum SayzenVersion {
         return context.isEmpty ? nil : context
     }
     private func analytics() -> [String: Any] {
-        let days = Set(model.history.map { Calendar.current.startOfDay(for: $0.date) }).count
-        let duration = model.history.reduce(0) { $0 + max(0, $1.duration.isFinite ? $1.duration : 0) }
+        let history = model.history
+        // Each entry's words and day are worked out once for everything below: counting the words of a long History is
+        // most of the work.
+        let words = history.map { UsageStatistics.words($0.text) }, days = UsageStatistics.activeDays(history)
+        let total = words.reduce(0, +), dictationWords = zip(history, words).reduce(0) { $0 + ($1.0.mode == .dictation ? $1.1 : 0) }
+        let duration = history.reduce(0) { $0 + max(0, $1.duration.isFinite ? $1.duration : 0) }
         // Speed and time saved count spoken dictations only (UsageStatistics says why).
-        let usage = model.usage
-        let groups = sessionGroups, commands = groups.filter { $0.first?.mode == .assistant }.count
-        let dictationWords = model.history.filter { $0.mode == .dictation }.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count }
-        return ["words_count": ["totals_usage": model.totalWords, "dictation": dictationWords, "commands": model.totalWords - dictationWords],
+        let usage = UsageStatistics(history: history, written: words)
+        let sessions = model.historyIndex.sessions, commands = sessions.filter { history[$0.entries[0]].mode == .assistant }.count
+        return ["words_count": ["totals_usage": total, "dictation": dictationWords, "commands": total - dictationWords],
                 "duration": ["speech_total_ms": Int(duration * 1000), "non_empty_total_ms": Int(duration * 1000), "dictation_ms": Int(usage.speakingSeconds * 1000)],
                 "productivity": ["words_per_minute": usage.wordsPerMinute, "time_saved_ms": Int(usage.timeSavedSeconds * 1000), "typing_wpm": UsageStatistics.typingWPM, "dictations_counted": usage.dictations],
-                "engagement": ["current_day_streak": UsageStatistics.currentStreak(model.history), "active_days_total": days, "best_day_streak": bestDayStreak],
-                "quality": ["command_usage_rate": groups.isEmpty ? 0.0 : Double(commands) / Double(groups.count)], "sessions": ["total": groups.count, "command": commands, "dictation": groups.count - commands]]
+                "engagement": ["current_day_streak": UsageStatistics.currentStreak(days), "active_days_total": days.count, "best_day_streak": UsageStatistics.bestStreak(days)],
+                "quality": ["command_usage_rate": sessions.isEmpty ? 0.0 : Double(commands) / Double(sessions.count)], "sessions": ["total": sessions.count, "command": commands, "dictation": sessions.count - commands]]
     }
     private func dailyAnalytics() -> [[String: Any]] {
-        let grouped = Dictionary(grouping: model.history) { Calendar.current.startOfDay(for: $0.date) }
+        var dayOf = UsageStatistics.DayFinder()
+        let grouped = Dictionary(grouping: model.history) { dayOf($0.date) }
         return grouped.sorted { $0.key < $1.key }.map { day, entries in
             let components = Calendar.current.dateComponents([.year, .month, .day], from: day)
-            return ["date": String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0), "words": entries.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count }, "sessions": Set(entries.map { $0.sessionID ?? $0.id }).count, "speech_ms": Int(entries.reduce(0) { $0 + max(0, $1.duration.isFinite ? $1.duration : 0) } * 1000)]
+            return ["date": String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0), "words": entries.reduce(0) { $0 + UsageStatistics.words($1.text) }, "sessions": Set(entries.map { $0.sessionID ?? $0.id }).count, "speech_ms": Int(entries.reduce(0) { $0 + max(0, $1.duration.isFinite ? $1.duration : 0) } * 1000)]
         }
     }
     /// Called once for a real recording's captured foreground target, including when activity saving is disabled.
@@ -897,7 +909,7 @@ enum SayzenVersion {
                   identity["platform"] == "macos", identity["kind"] == "bundle_id", let count = row["uses"] as? Int, count > 0 else { continue }
             apps[bundleID] = ["identity": identity, "name": row["name"] as? String ?? bundleID, "uses": count, "last_used_at": row["last_used_at"] as? String ?? ""]
         }
-        let historical = Dictionary(grouping: sessionGroups.compactMap { $0.min(by: { $0.date < $1.date }) }.filter { $0.sourceBundleID != nil }) { $0.sourceBundleID! }
+        let historical = Dictionary(grouping: sessionStarts.filter { $0.sourceBundleID != nil }) { $0.sourceBundleID! }
         for (bundleID, entries) in historical where !bundleID.isEmpty {
             let latest = entries.max { $0.date < $1.date }!
             let prior = apps[bundleID]
@@ -939,11 +951,8 @@ enum SayzenVersion {
         }.sorted { ($0["name"] as? String ?? "").localizedCaseInsensitiveCompare($1["name"] as? String ?? "") == .orderedAscending }
     }
 
-    private var sessionGroups: [[HistoryEntry]] {
-        Dictionary(grouping: model.history) { $0.sessionID ?? $0.id }.values.sorted {
-            ($0.map(\.date).max() ?? .distantPast) > ($1.map(\.date).max() ?? .distantPast)
-        }
-    }
+    /// The entry that began each conversation.
+    private var sessionStarts: [HistoryEntry] { model.historyIndex.sessions.map { model.history[$0.first] } }
     /// Bytes on disk under a folder (or one file), counted without following links.
     nonisolated static func folderSize(_ url: URL) -> Int {
         var directory: ObjCBool = false
@@ -957,26 +966,10 @@ enum SayzenVersion {
         }
         return total
     }
-    /// History's three kinds: dictation, Commands (a held-key question and its follow-ups) and Assistant (a hands-free
-    /// conversation).
-    static func kind(of turns: [HistoryEntry]) -> String {
-        guard let first = turns.min(by: { $0.date < $1.date }) else { return "dictation" }
-        if first.mode == .dictation { return "dictation" }
-        return turns.contains { $0.conversation == true } ? "assistant" : "command"
-    }
-    private func sessionGroups(kind: Any?) throws -> [[HistoryEntry]] {
-        guard let kind, !(kind is NSNull) else { return sessionGroups }
-        guard let value = kind as? String, ["dictation", "command", "assistant"].contains(value) else { throw LocalCommandError(message: "Unknown history kind.") }
-        return sessionGroups.filter { Self.kind(of: $0) == value }
-    }
-    private var bestDayStreak: Int {
-        let days = Set(model.history.map { Calendar.current.startOfDay(for: $0.date) }).sorted()
-        var best = 0, run = 0, previous: Date?
-        for day in days {
-            run = previous.flatMap { Calendar.current.dateComponents([.day], from: $0, to: day).day } == 1 ? run + 1 : 1
-            best = max(best, run); previous = day
-        }
-        return best
+    private func sessions(kind: Any?) throws -> [HistoryIndex.Session] {
+        guard let kind, !(kind is NSNull) else { return model.historyIndex.sessions }
+        guard let value = kind as? String, HistoryIndex.kinds.contains(value) else { throw LocalCommandError(message: "Unknown history kind.") }
+        return model.historyIndex.sessions.filter { $0.kind == value }
     }
 
     /// Dictionary and snippet matching: trim, collapse whitespace, lowercase.

@@ -122,6 +122,40 @@ for (const theme of themes) {
     await page.close();
   }
 
+  // A library of 400 notes: rows are drawn as the list comes to them, by scroll or by keyboard, and none is missed.
+  {
+    const { page, errors } = await open(browser, "", theme);
+    await page.evaluate(() => {
+      const { state, note } = window.__mock.state.notes;
+      for (let i = 0; i < 400; i++) state.notes.push(note(`many-${i}`, `Filed ${i}`, `Text of ${i}`, "note", 60 * 24 * 30 + i));
+      window.__mock.emit("notes-changed", { id: "many-0", source: "person" });
+    });
+    const rows = page.locator("aside li button"), scroller = page.locator("[data-note-scroller]");
+    const total = await page.evaluate(() => window.__mock.state.notes.state.notes.length);
+    await page.waitForFunction(count => document.querySelector("aside li")?.getAttribute("aria-setsize") === String(count), total);
+    assert.ok(await rows.count() < 100, "a long list starts with the rows near the top");
+    const full = await scroller.evaluate(element => element.scrollHeight);
+    // Tab walks on past the rows drawn first.
+    const start = await rows.count();
+    await rows.nth(start - 1).focus();
+    await page.waitForFunction(count => document.querySelectorAll("aside li button").length > count, start);
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.closest("li")?.getAttribute("aria-posinset")), String(start + 1), "Tab goes to the next note");
+    // A jump to the end shows the last note, and the scrollbar was true all along.
+    await scroller.evaluate(element => element.scrollTo({ top: element.scrollHeight }));
+    await page.getByRole("button", { name: /^Filed 399/ }).waitFor();
+    assert.equal(await rows.count(), total, "every note is there");
+    assert.ok(Math.abs(await scroller.evaluate(element => element.scrollHeight) - full) < 12, "the list keeps its height");
+    await page.getByRole("button", { name: /^Filed 399/ }).click();
+    await page.waitForFunction(() => document.querySelector("article input")?.value === "Filed 399");
+    await page.locator("aside input").fill("Filed 27");
+    await page.waitForFunction(() => { const found = [...document.querySelectorAll("aside li button")]; return found.length > 0 && found.every(row => row.textContent.includes("27")); });
+    assert.equal(await page.locator("article input").inputValue(), "Filed 399", "the open note stays while searching");
+    results.push(`${theme}: 400 notes by scroll, keyboard and search`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+
   // Without a key, writing works and the ask box says what asking needs.
   {
     const { page, errors } = await open(browser, "notes=nokey", theme);

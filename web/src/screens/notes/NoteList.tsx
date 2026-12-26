@@ -1,0 +1,80 @@
+// The rows of the Notes list (index.tsx). A library of notes grows without end and the list holds all of it, so rows
+// are drawn as the list is scrolled to them; an empty item keeps the height of the rest, so the scrollbar is true.
+import { memo, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { cx } from "@/ui";
+import type { NoteItem } from "./types";
+
+const SHORT_WHEN = {
+  time: { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+  weekday: { weekday: "short" },
+  day: { day: "numeric", month: "short" },
+} satisfies Record<string, Intl.DateTimeFormatOptions>;
+/** One formatter per language and shape: the list formats every row's time on each 30-second tick. */
+const shortWhenFormats = new Map<string, Intl.DateTimeFormat>();
+function shortWhenFormat(language: string, shape: keyof typeof SHORT_WHEN) {
+  const key = `${language}|${shape}`;
+  let format = shortWhenFormats.get(key);
+  if (!format) shortWhenFormats.set(key, format = new Intl.DateTimeFormat(language, SHORT_WHEN[shape]));
+  return format;
+}
+
+/** 16:05 today, "Mon" this week, "12 Oct" before. */
+function shortWhen(at: number, now: number, language: string) {
+  const date = new Date(at), today = new Date(now);
+  if (date.toDateString() === today.toDateString()) return shortWhenFormat(language, "time").format(date);
+  if (now - at < 6 * 86_400_000) return shortWhenFormat(language, "weekday").format(date);
+  return shortWhenFormat(language, "day").format(date);
+}
+
+/** Rows drawn at first and added at a time: more than a tall window shows. */
+const STEP = 40;
+/** A row and the gap under it. Every row is two lines cut to the column. */
+const ROW = 59;
+/** How far under the list's visible foot rows are drawn ahead of the scroll. */
+const AHEAD = 900;
+
+export const NoteList = memo(function NoteList({ notes, selected, now, onSelect }: {
+  notes: NoteItem[]; selected: string | null; now: number; onSelect: (id: string) => void;
+}) {
+  const { t, i18n } = useTranslation("notes");
+  const [drawn, setDrawn] = useState(STEP);
+  const rest = useRef<HTMLLIElement>(null);
+  const waiting = notes.length - drawn;
+  // Watched again after each step, so a jump to the end goes on until the rows reach what is in view.
+  useEffect(() => {
+    const element = rest.current;
+    const scroller = element?.closest<HTMLElement>("[data-note-scroller]");
+    if (!element || !scroller) return;
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      const missing = scroller.getBoundingClientRect().bottom + AHEAD - element.getBoundingClientRect().top;
+      setDrawn(count => count + Math.max(STEP, Math.ceil(missing / ROW)));
+    }, { root: scroller, rootMargin: `0px 0px ${AHEAD}px 0px` });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [drawn, waiting > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {notes.slice(0, drawn).map((note, index) => (
+        <li key={note.id} aria-setsize={notes.length} aria-posinset={index + 1}>
+          <button type="button" onClick={() => onSelect(note.id)} aria-current={note.id === selected ? "true" : undefined}
+            className={cx("block w-full rounded-[8px] px-2.5 py-2 text-left transition-colors duration-150",
+              note.id === selected ? "bg-tint-strong" : "hover:bg-tint")}>
+            <span className="flex items-baseline justify-between gap-3">
+              <span className={cx("truncate text-[13.5px] font-medium", note.title ? "text-ink" : "text-muted")}>{note.title || t("untitled")}</span>
+              <time className="sz-label shrink-0" dateTime={new Date(note.updated_at).toISOString()}>{shortWhen(note.updated_at, now, i18n.language)}</time>
+            </span>
+            <span className="mt-0.5 flex items-baseline gap-2.5">
+              {note.kind !== "note" && <span className="sz-label shrink-0 !text-ink-2">{t(`kind.${note.kind}`)}</span>}
+              {note.shared && <span className="sz-label shrink-0 !text-ink-2">{t("share.shared")}</span>}
+              <span className="truncate text-[12.5px] text-muted">{note.preview}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+      {waiting > 0 && <li ref={rest} aria-hidden style={{ height: waiting * ROW - 2 }} />}
+    </ul>
+  );
+});

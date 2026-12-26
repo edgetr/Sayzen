@@ -1,9 +1,9 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { useNavigation } from "@/app/navigation";
 import { preloadable } from "@/lib/preload";
 import { useRemembered } from "@/lib/remember";
 import { PageHeader, cx } from "@/ui";
-import { SectionLoading, useT } from "./parts";
+import { useT } from "./parts";
 
 // Each section is its own page inside Settings; the engine can open one directly, e.g. "settings/ai".
 // A section's code is fetched when the pointer or focus reaches its name in the list, not all twelve up front.
@@ -73,11 +73,11 @@ export default function Settings() {
             );
           })}
         </nav>
-        <Suspense fallback={<SectionLoading />}>
-          <div key={current} className="sz-enter min-w-0" style={{ "--sz-enter-time": "220ms" } as CSSProperties}>
-            <Page />
-          </div>
-        </Suspense>
+        {/* No boundary of its own: a section whose code is still on its way keeps what is on screen (App.tsx). A
+            spinner here would stay for React's 300 ms minimum on the first visit, long after the code arrived. */}
+        <div key={current} className="sz-enter min-w-0" style={{ "--sz-enter-time": "220ms" } as CSSProperties}>
+          <Page />
+        </div>
       </div>
     </>
   );

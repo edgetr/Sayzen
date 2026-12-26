@@ -1,5 +1,5 @@
 import { RiAddLine, RiDeleteBinLine, RiLayoutLeftLine, RiMore2Fill, RiUserSharedLine } from "@remixicon/react";
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@/app/navigation";
 import { errorMessage, invoke, listen, platform, type BridgeError } from "@/lib/bridge";
@@ -11,6 +11,7 @@ import { useNow } from "../home/types";
 import { Ask } from "./Ask";
 import { NoteEditor, type Replacement } from "./Editor";
 import { MeetingFacts, MeetingTranscript, meetingInfo } from "./Meeting";
+import { NoteList } from "./NoteList";
 import { AnnotationFrames, annotationInfo } from "./Annotation";
 import { Invitations, ShareDialog, SharedEditorView, SharedLine, useSharing } from "./Share";
 import type { Note, NoteItem, NoteThread, NotesChanged } from "./types";
@@ -23,7 +24,7 @@ let listPutAway = false;
  *  show, the screen's headline folds into one bar in the window's top strip, so the list and the note start at the
  *  top; the list can be put away (⌘\) to leave the note alone on the page. */
 export default function Notes() {
-  const { t, i18n } = useTranslation("notes");
+  const { t } = useTranslation("notes");
   const notify = useToast();
   const { section } = useNavigation();
   const [query, setQuery] = useState("");
@@ -93,7 +94,9 @@ export default function Notes() {
     const copy = wanted ? all?.find(note => note.shared?.id === wanted) : undefined;
     if (copy) { openShared.current = null; setSelected(copy.id); }
   }, [all]);
-  const others = (note: NoteItem) => !!note.shared && note.shared.role !== "owner";
+  // Kept between renders, so a key typed in the search field doesn't draw the lists again.
+  const groups = useMemo(() => [(notes ?? []).filter(note => search || !others(note)), search ? [] : (all ?? []).filter(others)], [notes, all, search]);
+  const askDelete = useCallback((id: string) => setConfirm(allRef.current?.find(note => note.id === id) ?? null), []);
   const closeConfirm = useCallback(() => setConfirm(null), []);
 
   // The notes couldn't be opened (the engine never replaces a file it can't read): say so, with a way to ask again.
@@ -130,31 +133,13 @@ export default function Notes() {
         <div className={cx("grid gap-8 pt-2", listHidden ? "grid-cols-1" : "grid-cols-[260px_minmax(0,1fr)]")}>
           <aside hidden={listHidden} className={cx("sticky top-[52px] max-h-[calc(100vh-76px)] flex-col self-start", !listHidden && "flex")}>
             <SearchField value={query} onChange={event => setQuery(event.target.value)} placeholder={t("search")} aria-label={t("search")} />
-            <div className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 -mx-2 pb-4">
+            <div data-note-scroller className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 -mx-2 pb-4">
               {!listHidden && <Invitations onOpen={id => { openShared.current = id; }} />}
               {/* Notes others shared with the person come after their own, under a heading of their own. */}
-              {[(notes ?? all).filter(note => search || !others(note)), search ? [] : all.filter(others)].map((group, index) => group.length > 0 && (
+              {groups.map((group, index) => group.length > 0 && (
                 <section key={index} aria-label={index ? t("share.group") : undefined}>
                   {index > 0 && <h3 className="sz-title mt-5 mb-1 px-2">{t("share.group")}</h3>}
-                  <ul className="flex flex-col gap-0.5">
-                    {group.map(note => (
-                      <li key={note.id}>
-                        <button type="button" onClick={() => setSelected(note.id)} aria-current={note.id === selected ? "true" : undefined}
-                          className={cx("block w-full rounded-[8px] px-2.5 py-2 text-left transition-colors duration-150",
-                            note.id === selected ? "bg-tint-strong" : "hover:bg-tint")}>
-                          <span className="flex items-baseline justify-between gap-3">
-                            <span className={cx("truncate text-[13.5px] font-medium", note.title ? "text-ink" : "text-muted")}>{note.title || t("untitled")}</span>
-                            <time className="sz-label shrink-0" dateTime={new Date(note.updated_at).toISOString()}>{shortWhen(note.updated_at, now, i18n.language)}</time>
-                          </span>
-                          <span className="mt-0.5 flex items-baseline gap-2.5">
-                            {note.kind !== "note" && <span className="sz-label shrink-0 !text-ink-2">{t(`kind.${note.kind}`)}</span>}
-                            {note.shared && <span className="sz-label shrink-0 !text-ink-2">{t("share.shared")}</span>}
-                            <span className="truncate text-[12.5px] text-muted">{note.preview}</span>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <NoteList notes={group} selected={selected} now={now} onSelect={setSelected} />
                 </section>
               ))}
             </div>
@@ -166,7 +151,7 @@ export default function Notes() {
             {/* An invitation waits in the list; with the list put away it waits here instead, never out of sight. */}
             {listHidden && <Invitations onOpen={id => { openShared.current = id; }} />}
             {current ? (
-              <NoteView key={current.id} id={current.id} focusTitle={focusTitle} onDelete={() => setConfirm(current)} />
+              <NoteView key={current.id} id={current.id} focusTitle={focusTitle} onDelete={askDelete} />
             ) : <p className="pt-2 text-[14px] text-muted">{t("choose")}</p>}
           </div>
         </div>
@@ -199,27 +184,8 @@ function useSearch(search: string) {
   return found;
 }
 
-const SHORT_WHEN = {
-  time: { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
-  weekday: { weekday: "short" },
-  day: { day: "numeric", month: "short" },
-} satisfies Record<string, Intl.DateTimeFormatOptions>;
-/** One formatter per language and shape: the list formats every row's time on each 30-second tick. */
-const shortWhenFormats = new Map<string, Intl.DateTimeFormat>();
-function shortWhenFormat(language: string, shape: keyof typeof SHORT_WHEN) {
-  const key = `${language}|${shape}`;
-  let format = shortWhenFormats.get(key);
-  if (!format) shortWhenFormats.set(key, format = new Intl.DateTimeFormat(language, SHORT_WHEN[shape]));
-  return format;
-}
-
-/** 16:05 today, "Mon" this week, "12 Oct" before. */
-function shortWhen(at: number, now: number, language: string) {
-  const date = new Date(at), today = new Date(now);
-  if (date.toDateString() === today.toDateString()) return shortWhenFormat(language, "time").format(date);
-  if (now - at < 6 * 86_400_000) return shortWhenFormat(language, "weekday").format(date);
-  return shortWhenFormat(language, "day").format(date);
-}
+/** Someone else's note, shared with the person. */
+const others = (note: NoteItem) => !!note.shared && note.shared.role !== "owner";
 
 /** The chat part of notes_get (and notes_undo, which answers the same way). */
 const threadOf = (value: Note): NoteThread => ({
@@ -227,8 +193,9 @@ const threadOf = (value: Note): NoteThread => ({
   can_undo: value.can_undo, has_key: value.has_key ?? true, approval_waiting: !!value.approval_waiting,
 });
 
-/** One note: its title, its text, and Sayzen at its foot. Typing saves on its own a moment after it stops. */
-function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObject<boolean>; onDelete: () => void }) {
+/** One note: its title, its text, and Sayzen at its foot. Typing saves on its own a moment after it stops. Memoized:
+ *  a search typed beside it doesn't draw the note again. */
+const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObject<boolean>; onDelete: (id: string) => void }) {
   const { t } = useTranslation("notes");
   const notify = useToast();
   const [note, setNote] = useState<Note | null>(null);
@@ -432,7 +399,7 @@ function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObj
           <span className="sz-status mr-2 !text-warning" aria-live="polite">{saveFailed && t("save_failed")}</span>
           <Button size="sm" variant="ghost" icon={<RiUserSharedLine size={15} />} onClick={() => setSharingOpen(true)}>{t("share.share")}</Button>
           <Menu
-            items={[{ label: t("delete"), icon: <RiDeleteBinLine size={17} />, danger: true, onSelect: onDelete }]}
+            items={[{ label: t("delete"), icon: <RiDeleteBinLine size={17} />, danger: true, onSelect: () => onDelete(id) }]}
             trigger={(toggle, open) => <IconButton label={t("more")} aria-haspopup="menu" aria-expanded={open} onClick={toggle}><RiMore2Fill size={18} /></IconButton>}
           />
         </div>
@@ -455,4 +422,4 @@ function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObj
       </div>
     </article>
   );
-}
+});
