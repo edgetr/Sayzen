@@ -16,8 +16,6 @@
   const storedTheme = read('sayzen-theme')
   root.dataset.accent = accents.includes(storedAccent) ? storedAccent : 'graphite'
   root.dataset.theme = storedTheme === 'dark' || storedTheme === 'light' ? storedTheme : system.matches ? 'dark' : 'light'
-  root.classList.remove('no-js')
-  root.classList.add('js')
   system.addEventListener('change', (event) => {
     if (!read('sayzen-theme')) root.dataset.theme = event.matches ? 'dark' : 'light'
   })

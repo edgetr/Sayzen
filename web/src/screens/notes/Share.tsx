@@ -1,14 +1,14 @@
 // Sharing a note (docs/ACCOUNT.md): the Share dialog, the line that says who has it, invitations, and the way in to the
 // editor that writes a shared note with everyone who has it open (SharedEditor.tsx). The shared notes' functions are in
 // web/convex/notes.ts.
-import { Suspense, lazy, useEffect, useState, type FormEvent } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@/app/navigation";
-import { errorMessage, invoke } from "@/lib/bridge";
+import { invoke } from "@/lib/bridge";
 import { sharedFailure, useShared, useSharedQuery, type SharedDetails, type SharedInvitation, type SharedLink, type SharedRole } from "@/lib/shared";
 import { useNow } from "../home/types";
-import { Button, Dialog, Select, Spinner, TextField, Toggle, cx, useConfirm, useToast } from "@/ui";
-import type { Note } from "./types";
+import { Button, Dialog, LoadError, Select, Spinner, TextField, Toggle, cx, useConfirm, useToast } from "@/ui";
+import type { Note, NoteItem } from "./types";
 
 /** How long ago someone counts as having the note open. */
 const hereWindow = 60_000;
@@ -120,11 +120,17 @@ export function Invitations({ onOpen }: { onOpen: (sharedId: string) => void }) 
 }
 
 function shareError(t: (key: string) => string, failure: unknown) {
-  const { code, message } = sharedFailure(failure);
+  const { code } = sharedFailure(failure);
   const key = `share.errors.${code}`;
   const worded = t(key);
-  return worded !== key ? worded : message || errorMessage(failure);
+  return worded !== key ? worded : t("share.failed_action");
 }
+
+// A server copy can outlive both a failed local link and this dialog. Remember only IDs,
+// scoped to this window, deployment, account and original note. SharedSync will fetch the copy.
+// A null ID means the create reply itself was lost. Never infer identity from a title.
+const unlinkedCopies = new Map<string, string | null>();
+const creating = new Set<string>();
 
 /** Share: sign in, share the note, invite people by email, change roles, remove them, stop sharing or leave. */
 export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onClose: () => void; note: Note; flush: () => Promise<boolean> }) {
@@ -132,8 +138,17 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
   const notify = useToast();
   const confirm = useConfirm();
   const { go } = useNavigation();
-  const { account, state, backend, me } = useShared();
+  const { account, state, backend, me, retryAccount } = useShared();
+  const { t: tSettings } = useTranslation("settings");
   const sharing = useSharing(note);
+  const key = JSON.stringify([account?.convex_url, account?.user_id, note.id]);
+  const active = useRef<string | null>(null);
+  useEffect(() => {
+    active.current = open ? key : null;
+    return () => { active.current = null; };
+  }, [key, open]);
+  const copy = unlinkedCopies.get(key);
+  const [checked, setChecked] = useState(false);
   const [includeTranscript, setIncludeTranscript] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"editor" | "viewer">("editor");
@@ -144,6 +159,7 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
   const meeting = note.kind === "meeting" ? note.meeting : null;
 
   useEffect(() => { if (!open) { setError(null); setEmail(""); } }, [open]);
+  useEffect(() => { setChecked(false); setError(null); setEmail(""); setIncludeTranscript(false); }, [key]);
 
   const run = async (key: string, work: () => Promise<unknown>) => {
     setBusy(key); setError(null);
@@ -152,8 +168,36 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
     finally { setBusy(null); }
   };
 
+  const checkCopy = () => run("check", async () => {
+    if (copy === undefined || !backend) return;
+    try {
+      if (copy === null) {
+        const list = await backend.query<{ title: string }[] | null>("notes:list", {});
+        if (active.current !== key) return;
+        if (!list) { setError(t("share.wait_for_copy")); return; }
+        setError(t(list.some(item => item.title === note.title) ? "share.review_copy" : "share.no_match"));
+        setChecked(true);
+        return;
+      }
+      const notes = await invoke<NoteItem[]>("notes_list");
+      const found = notes.find(item => item.shared?.id === copy && item.shared.account === account?.user_id && item.shared.deployment === account?.convex_url);
+      if (active.current !== key) return;
+      if (found) {
+        onClose();
+        go("notes", found.id);
+        return;
+      }
+      const remote = await backend.query<{ id: string }[] | null>("notes:list", {});
+      if (active.current !== key) return;
+      if (remote && !remote.some(item => item.id === copy)) {
+        unlinkedCopies.delete(key);
+        setError(t("share.errors.not_found"));
+      } else setError(t("share.wait_for_copy"));
+    } catch { if (active.current === key) setError(t("share.wait_for_copy")); }
+  });
+
   const share = () => run("share", async () => {
-    if (!backend || !me) return;
+    if (!backend || !me || creating.has(key) || unlinkedCopies.has(key)) return;
     if (!await flush()) throw { code: "unsaved", message: t("save_first") };
     const current = await invoke<Note>("notes_get", { id: note.id });
     const transcript = Array.isArray(meeting?.transcript) ? (meeting!.transcript as { speaker: string; start: number; end: number; text: string }[]) : [];
@@ -163,8 +207,25 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
       durationMs: typeof meeting.duration_ms === "number" ? meeting.duration_ms : null,
       ...(includeTranscript ? { transcript: transcript.map(turn => ({ speaker: turn.speaker === "you" ? "you" : "them", start: turn.start, end: turn.end, text: turn.text })) } : {}),
     } : undefined;
-    const created = await backend.mutation<{ id: string; version: number }>("notes:share", { title: current.title, kind: current.kind, markdown: current.body, ...(sharedMeeting ? { meeting: sharedMeeting } : {}) });
-    await invoke("notes_link_shared", { id: note.id, shared_id: created.id, role: "owner", version: created.version, owner_name: me.name, owner_email: me.email });
+    if (active.current !== key || current.shared || creating.has(key) || unlinkedCopies.has(key)) return;
+    creating.add(key);
+    try {
+      const created = await backend.mutation<{ id: string; version: number }>("notes:share", { title: current.title, kind: current.kind, markdown: current.body, ...(sharedMeeting ? { meeting: sharedMeeting } : {}) });
+      unlinkedCopies.set(key, created.id);
+      if (active.current !== key) return;
+      try {
+        await invoke("notes_link_shared", { id: note.id, shared_id: created.id, role: "owner", version: created.version, owner_name: me.name, owner_email: me.email });
+        unlinkedCopies.delete(key);
+      } catch {
+        // A lost acknowledgement can still deliver the sharing event. Never create again.
+        const saved = await invoke<Note>("notes_get", { id: note.id }).catch(() => null);
+        if (saved?.shared?.id === created.id && saved.shared.account === account?.user_id && saved.shared.deployment === account?.convex_url) unlinkedCopies.delete(key);
+      }
+    } catch (failure) {
+      const { code } = sharedFailure(failure);
+      if (code !== "server" && code !== "timeout") throw failure;
+      unlinkedCopies.set(key, null);
+    } finally { creating.delete(key); }
   });
 
   const invite = (event: FormEvent) => {
@@ -197,7 +258,8 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
   };
 
   let body;
-  if (!account) body = <div className="flex justify-center py-8 text-muted"><Spinner size={18} /></div>;
+  if (retryAccount) body = <div role="alert"><LoadError error={{ message: tSettings("account.unavailable") }} onRetry={retryAccount} /></div>;
+  else if (!account) body = <div className="flex justify-center py-8 text-muted"><Spinner size={18} /></div>;
   else if (!account.configured) body = <p className="text-[14px] text-muted">{t("share.not_configured")}</p>;
   else if (!account.signed_in) body = (
     <div className="flex flex-col items-start gap-4">
@@ -209,6 +271,17 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
   else if (sharing.link && !sharing.owns) body = <p className="text-[14px] text-muted">{t("share.line.other_account")}</p>;
   else if (state === "connecting") body = <p className="flex items-center gap-2 text-[14px] text-muted"><Spinner size={14} />{t("share.connecting")}</p>;
   else if (state === "failed") body = <p className="text-[14px] text-warning">{t("share.failed")}</p>;
+  else if (!sharing.link && copy !== undefined) body = (
+    <div className="flex flex-col items-start gap-4">
+      <p role="alert" className="text-[14px] text-ink">{t(copy === null ? "share.unconfirmed" : "share.link_failed")}</p>
+      <Button variant="primary" loading={busy === "check"} onClick={checkCopy}>{t("share.check_copy")}</Button>
+      {copy === null && checked && <Button disabled={!!busy} onClick={() => {
+        unlinkedCopies.delete(key);
+        setChecked(false);
+        setError(null);
+      }}>{t("share.checked")}</Button>}
+    </div>
+  );
   else if (!sharing.link) body = (
     <div className="flex flex-col gap-5">
       <p className="text-[14px] text-ink-2">{t("share.intro")}</p>

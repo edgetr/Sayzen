@@ -25,7 +25,7 @@
   },
   "chat": {
     "thinking": "Thinking",
-    "approval": "Waiting for your answer in the notch",
+    "approval": "Waiting for your answer at the top of the screen",
     "approval_windows": "Waiting for your answer in the island at the top of the screen",
     "failed": "Couldn’t answer"
   },

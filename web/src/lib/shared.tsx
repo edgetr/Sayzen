@@ -64,16 +64,19 @@ export function sharedFailure(error: unknown): SharedFailure {
 /** "off": signed out or not configured. "connecting": signing in to the server. "ready": `me` is known. "failed": the
  *  server refused the sign-in (Settings › Account says to sign in again). */
 export type SharedState = "off" | "connecting" | "ready" | "failed";
-type Shared = { account: AccountStatus | undefined; state: SharedState; me: SharedPerson | null; backend: SharedBackend | null };
-const SharedContext = createContext<Shared>({ account: undefined, state: "off", me: null, backend: null });
+type Connection = { state: SharedState; me: SharedPerson | null; backend: SharedBackend | null };
+type Shared = Connection & { account?: AccountStatus; retryAccount?: () => void };
+const SharedContext = createContext<Shared>({ state: "off", me: null, backend: null });
 export const useShared = () => useContext(SharedContext);
 
 /** The account and, while signed in, the connection to the shared notes' server, for the whole main window. */
 export function SharedNotesProvider({ children }: { children: ReactNode }) {
-  const { data: account } = useNative<AccountStatus>("account_status", {}, ["account-changed"]);
+  const { data, error, reload } = useNative<AccountStatus>("account_status", {}, ["account-changed"]);
+  // After an account change a cached identity may no longer own this session.
+  const account = error ? undefined : data;
   const url = account?.signed_in ? account.convex_url : null;
   const user = account?.user_id ?? null;
-  const [value, setValue] = useState<Omit<Shared, "account">>({ state: "off", me: null, backend: null });
+  const [value, setValue] = useState<Connection>({ state: "off", me: null, backend: null });
 
   useEffect(() => {
     if (!url || !user) { setValue({ state: "off", me: null, backend: null }); return; }
@@ -113,7 +116,9 @@ export function SharedNotesProvider({ children }: { children: ReactNode }) {
     return () => { live = false; window.clearTimeout(retry); void client?.close(); };
   }, [url, user]);
 
-  const shared = useMemo(() => ({ ...value, account }), [value, account]);
+  const shared = useMemo<Shared>(() => error
+    ? { state: "off", me: null, backend: null, retryAccount: reload }
+    : { ...value, account }, [value, account, error, reload]);
   // Convex's own provider is not here but around its one reader (SharedEditorView): wrapped around the children only
   // while signed in, it changed what this component returns at sign-in and sign-out, and every screen was mounted anew.
   return <SharedContext.Provider value={shared}>{children}{shared.state === "ready" && <SharedSync />}</SharedContext.Provider>;

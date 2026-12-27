@@ -30,6 +30,9 @@ fn negotiation_client_and_tools() {
                 version
             }
         );
+        assert_eq!(v["result"]["serverInfo"]["name"], "sayzen-notes");
+        assert_eq!(v["result"]["serverInfo"]["title"], "Sayzen notes");
+        assert!(v["result"]["instructions"].as_str().unwrap().contains("on this PC"));
         assert_eq!(p.client, "codex-mcp-client");
     }
     let v = p.handle(&rpc("tools/list", json!({})), &mut call).unwrap();

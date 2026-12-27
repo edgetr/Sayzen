@@ -66,12 +66,17 @@
     "snippets": "Snippets",
     "select_all": "Select all",
     "select_none": "Select none",
+    "preview_failed": "Couldn’t check which words and snippets are already here. Nothing was imported.",
+    "check": "Check again",
+    "check_failed": "Import unconfirmed. Check which items were added before importing again.",
+    "checked": "Import unconfirmed. Review the remaining items before importing again.",
+    "present": "All selected items are already in your Dictionary and Snippets.",
     "already": "Already added",
     "nothing": "Wispr Flow has no words or snippets saved on this Mac.",
     "nothing_windows": "Wispr Flow has no words or snippets saved on this PC.",
     "confirm": "{count, plural, =0 {Import} one {Import # item} other {Import # items}}",
     "done": "Imported {words, plural, one {# word} other {# words}} and {snippets, plural, one {# snippet} other {# snippets}}",
-    "skipped": "{count, plural, one {# was already here.} other {# were already here.}}",
+    "skipped": "{count, plural, one {# item was skipped.} other {# items were skipped.}}",
     "full": "Some words didn't fit: the dictionary holds up to 100."
   }
 }

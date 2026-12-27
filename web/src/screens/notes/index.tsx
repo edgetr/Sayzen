@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigation } from "@/app/navigation";
 import { errorMessage, invoke, listen, platform, primaryShortcut, type BridgeError } from "@/lib/bridge";
 import { useShared } from "@/lib/shared";
+import { useActionFocus } from "@/lib/useActionFocus";
 import { useNative } from "@/lib/useNative";
 import { Button, ConfirmDialog, EmptyState, IconButton, LoadError, Menu, PageHeader, SearchField, Spinner, cx, useToast } from "@/ui";
 import { NoMatch } from "@/screens/library-shared";
@@ -18,6 +19,19 @@ import type { Note, NoteItem, NoteThread, NotesChanged } from "./types";
 
 /** Whether the list of notes is put away, so the open note has the window. Kept while Sayzen runs, not in settings. */
 let listPutAway = false;
+
+type Edit = { title?: string; body?: string };
+type ConflictCopy = { title: string; body: string; id?: string };
+type Draft = { change: Edit; base: number | null; uncertain: boolean; copy: ConflictCopy | null };
+// Local notes belong to this computer. Keep failed edits only for this window's lifetime.
+// A reopened editor must wait for the departing editor's last save before reading the store.
+const drafts = new Map<string, Draft>();
+const leaving = new Map<string, Promise<void>>();
+
+function matchesEdit(note: Note, change: Edit) {
+  return (change.title === undefined || change.title.trim().replace(/\s+/g, " ") === note.title)
+    && (change.body === undefined || change.body === note.body);
+}
 
 /** Notes: the person's own notes, the ones Sayzen took and meeting notes, in one list; the open note to write in like
  *  a Markdown editor; and at its foot the box to ask Sayzen about it, edit it or start work from it. With notes to
@@ -37,6 +51,7 @@ export default function Notes() {
   const [selected, setSelected] = useState<string | null>(section ?? null);
   const [confirm, setConfirm] = useState<NoteItem | null>(null);
   const page = useRef<HTMLDivElement>(null);
+  const deletedId = useRef<string | null>(null);
   const restoreList = useRef<{ deletedId?: string } | null>(null);
   const [creating, setCreating] = useState(false);
   const focusTitle = useRef(false);
@@ -89,6 +104,8 @@ export default function Notes() {
       // A shared note deleted here is no longer shared from here: the owner stops sharing it, anyone else leaves it.
       if (note.shared && reachable(note) && backend) await backend.mutation(note.shared.role === "owner" ? "notes:unshare" : "notes:leave", { id: note.shared.id });
       await invoke("notes_delete", { id: note.id });
+      deletedId.current = note.id;
+      drafts.delete(note.id); leaving.delete(note.id);
       restoreList.current = { deletedId: note.id };
       notify({ tone: "success", title: t("deleted") });
     }
@@ -172,7 +189,7 @@ export default function Notes() {
             {/* An invitation waits in the list; with the list put away it waits here instead, never out of sight. */}
             {listHidden && <Invitations onOpen={id => { openShared.current = id; }} />}
             {current ? (
-              <NoteView key={current.id} id={current.id} focusTitle={focusTitle} onDelete={askDelete} />
+              <NoteView key={current.id} id={current.id} focusTitle={focusTitle} deletedId={deletedId} onDelete={askDelete} />
             ) : <p className="pt-2 text-[14px] text-muted">{t("choose")}</p>}
           </div>
         </div>
@@ -216,7 +233,7 @@ const threadOf = (value: Note): NoteThread => ({
 
 /** One note: its title, its text, and Sayzen at its foot. Typing saves on its own a moment after it stops. Memoized:
  *  a search typed beside it doesn't draw the note again. */
-const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: string; focusTitle: RefObject<boolean>; onDelete: (id: string) => void }) {
+const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }: { id: string; deletedId: RefObject<string | null>; focusTitle: RefObject<boolean>; onDelete: (id: string) => void }) {
   const { t } = useTranslation("notes");
   const notify = useToast();
   const [note, setNote] = useState<Note | null>(null);
@@ -226,7 +243,12 @@ const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: stri
   const [saveFailed, setSaveFailed] = useState(false);
   const titleField = useRef<HTMLInputElement>(null);
   // What waits to be saved, the version the engine last confirmed, and the save under way.
-  const pending = useRef<{ title?: string; body?: string } | null>(null);
+  const pending = useRef<Edit | null>(null);
+  const uncertain = useRef(false);
+  const copy = useRef<ConflictCopy | null>(null);
+  const [copyChecked, setCopyChecked] = useState(false);
+  const [retryingSave, setRetryingSave] = useState(false);
+  const retryFocus = useActionFocus(retryingSave);
   /** The last save failed (not a conflict): what it carried is waiting again in `pending`. */
   const failed = useRef(false);
   /** The title as shown, for naming a kept draft. */
@@ -246,7 +268,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: stri
 
   const load = useCallback(() => invoke<Note>("notes_get", { id }).then(value => {
     // The person's unsaved words win over a refresh: the save that follows tells whether Sayzen changed it meanwhile.
-    if (pending.current) return;
+    if (pending.current || saving.current || value.updated_at < (base.current ?? 0)) return;
     show(value);
   }, () => {}), [id, show]);
 
@@ -255,70 +277,151 @@ const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: stri
   const [loadError, setLoadError] = useState<BridgeError | null>(null);
   const open = useCallback(() => {
     setLoadError(null);
-    invoke<Note>("notes_get", { id }).then(value => {
-      body.current = value.body; setNote(value); setTitle(value.title); base.current = value.updated_at;
+    void Promise.resolve(leaving.get(id)).then(() => invoke<Note>("notes_get", { id })).then(value => {
+      const draft = drafts.get(id);
+      const restore = draft && !value.shared && !matchesEdit(value, draft.change);
+      if (restore) {
+        pending.current = draft.change;
+        failed.current = true;
+        uncertain.current = draft.uncertain;
+        copy.current = draft.copy;
+        setSaveFailed(true);
+      } else drafts.delete(id);
+      const initial = restore ? { ...value, ...draft.change } : value;
+      body.current = initial.body; setNote(initial); setTitle(initial.title);
+      base.current = restore ? draft.base : value.updated_at;
       setThread(threadOf(value));
     }, failure => setLoadError(failure as BridgeError));
   }, [id]);
   useEffect(open, [open]);
 
-  /** Saves what's waiting. False when it couldn't be saved: then it stays waiting (and is tried again), so nothing typed
-   *  is ever dropped, and what depends on the saved note (asking, Undo) doesn't go ahead. */
-  const flush = useCallback(async (): Promise<boolean> => {
+  // A timeout can arrive after the engine committed. Read before letting a retry write again.
+  const save = useCallback(async (change: Edit) => {
+    if (copy.current) throw { code: "conflict" };
+    if (uncertain.current) {
+      const current = await invoke<Note>("notes_get", { id });
+      if (matchesEdit(current, change)) return current;
+      if (current.updated_at !== base.current) throw { code: "conflict" };
+    }
+    try {
+      return await invoke<Note>("notes_update", { id, ...change, base_updated_at: base.current });
+    } catch (failure) {
+      if ((failure as BridgeError)?.code === "timeout") {
+        uncertain.current = true;
+        const current = await invoke<Note>("notes_get", { id });
+        if (matchesEdit(current, change)) return current;
+      }
+      throw failure;
+    }
+  }, [id]);
+
+  // Do not turn a failed save into a retry from a refresh, navigation or a second waiting caller.
+  const flush = useCallback(async (saveAsNew = false): Promise<boolean> => {
     window.clearTimeout(timer.current);
-    if (saving.current) await saving.current;
+    while (saving.current) await saving.current;
+    if (failed.current) return false;
     const change = pending.current;
-    if (!change) return !failed.current;
+    if (!change) return true;
     pending.current = null;
-    let ok = true;
-    saving.current = invoke<Note>("notes_update", { id, ...change, base_updated_at: base.current }).then(saved => {
-      failed.current = false;
+    const keep = () => {
+      // A conflict draft belongs to the version the person was editing. Reopening must
+      // not fill its unedited fields from the now different original.
+      pending.current = copy.current ? { title: shownTitle.current, body: body.current } : { ...change, ...pending.current };
+      failed.current = true;
+      setSaveFailed(true);
+      window.clearTimeout(timer.current);
+    };
+    saving.current = save(change).then(saved => {
+      uncertain.current = false;
+      drafts.delete(id);
       base.current = saved.updated_at; setNote(current => current ? { ...current, ...saved, chat: current.chat } : current);
       setThread(current => current ? { ...current, can_undo: saved.can_undo } : current);
       if (!pending.current) setSaveFailed(false);
     }, async (failure: BridgeError) => {
-      if (failure?.code === "conflict") {
-        // Sayzen changed the note since this page last saw it: its version stays, and the person's own version is kept
-        // as a note of its own beside it, so none of what they typed is lost.
-        // The draft is the note as the person sees it (title and text), including anything typed while it's kept.
-        const draft = { ...change, ...pending.current };
-        pending.current = null; window.clearTimeout(timer.current);
-        try {
-          const named = () => t("draft_title", { title: shownTitle.current });
-          let kept = { title: named(), body: body.current ?? draft.body ?? "" };
-          const created = await invoke<Note>("notes_create", { ...kept, kind: "note" });
-          if (body.current !== kept.body || named() !== kept.title) {
-            kept = { title: named(), body: body.current ?? kept.body };
-            await invoke<Note>("notes_update", { id: created.id, ...kept });
+      if (failure?.code !== "conflict") { keep(); return; }
+      // Keep the person's version separately. Never overwrite an edit made by Sayzen.
+      try {
+        const named = () => t("draft_title", { title: shownTitle.current });
+        // Only the explicit Save as new note action may start another create after a timeout.
+        if (!copy.current || saveAsNew) {
+          setCopyChecked(false);
+          const draft = { title: named(), body: body.current };
+          try {
+            const created = await invoke<Note>("notes_create", { ...draft, kind: "note" });
+            copy.current = { ...draft, id: created.id };
+          } catch (error) {
+            // A lost create reply has no safe retry key. Check for the complete text instead.
+            if ((error as BridgeError)?.code !== "timeout") throw error;
+            copy.current = draft;
           }
-          notify({ tone: "danger", title: t("conflict") });
-        } catch { pending.current = { ...draft, ...(pending.current ?? {}) }; ok = false; setSaveFailed(true); return; }
-        // What was typed is in the draft; this note shows Sayzen's version, and nothing waits to overwrite it.
+        }
+        const kept = copy.current;
+        if (!kept.id) {
+          const list = await invoke<NoteItem[]>("notes_list");
+          const candidates = list.filter(item => item.id !== id && !item.shared && item.title === kept.title.trim().replace(/\s+/g, " "));
+          const candidate = candidates.length === 1 && await invoke<Note>("notes_get", { id: candidates[0]!.id });
+          if (!candidate || candidate.shared || !matchesEdit(candidate, kept) || body.current !== kept.body || named() !== kept.title) {
+            // A text match cannot identify a note to update. Leave every candidate intact.
+            setCopyChecked(true);
+            keep(); return;
+          }
+        } else if (body.current !== kept.body || named() !== kept.title) {
+          const next = { title: named(), body: body.current };
+          const current = await invoke<Note>("notes_get", { id: kept.id });
+          if (current.shared) { keep(); return; }
+          if (!matchesEdit(current, next)) {
+            if (!matchesEdit(current, kept)) { keep(); return; }
+            await invoke<Note>("notes_update", { id: kept.id, ...next, base_updated_at: current.updated_at });
+          }
+          Object.assign(kept, next);
+        }
+        const original = await invoke<Note>("notes_get", { id });
+        if (body.current !== kept.body || named() !== kept.title) { keep(); return; }
+        copy.current = null;
+        setCopyChecked(false);
         pending.current = null; window.clearTimeout(timer.current);
+        uncertain.current = false;
+        drafts.delete(id);
         setSaveFailed(false);
-        invoke<Note>("notes_get", { id }).then(show, () => {});
-      } else {
-        // Kept to be saved again, under anything typed since.
-        pending.current = { ...change, ...pending.current };
-        failed.current = true; ok = false;
-        setSaveFailed(true);
-        window.clearTimeout(timer.current);
-        // Tried again while the note is open; leaving it tries once more (below), then stops.
-        if (shown.current) timer.current = window.setTimeout(() => { void flush(); }, 3_000);
-      }
+        show(original);
+        notify({ tone: "danger", title: t("conflict") });
+      } catch { keep(); }
     }).finally(() => { saving.current = null; });
     await saving.current;
-    return ok;
-  }, [id, notify, show, t]);
+    return !failed.current && !pending.current;
+  }, [id, notify, save, show, t]);
 
-  const schedule = (change: { title?: string; body?: string }) => {
+  const schedule = (change: Edit) => {
     pending.current = { ...pending.current, ...change };
+    if (failed.current && copy.current && !copy.current.id) return;
+    failed.current = false;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => { void flush(); }, 500);
   };
-  // Leaving the note saves what's waiting.
-  const shown = useRef(true);
-  useEffect(() => { shown.current = true; return () => { shown.current = false; void flush(); }; }, [flush]);
+  const retrySave = async (saveAsNew = false) => {
+    if (saving.current || retryingSave) return;
+    retryFocus.remember();
+    setRetryingSave(true);
+    failed.current = false;
+    try {
+      if (await flush(saveAsNew) && document.activeElement === document.body) titleField.current?.focus();
+    } finally { setRetryingSave(false); }
+  };
+  const local = useRef(false);
+  local.current = !!note && !note.shared;
+  useEffect(() => () => {
+    if (deletedId.current === id) { window.clearTimeout(timer.current); return; }
+    if (!saving.current && !pending.current) return;
+    const finalSave = flush().then(() => {
+      if (leaving.get(id) !== finalSave) return;
+      leaving.delete(id);
+      if (local.current && pending.current) {
+        drafts.set(id, { change: pending.current, base: base.current, uncertain: uncertain.current, copy: copy.current });
+        notify({ tone: "danger", title: t("draft_kept") });
+      }
+    });
+    leaving.set(id, finalSave);
+  }, [deletedId, flush, id, notify, t]);
 
   useEffect(() => {
     if (!note) return;
@@ -402,6 +505,10 @@ const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: stri
     renaming.current = { timer: window.setTimeout(send, 600), send };
   };
 
+  const checkingCopy = copy.current && !copy.current.id;
+  const saveWarning = checkingCopy
+    ? (copyChecked ? "copy_checked" : "copy_unconfirmed")
+    : (uncertain.current ? "unconfirmed" : "save_failed");
   const meeting = useMemo(() => note?.kind === "meeting" ? meetingInfo(note.meeting) : null, [note?.kind, note?.meeting]);
   const annotation = useMemo(() => annotationInfo(note?.annotation), [note?.annotation]);
   if ((!note || !thread) && loadError) return <div className="min-w-0"><LoadError error={loadError} onRetry={() => { retrying.current = true; open(); }} /></div>;
@@ -420,8 +527,6 @@ const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: stri
           onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); document.querySelector<HTMLElement>("[data-note-body]")?.focus(); } }}
           className="min-w-0 flex-1 bg-transparent text-[32px] leading-[1.15] font-semibold tracking-[-0.015em] text-ink rounded-[5px] placeholder:text-faint" />
         <div className="flex h-9 shrink-0 items-center gap-1">
-          {/* Typing saves by itself; only a save that failed is said. */}
-          <span className="sz-status mr-2 !text-warning" aria-live="polite">{saveFailed && t("save_failed")}</span>
           <Button size="sm" variant="ghost" icon={<RiUserSharedLine size={15} />} onClick={() => setSharingOpen(true)}>{t("share.share")}</Button>
           <Menu
             items={[{ label: t("delete"), icon: <RiDeleteBinLine size={17} />, danger: true, onSelect: () => onDelete(id) }]}
@@ -429,6 +534,11 @@ const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: stri
           />
         </div>
       </div>
+      {saveFailed && <div className="mt-2 flex flex-wrap items-center gap-2">
+        <span role="alert" className="text-[13px] text-warning">{t(saveWarning)}</span>
+        <Button ref={retryFocus.action} size="sm" loading={retryingSave} onClick={() => retrySave()}>{t(checkingCopy ? "check_copy" : "retry_save")}</Button>
+        {checkingCopy && copyChecked && <Button size="sm" disabled={retryingSave} onClick={() => retrySave(true)}>{t("save_as_new")}</Button>}
+      </div>}
       <SharedLine note={note} />
       <ShareDialog open={sharingOpen} onClose={() => setSharingOpen(false)} note={note} flush={flush} />
       {meeting && <MeetingFacts info={meeting} noteId={note.id} />}

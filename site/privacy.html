@@ -4,9 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Privacy policy — Sayzen</title>
+  <meta name="description" content="What Sayzen keeps on your Mac, what your AI provider receives and how to manage permissions and shared notes.">
   <meta property="og:title" content="Privacy policy — Sayzen">
+  <meta property="og:description" content="What Sayzen keeps on your Mac, what your AI provider receives and how to manage permissions and shared notes.">
+  <meta property="og:url" content="https://sayzen-app.vercel.app/privacy">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Sayzen">
+  <link rel="canonical" href="https://sayzen-app.vercel.app/privacy">
   <meta name="theme-color" content="#fff8e9">
-  <link rel="icon" href="/favicon.svg">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
   <script defer src="landing.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -28,7 +36,7 @@
 </header>
 <main id="main" class="policy wrap"><article>
         <h1>Privacy policy</h1>
-        <p class="meta">Effective 20 December 2026</p>
+        <p class="meta">Effective 27 December 2026</p>
 
         <p class="intro">Sayzen is a macOS app for dictation and voice commands, made by Gökay Ege Süren at Edgetr (“we”). This policy explains what Sayzen does with your voice, your text and the rest of your data.</p>
 
@@ -40,7 +48,7 @@
           <li><strong>History.</strong> Your dictations, Commands conversations and the recordings kept with them are stored encrypted on your computer. You can search, play back and delete them in the app. Recordings you cancel are deleted.</li>
           <li><strong>Notes.</strong> Your notes, meeting notes and their transcripts are stored encrypted on your computer. A note’s conversation with Sayzen is kept with the note.</li>
           <li><strong>Calls.</strong> To offer to record a meeting, Sayzen looks at which apps are using the microphone and, for a browser, which page is in front. It doesn’t listen to find out. Nothing is recorded without your choice for that call, or your standing Always for that app.</li>
-          <li><strong>Meeting audio.</strong> A meeting’s audio is deleted once it has been transcribed. If you turn on Keep the audio, it is kept encrypted with the meeting’s note until you delete the note.</li>
+          <li><strong>Meeting audio.</strong> By default, Sayzen deletes a meeting’s audio after transcription. With Keep the audio on, the recording includes what you say to Sayzen and stays encrypted with the note until you delete it. Save audio… exports a copy without Sayzen’s encryption.</li>
           <li><strong>Annotations.</strong> Nothing is captured until you start Annotate. The frames and audio of an annotation stay in memory and are dropped when you close or discard it. If you save it as a note, its frames are kept encrypted with the note.</li>
           <li><strong>Corrections.</strong> After a dictation is pasted, Sayzen reads the text field it went into for at most 40 seconds, while that field stays in front, to see whether you retyped a word. Only the corrected word and what was heard are kept, in your Dictionary. Password fields are never read. Turn it off in Settings › Dictation › Learn from my corrections.</li>
           <li><strong>Your settings.</strong> Dictionary, snippets, formatting rules, Insights and preferences are stored on your computer.</li>
@@ -49,14 +57,15 @@
         </ul>
 
         <h2>What goes to the AI provider you choose</h2>
-        <p>On a Mac with Apple Intelligence, dictation is cleaned up on the Mac by Apple’s on-device model, and nothing is sent. Commands, the Assistant, asking about a note, and cleanup when you choose it use the provider you set up: Anthropic, OpenAI or OpenRouter, with your own API key.</p>
+        <p>By default, Apple Intelligence cleans up dictation on your Mac when available. If it’s unavailable and you’ve saved a key, or you choose your provider in Settings › AI › Dictation cleanup, Sayzen can send the text to your provider. Commands, the Assistant and questions about a note use your own key for Anthropic, OpenAI or OpenRouter.</p>
         <ul>
           <li>When your provider cleans up a dictation, the transcript of that dictation and your formatting instructions are sent from your computer to that provider.</li>
           <li>When you use Commands or the Assistant, your question, the earlier turns of that conversation and the results of tools it uses are sent to that provider. Notes Sayzen reads to answer go with that answer only.</li>
-          <li>With “Commands can see your screen” on and Screen Recording allowed, each spoken question sends one picture of your screen with it. Turn it off in Settings › Privacy &amp; data.</li>
+          <li>With Screen Recording allowed, “Commands can see your screen” can send a picture of your display with each spoken question. This is off by default in Settings › Privacy &amp; data.</li>
+          <li>Turning on Control apps by voice in Settings › Assistant pauses automatic screenshots. Sayzen asks before sharing a window’s controls and text with your provider. It asks separately before taking a picture of that window and again before sending it.</li>
           <li>To write a meeting’s notes, its transcript (and, if Sayzen may read your calendar, the event’s title, invitees and length) goes to your provider when a key is saved, otherwise to Apple Intelligence on a Mac that has it.</li>
           <li>An annotation’s summary is written from its words only. Its frames go to a coding agent only when you choose Send on the card that shows them.</li>
-          <li>A copied image is sent only after you approve it in the card Sayzen shows first.</li>
+          <li>If you mention the clipboard or something you copied, Analyze image can send the copied picture to your provider without another prompt. Otherwise Sayzen asks before sending a new picture. You can <a href="/docs/features/built-in-commands#images">change how Analyze image runs</a>.</li>
           <li>The provider handles these requests under its own terms and privacy policy, and the data settings of your account with it. Sayzen sends nothing to a provider you haven’t set up.</li>
         </ul>
 
@@ -65,10 +74,10 @@
         <ul>
           <li><strong>Google.</strong> Gmail, Google Calendar and Google Drive are reached through Google’s APIs, straight from your computer, with Sayzen’s Google client. You sign in to Google in your browser.</li>
           <li><strong>Other services.</strong> Notion, Linear, Figma and the others are each service’s own remote MCP server. Sayzen sends it the requests a tool makes.</li>
-          <li><strong>Connectors of your own.</strong> A connector you add by address or as a program receives the requests a tool makes. What it does with them depends on the connector.</li>
+          <li><strong>Your own connections.</strong> Services and programs you add receive the requests you make through their tools.</li>
           <li><strong>Calendar, Reminders and Mail.</strong> Sayzen reads them only when a tool asks. Mail is read only while it is open, unless you asked about your mail.</li>
           <li><strong>What a tool reads.</strong> It is kept in memory for that turn and sent to your AI provider with it. History and later turns keep only that it was read.</li>
-          <li><strong>Asking first.</strong> A connection’s tool that says it only reads runs without asking until you choose otherwise. Everything else asks first.</li>
+          <li><strong>Asking first.</strong> Some read-only tools run without asking. You can review each tool’s permissions in Settings › Connections. See <a href="/docs/beta/tools#permissions">when a tool may run</a>.</li>
           <li><strong>Sign-ins.</strong> A connection’s sign-in is stored encrypted on your computer with your API keys and sent only to the service it belongs to. Disconnecting deletes it and asks the service to revoke it.</li>
         </ul>
 
@@ -104,9 +113,9 @@
         <h2>Permissions Sayzen asks for</h2>
         <ul>
           <li><strong>Microphone</strong>, to record your voice when you dictate, ask, annotate or record a meeting.</li>
-          <li><strong>Accessibility</strong> and <strong>Input Monitoring</strong>, so shortcuts such as fn work in every app and finished text can be pasted into the field you were typing in.</li>
-          <li><strong>Screen Recording</strong>, optional: for Commands to see your screen, and for Annotate, which asks the first time you use it.</li>
-          <li><strong>System Audio Recording</strong>, asked the first time you record a meeting, to hear the call app’s sound. Sayzen taps only that app’s sound.</li>
+          <li><strong>Accessibility</strong> and <strong>Input Monitoring</strong>, so shortcuts such as fn work in every app and Sayzen can paste your dictation. Accessibility also lets Sayzen use controls when you enable voice control and approve access.</li>
+          <li><strong>Screen Recording</strong>, optional: for automatic screenshots in Commands, individual window pictures you approve and recording with Annotate.</li>
+          <li><strong>System Audio Recording</strong>, asked the first time you record a meeting, to hear the call app’s sound. For Safari calls, other apps using the same WebKit audio processes can also be heard.</li>
           <li><strong>Calendars and Reminders</strong>, optional: asked the first time Sayzen reads Calendar or Reminders for you.</li>
         </ul>
 

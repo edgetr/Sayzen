@@ -10,7 +10,7 @@ use unicode_segmentation::UnicodeSegmentation;
 pub const REQUEST: usize = 64 * 1024;
 pub const RESPONSE: usize = 2 * 1024 * 1024;
 pub const OFF: &str = "Sayzen isn't letting coding agents read notes. Turn on Settings \u{203a} Agents \u{203a} Let coding agents read your notes.";
-pub const INSTRUCTIONS: &str = "Read-only access to the notes the user keeps in Sayzen on this Mac: their own notes, notes Sayzen took for them, and meeting notes. Find notes with search_notes or list_notes, then read one with read_note. The Sayzen app must be open, with Settings › Agents › Let coding agents read your notes on.";
+pub const INSTRUCTIONS: &str = "Read-only access to the notes the user keeps in Sayzen on this PC: their own notes, notes Sayzen took for them, and meeting notes. Find notes with search_notes or list_notes, then read one with read_note. The Sayzen app must be open, with Settings › Agents › Let coding agents read your notes on.";
 pub const NAMES: [&str; 3] = ["search_notes", "read_note", "list_notes"];
 pub fn definitions() -> Value {
     json!([

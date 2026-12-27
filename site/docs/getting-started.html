@@ -101,9 +101,9 @@
 <p>Choose <strong>Set up Sayzen</strong>. For dictation, allow these in System Settings › Privacy &amp; Security.</p>
 <ul>
   <li><strong>Microphone</strong>, to hear you while you dictate or ask.</li>
-  <li><strong>Accessibility</strong> and <strong>Input Monitoring</strong>, so fn and side-specific keys work as shortcuts in every app, and finished text can be typed into the field you were in.</li>
+  <li><strong>Accessibility</strong> and <strong>Input Monitoring</strong>, so shortcuts work across apps and Sayzen can paste your words. Sayzen calls Accessibility <strong>Type in other apps</strong> during setup and <strong>Typing and app control</strong> in Settings › Privacy &amp; data.</li>
 </ul>
-<p>Skipped a permission? Open Home to finish setup, or check Settings › Privacy &amp; data in Sayzen. <a href="/docs/support#common">Troubleshoot shortcuts</a>.</p>
+<p>Skipped a permission? Open Home in Sayzen to finish setup. <a href="/docs/support#common">Troubleshoot shortcuts</a>.</p>
 
 <h2 id="speech-model">Download a speech model</h2>
 <p>Choose Parakeet for English or a Whisper model for other languages. Choose <strong>Download model</strong> and wait for Ready. Transcription runs on your Mac.</p>
@@ -123,9 +123,9 @@
 <h2 id="api-key">Add an API key (optional)</h2>
 <p>Commands, the Assistant and questions about a note use your own key. Your provider may charge for use.</p>
 <ol>
-  <li>In Settings › AI, choose Anthropic, OpenAI or OpenRouter.</li>
-  <li>Paste your key from that provider and save it. It is stored encrypted with a key kept in the macOS Keychain.</li>
-  <li>Pick a model. Each provider keeps its own model choice.</li>
+  <li>In Settings › Assistant, check which provider is selected under Model. If you use separate models, check both Conversations and Background tasks.</li>
+  <li>If Assistant shows a missing key, paste it there and choose Save key. To add another key, choose its provider in Settings › AI. Sayzen encrypts your keys using the macOS Keychain.</li>
+  <li>Choose a model for each provider you use. Settings › AI › Dictation cleanup controls whether your provider also cleans up dictation.</li>
 </ol>
 
 <h2 id="shortcuts">Shortcuts</h2>
@@ -135,12 +135,12 @@
     <tr><td>Dictation</td><td>Hold fn</td></tr>
     <tr><td>Hands-free dictation</td><td>fn and Space</td></tr>
     <tr><td>Commands</td><td>Hold Right Command</td></tr>
-    <tr><td>Hands-free commands</td><td>Tap Right Command twice</td></tr>
+    <tr><td>Hands-free Commands</td><td>Tap Right Command twice</td></tr>
   </tbody>
 </table>
 <p>Use either Commands shortcut to say “Annotate my screen” or “Paste my last dictation”. Approve the action in the island. With no text box focused, Sayzen offers to copy the dictation to the clipboard.</p>
 <p>Escape cancels a session. Enter can stop a recording or paste an answer. You can change this in Settings. Command and comma opens Settings.</p>
-<p>Every shortcut can be changed in Settings › Dictation › Shortcuts, including left- or right-side modifier keys.</p>
+<p>You can change the four voice shortcuts in Settings › Dictation › Shortcuts, including left- or right-side modifier keys.</p>
 
 <p>Screen Recording is optional for Commands. <a href="/docs/features/annotate">Annotate</a> asks for it the first time you use it.</p>
           <nav class="docs-next" aria-label="Previous and next">

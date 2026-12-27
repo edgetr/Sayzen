@@ -42,17 +42,26 @@
     "them": "Them",
     "others": "Others"
   },
-  "save_failed": "Not saved",
+  "save_failed": "Changes not saved. Keep this window open until you save.",
+  "unconfirmed": "Save unconfirmed. Sayzen will check the note before trying again.",
+  "copy_unconfirmed": "Couldn’t confirm the separate draft. Copy your changes before closing.",
+  "check_copy": "Check draft",
+  "copy_checked": "Couldn’t confirm your latest edits. Saving as a new note leaves existing notes unchanged and may create a duplicate.",
+  "save_as_new": "Save as new note",
+  "retry_save": "Retry save",
+  "draft_kept": "Changes not saved. Reopen the note in this window to retry.",
   "conflict": "Sayzen changed this note while you typed. Your version is kept as a note of its own.",
   "more": "More",
   "delete": "Delete note",
   "confirm_delete": {
     "title": "Delete “{title}”?",
     "description": "The note and its chat with Sayzen are removed from this Mac.",
+    "description_windows": "The note and its chat with Sayzen are removed from this PC.",
     "confirm": "Delete",
     "shared_owner": "You share this note: deleting it also stops sharing it. Everyone keeps the copy they have.",
     "shared_member": "This note was shared with you: deleting it here also leaves it.",
-    "shared_offline": "This note is shared. Deleting it removes only this Mac's copy; sign in to stop sharing it or leave it too."
+    "shared_offline": "Deleting this note removes only the copy on this Mac. Sign in to stop sharing it or leave it.",
+    "shared_offline_windows": "Deleting this note removes only the copy on this PC. Sign in to stop sharing it or leave it."
   },
   "deleted": "Note deleted",
   "empty": {
@@ -75,7 +84,7 @@
   },
   "thread": {
     "thinking": "Thinking",
-    "approval": "Waiting for your answer in the notch",
+    "approval": "Waiting for your answer at the top of the screen",
     "approval_windows": "Waiting for your answer in the island at the top of the screen",
     "edited": "Edited the note",
     "failed": "Couldn’t answer",
@@ -111,9 +120,16 @@
     "account_settings": "Account settings",
     "connecting": "Connecting to the sharing server",
     "failed": "The sharing server didn’t accept your sign-in. Sign in again in Settings › Account.",
-    "intro": "People you invite can open this note and write in it with you. Sayzen keeps a copy of it on its sharing server; your other notes stay on this Mac.",
+    "unconfirmed": "Sharing is unconfirmed. Check for a shared copy before trying again.",
+    "review_copy": "There’s a shared note with this title. Look for it in Notes before sharing again.",
+    "no_match": "No shared note with this title was found. Check Notes in case the title changed.",
+    "checked": "I checked Notes",
+    "link_failed": "The server saved a shared copy, but this note is still local. Check for the shared copy before inviting anyone.",
+    "check_copy": "Check shared note",
+    "wait_for_copy": "The shared copy isn’t available here yet. Check again in a moment.",
+    "intro": "Sayzen copies only this note to its sharing server. You choose who can read or edit it.",
     "include_transcript": "Include the transcript",
-    "meeting_intro": "The meeting’s notes are shared. What was said stays on this Mac unless you include it.",
+    "meeting_intro": "The transcript is shared only when this is on.",
     "transcript_shared": "Everyone you share with can read what was said.",
     "start": "Share this note",
     "invite_label": "Invite by email",
@@ -144,6 +160,7 @@
     "leave_confirm": {
       "title": "Leave “{title}”?",
       "description": "You won’t see changes to it any more. The copy on this Mac stays.",
+      "description_windows": "You won’t see changes to it any more. The copy on this PC stays.",
       "confirm": "Leave"
     },
     "stopped": "Sharing stopped",
@@ -151,6 +168,7 @@
     "failed_action": "Couldn’t do that",
     "unsynced": "Your last changes to the shared note didn’t reach the server.",
     "missing": "This note isn’t on the sharing server any more. The copy on this Mac stays.",
+    "missing_windows": "This note isn’t on the sharing server any more. The copy on this PC stays.",
     "line": {
       "owner": "Shared with {count, plural, one {# person} other {# people}}",
       "only_you": "Shared, no one has joined yet",

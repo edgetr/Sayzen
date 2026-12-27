@@ -102,13 +102,13 @@
 <p>The box at the foot of a note asks Sayzen about it. Type, or choose the microphone to dictate into the box, and press Return to send.</p>
 <ul>
   <li>Sayzen can answer from the note, edit it, or start work from it, including a coding task for an agent.</li>
-  <li>When Sayzen edits the note, Undo takes its edit back.</li>
-  <li>Asking needs an API key, added in Settings › AI. Writing doesn’t.</li>
+  <li>For a local note, Undo can reverse Sayzen’s last edit until you change the note. Shared edits can’t be undone this way.</li>
+  <li>Asking needs <a href="/docs/getting-started#api-key">a key for your Assistant provider</a>. Writing doesn’t.</li>
 </ul>
 <p>A note’s conversation with Sayzen is kept with the note, not in History.</p>
 
 <h2 id="kept">Where notes are kept</h2>
-<p>Notes are stored encrypted on your computer. When Sayzen reads or searches your notes to answer you, what it reads goes to your AI provider for that answer only. Sayzen asks before it edits a note, unless you asked from that note’s own box.</p>
+<p>Notes are stored encrypted on your computer. When Sayzen reads or searches your notes to answer you, what it reads goes to your AI provider for that answer only. Sayzen can edit a local note directly when you ask in that note. Before changing a shared note, it always asks for approval in the island.</p>
 
 <h2 id="agents">Coding agents</h2>
 <p>Claude Code, Codex and other apps that use MCP can search and read your notes while Sayzen is open. This is off until you turn on Settings › Agents › Let coding agents read your notes. They can’t change your notes.</p>

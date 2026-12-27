@@ -1,18 +1,21 @@
 import { RiPauseFill, RiPlayFill } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { errorMessage, invoke } from "@/lib/bridge";
+import { invoke, type BridgeError } from "@/lib/bridge";
+import { useActionFocus } from "@/lib/useActionFocus";
 import { clock } from "@/lib/clock";
-import { Spinner } from "@/ui";
+import { Button, Spinner } from "@/ui";
 
 /** Plays a recording. Its data (WAV or AAC, decrypted by the engine) is fetched when Play is first pressed, not when
  *  the session opens: a conversation shows a player for every recording in it, and most are never played. */
 export function AudioPlayer({ path, durationMs }: { path: string; durationMs: number }) {
   const { t } = useTranslation("history");
+  const { t: tApp } = useTranslation("app");
   const audio = useRef<HTMLAudioElement>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { action, remember } = useActionFocus(loading);
+  const [error, setError] = useState<"missing" | "failed" | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(durationMs / 1000);
@@ -25,34 +28,56 @@ export function AudioPlayer({ path, durationMs }: { path: string; durationMs: nu
     return () => { generation.current++; if (created.current) { URL.revokeObjectURL(created.current); created.current = null; } };
   }, [path]);
 
+  const unavailable = (kind: "missing" | "failed") => {
+    if (created.current) URL.revokeObjectURL(created.current);
+    created.current = null;
+    setUrl(null); setPlaying(false); setTime(0); setError(kind);
+  };
+
   const load = () => {
-    const current = generation.current;
+    remember();
+    const current = ++generation.current;
     setLoading(true);
     invoke<string>("get_audio_data", { audioPath: path }).then(base64 => {
       if (current !== generation.current) return;
+      if (!base64 || typeof base64 !== "string") { unavailable("failed"); return; }
       const binary = atob(base64), bytes = new Uint8Array(binary.length);
       for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
       // WAV recordings, or AAC in an MP4 box (newer ones): told apart by their first bytes.
       const mp4 = bytes.length > 8 && String.fromCharCode(...bytes.slice(4, 8)) === "ftyp";
       created.current = URL.createObjectURL(new Blob([bytes], { type: mp4 ? "audio/mp4" : "audio/wav" }));
-      setUrl(created.current);
-    }, failure => { if (current === generation.current) setError(errorMessage(failure)); })
+      setError(null); setUrl(created.current);
+    }).catch((failure: BridgeError) => {
+      if (current === generation.current) unavailable(failure?.code === "missing" ? "missing" : "failed");
+    })
       .finally(() => { if (current === generation.current) setLoading(false); });
   };
+  const play = (element: HTMLAudioElement) => {
+    void element.play().catch(error => {
+      if (error?.name === "AbortError" && element.paused) return;
+      if (element === audio.current && element.src === created.current) unavailable("failed");
+    });
+  };
   // Fetched because Play was pressed: it plays as soon as it is here.
-  useEffect(() => { if (url) audio.current?.play().catch(() => setPlaying(false)); }, [url]);
+  useEffect(() => { if (url && audio.current) play(audio.current); }, [url]);
 
   const toggle = () => {
     if (!url) { if (!loading) load(); return; }
     const element = audio.current;
     if (!element) return;
-    if (element.paused) element.play().catch(() => setPlaying(false)); else element.pause();
+    if (element.paused) play(element); else element.pause();
   };
 
-  if (error) return <p className="text-[13px] text-muted">{t("detail.audio_missing")}</p>;
+  if (error) return (
+    <div className="flex items-center gap-3">
+      <p role="alert" className="text-[13px] text-muted">{t(error === "missing" ? "detail.audio_missing" : "detail.audio_failed")}</p>
+      {error === "failed" && <Button ref={action} size="sm" loading={loading} onClick={load}>{tApp("actions.retry")}</Button>}
+    </div>
+  );
   return (
     <div className="flex items-center gap-3.5">
       <button
+        ref={action}
         type="button"
         onClick={toggle}
         disabled={loading}
@@ -86,6 +111,7 @@ export function AudioPlayer({ path, durationMs }: { path: string; durationMs: nu
           ref={audio}
           src={url}
           preload="metadata"
+          onError={event => { if (event.currentTarget.src === created.current) unavailable("failed"); }}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onEnded={() => { setPlaying(false); setTime(0); }}

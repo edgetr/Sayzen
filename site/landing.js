@@ -32,6 +32,8 @@ $('header').addEventListener('focusout', e => {
   if (!$('header').contains(e.relatedTarget)) showMenu(false)
 })
 
+$('header').classList.add('menu-ready')
+
 if ($('.sample')) {
   const samples = [
     ['Messages', 'running um five minutes late grab us a table outside', 'Running five minutes late. Grab us a table outside?', 4],
@@ -139,7 +141,15 @@ if ($('.sample')) {
       return button
     }))
   }
-  const choices = [...document.querySelectorAll('.choices button')]
+  const choices = [...document.querySelectorAll('.choices h3')].map(heading => {
+    const button = document.createElement('button')
+    button.dataset.mode = heading.dataset.mode
+    button.setAttribute('aria-expanded', String(button.dataset.mode === 'dictate'))
+    button.setAttribute('aria-controls', 'specimen')
+    button.append(...heading.childNodes)
+    heading.replaceWith(button)
+    return button
+  })
   for (const choice of choices) {
     choice.onclick = () => {
       for (const item of choices) item.setAttribute('aria-expanded', String(item === choice))
@@ -147,4 +157,5 @@ if ($('.sample')) {
     }
   }
   render('dictate')
+  document.body.classList.add('examples-ready')
 }
