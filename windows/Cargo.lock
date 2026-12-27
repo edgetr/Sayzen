@@ -3159,7 +3159,7 @@ dependencies = [
 
 [[package]]
 name = "sayzen"
-version = "2.0.10"
+version = "2.0.11"
 dependencies = [
  "aes-gcm",
  "anyhow",
