@@ -246,6 +246,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
   const pending = useRef<Edit | null>(null);
   const uncertain = useRef(false);
   const copy = useRef<ConflictCopy | null>(null);
+  const [copyChecked, setCopyChecked] = useState(false);
   const [retryingSave, setRetryingSave] = useState(false);
   const retryFocus = useActionFocus(retryingSave);
   /** The last save failed (not a conflict): what it carried is waiting again in `pending`. */
@@ -315,7 +316,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
   }, [id]);
 
   // Do not turn a failed save into a retry from a refresh, navigation or a second waiting caller.
-  const flush = useCallback(async (): Promise<boolean> => {
+  const flush = useCallback(async (saveAsNew = false): Promise<boolean> => {
     window.clearTimeout(timer.current);
     while (saving.current) await saving.current;
     if (failed.current) return false;
@@ -323,7 +324,9 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
     if (!change) return true;
     pending.current = null;
     const keep = () => {
-      pending.current = { ...change, ...pending.current };
+      // A conflict draft belongs to the version the person was editing. Reopening must
+      // not fill its unedited fields from the now different original.
+      pending.current = copy.current ? { title: shownTitle.current, body: body.current } : { ...change, ...pending.current };
       failed.current = true;
       setSaveFailed(true);
       window.clearTimeout(timer.current);
@@ -339,7 +342,9 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
       // Keep the person's version separately. Never overwrite an edit made by Sayzen.
       try {
         const named = () => t("draft_title", { title: shownTitle.current });
-        if (!copy.current) {
+        // Only the explicit Save as new note action may start another create after a timeout.
+        if (!copy.current || saveAsNew) {
+          setCopyChecked(false);
           const draft = { title: named(), body: body.current };
           try {
             const created = await invoke<Note>("notes_create", { ...draft, kind: "note" });
@@ -353,9 +358,11 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
         const kept = copy.current;
         if (!kept.id) {
           const list = await invoke<NoteItem[]>("notes_list");
-          const candidates = list.filter(item => !item.shared && item.title === kept.title.trim().replace(/\s+/g, " "));
+          const candidates = list.filter(item => item.id !== id && !item.shared && item.title === kept.title.trim().replace(/\s+/g, " "));
           const candidate = candidates.length === 1 && await invoke<Note>("notes_get", { id: candidates[0]!.id });
-          if (!candidate || !matchesEdit(candidate, kept) || body.current !== kept.body || named() !== kept.title) {
+          if (!candidate || candidate.shared || !matchesEdit(candidate, kept) || body.current !== kept.body || named() !== kept.title) {
+            // A text match cannot identify a note to update. Leave every candidate intact.
+            setCopyChecked(true);
             keep(); return;
           }
         } else if (body.current !== kept.body || named() !== kept.title) {
@@ -371,6 +378,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
         const original = await invoke<Note>("notes_get", { id });
         if (body.current !== kept.body || named() !== kept.title) { keep(); return; }
         copy.current = null;
+        setCopyChecked(false);
         pending.current = null; window.clearTimeout(timer.current);
         uncertain.current = false;
         drafts.delete(id);
@@ -385,16 +393,18 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
 
   const schedule = (change: Edit) => {
     pending.current = { ...pending.current, ...change };
+    if (failed.current && copy.current && !copy.current.id) return;
     failed.current = false;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => { void flush(); }, 500);
   };
-  const retrySave = async () => {
+  const retrySave = async (saveAsNew = false) => {
+    if (saving.current || retryingSave) return;
     retryFocus.remember();
     setRetryingSave(true);
     failed.current = false;
     try {
-      if (await flush() && document.activeElement === document.body) titleField.current?.focus();
+      if (await flush(saveAsNew) && document.activeElement === document.body) titleField.current?.focus();
     } finally { setRetryingSave(false); }
   };
   const local = useRef(false);
@@ -495,6 +505,10 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
     renaming.current = { timer: window.setTimeout(send, 600), send };
   };
 
+  const checkingCopy = copy.current && !copy.current.id;
+  const saveWarning = checkingCopy
+    ? (copyChecked ? "copy_checked" : "copy_unconfirmed")
+    : (uncertain.current ? "unconfirmed" : "save_failed");
   const meeting = useMemo(() => note?.kind === "meeting" ? meetingInfo(note.meeting) : null, [note?.kind, note?.meeting]);
   const annotation = useMemo(() => annotationInfo(note?.annotation), [note?.annotation]);
   if ((!note || !thread) && loadError) return <div className="min-w-0"><LoadError error={loadError} onRetry={() => { retrying.current = true; open(); }} /></div>;
@@ -521,8 +535,9 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
         </div>
       </div>
       {saveFailed && <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span role="alert" className="text-[13px] text-warning">{t(copy.current && !copy.current.id ? "copy_unconfirmed" : uncertain.current ? "unconfirmed" : "save_failed")}</span>
-        <Button ref={retryFocus.action} size="sm" loading={retryingSave} onClick={retrySave}>{t(copy.current && !copy.current.id ? "check_copy" : "retry_save")}</Button>
+        <span role="alert" className="text-[13px] text-warning">{t(saveWarning)}</span>
+        <Button ref={retryFocus.action} size="sm" loading={retryingSave} onClick={() => retrySave()}>{t(checkingCopy ? "check_copy" : "retry_save")}</Button>
+        {checkingCopy && copyChecked && <Button size="sm" disabled={retryingSave} onClick={() => retrySave(true)}>{t("save_as_new")}</Button>}
       </div>}
       <SharedLine note={note} />
       <ShareDialog open={sharingOpen} onClose={() => setSharingOpen(false)} note={note} flush={flush} />

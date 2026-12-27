@@ -46,6 +46,8 @@
   "unconfirmed": "Save unconfirmed. Sayzen will check the note before trying again.",
   "copy_unconfirmed": "Couldn’t confirm the separate draft. Copy your changes before closing.",
   "check_copy": "Check draft",
+  "copy_checked": "Couldn’t confirm your latest edits. Saving as a new note leaves existing notes unchanged and may create a duplicate.",
+  "save_as_new": "Save as new note",
   "retry_save": "Retry save",
   "draft_kept": "Changes not saved. Reopen the note in this window to retry.",
   "conflict": "Sayzen changed this note while you typed. Your version is kept as a note of its own.",

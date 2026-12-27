@@ -20,13 +20,18 @@ try {
     const post = handler.postMessage;
     const resolve = window.__sayzenResolve;
     const drop = new Set();
+    let held;
     const attempts = [];
     window.attempts = attempts;
     window.commits = 0;
     window.stopCounting?.();
     window.stopCounting = window.sayzen.listen("notes-changed", event => { if (event.source === "person") window.commits++; });
     const reject = (id, code) => window.__sayzenReject(id, { kind: "system", code, message: "Private fixture diagnostic" });
-    window.__sayzenResolve = (id, value) => drop.delete(id) ? reject(id, "timeout") : resolve(id, value);
+    window.__sayzenResolve = (id, value) => {
+      if (id === held) { window.resume = () => reject(id, "timeout"); return; }
+      if (drop.delete(id)) return reject(id, "timeout");
+      resolve(id, value);
+    };
     handler.postMessage = message => {
       if (message.command !== command) return post(message);
       attempts.push(message.args);
@@ -35,6 +40,8 @@ try {
         drop.add(message.id);
         return post({ ...message, args: { ...message.args, snippetTriggers: [] } });
       }
+      if (fault === "holdReply") { held = message.id; return post(message); }
+      if (fault === "holdTimeout") { window.resume = () => reject(message.id, "timeout"); return; }
       if (fault === "hold") { window.resume = () => post(message); return; }
       if (fault === "malformed") return resolve(message.id, "invalid!");
       if (fault === "drop") drop.add(message.id);
@@ -108,6 +115,66 @@ try {
   assert.equal(copies.length, 1);
   assert.equal(await page.evaluate(() => window.attempts.length), 1);
   console.log("Lost conflict-copy reply preserves the original and exactly one draft");
+
+  for (const scenario of ["after commit", "before commit", "independent match"]) {
+    await open("notes/n-plan");
+    await title.waitFor();
+    const initial = await saved();
+    await inject("notes_create", scenario === "after commit" ? "holdReply" : "holdTimeout");
+    await page.evaluate(scenario => {
+      const store = window.__mock.state.notes;
+      const note = store.find("n-plan");
+      if (scenario === "independent match") {
+        store.state.notes.push(store.note("independent", "Friday (your version)", note.body, "note", 10));
+      }
+      note.title = "Other edit";
+      note.body = "Preserve this original";
+      note.versions.push({ at: ++note.updated_at });
+    }, scenario);
+    await title.fill("Friday");
+    await page.waitForFunction(() => !!window.resume);
+    if (scenario === "before commit") await title.fill("Saturday");
+    else await page.locator("[data-note-body]").fill("Newer text");
+    await page.evaluate(() => window.resume());
+
+    const check = button("Check draft");
+    const separate = button("Save as new note");
+    const readCopies = () => page.evaluate(async () => {
+      const list = await window.sayzen.invoke("notes_list");
+      return Promise.all(list.filter(n => n.title.endsWith("(your version)")).map(n => window.sayzen.invoke("notes_get", { id: n.id })));
+    });
+    await separate.waitFor();
+    for (let i = 0; i < 2; i++) {
+      await check.press("Enter");
+      await page.waitForFunction(() => !document.querySelector("article [aria-busy=true]"));
+    }
+    await page.locator('[data-note="n-groceries"]').click();
+    await page.waitForFunction(() => document.querySelector("article input")?.value === "Groceries");
+    await page.locator('[data-note="n-plan"]').click();
+    await check.click();
+    await separate.waitFor();
+    assert.equal(await page.evaluate(() => window.attempts.length), 1);
+    const earlier = await readCopies();
+    assert.equal(earlier.length, scenario === "before commit" ? 0 : 1);
+    if (earlier.length) assert.equal(earlier[0].body, initial.body);
+    await separate.evaluate(button => { button.click(); button.click(); });
+    await page.waitForFunction(() => document.querySelector("article input")?.value === "Other edit");
+    assert.equal((await saved()).body, "Preserve this original");
+    const copies = await readCopies();
+    assert.equal(copies.length, earlier.length + 1);
+    if (earlier.length) assert.deepEqual(copies.find(n => n.id === earlier[0].id), earlier[0]);
+    const latest = copies.find(n => n.id !== earlier[0]?.id);
+    if (scenario === "before commit") {
+      assert.equal(latest.title, "Saturday (your version)");
+      assert.equal(latest.body, initial.body);
+    } else assert.match(latest.body, /Newer text/);
+    assert.equal(await page.evaluate(() => window.attempts.length), 2);
+    await title.fill("Normal edit");
+    await page.waitForFunction(() => window.__mock.state.notes.find("n-plan").title === "Normal edit");
+    assert.equal((await saved()).body, "Preserve this original");
+    assert.equal(await check.count(), 0);
+    console.log("Conflict timeout, " + scenario + ": checks are read-only, explicit recovery saves once and editing resumes");
+  }
 
   await open("dictionary");
   await button("More").click();
