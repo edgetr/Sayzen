@@ -172,4 +172,5 @@
 
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-accent'] })
   sync()
+  root.classList.replace('no-js', 'js')
 })()

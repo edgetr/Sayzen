@@ -248,3 +248,15 @@ code{font:.9em Mono,ui-monospace,monospace}
   .utterance{font-size:17px}
   .composer{padding-bottom:34px}
 }
+
+/* Until the examples are interactive, keep every description and its docs link in reading order. */
+body:not(.examples-ready) :is(#demo,.toolbar button,.voice,.desktop){display:none}
+body:not(.examples-ready) .showcase{display:block}
+.choices h3{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.choices h3 svg{width:23px;height:23px}
+@media(max-width:740px){
+  header:not(.menu-ready) #toggle{display:none}
+  header:not(.menu-ready) nav{display:flex;justify-content:space-between;gap:4px;top:64px;background:none;box-shadow:none;padding:0}
+  header:not(.menu-ready) nav a{padding:0;font-size:14px}
+  body:has(header:not(.menu-ready)) .hero .headline{top:120px}
+}

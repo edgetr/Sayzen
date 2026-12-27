@@ -15,6 +15,7 @@
     "about": "About"
   },
   "account": {
+    "unavailable": "Couldn’t check your sign-in. Sharing is paused.",
     "title": "Account",
     "not_configured": "Sharing isn’t available in this version of Sayzen.",
     "signed_out": "Not signed in",

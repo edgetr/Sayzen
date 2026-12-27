@@ -2,7 +2,7 @@ import { RiArrowLeftLine, RiDeleteBinLine, RiFileCopyLine, RiMore2Fill, RiRefres
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { agentName } from "@/lib/agents";
-import { invoke } from "@/lib/bridge";
+import { invoke, type BridgeError } from "@/lib/bridge";
 import { useNative } from "@/lib/useNative";
 import { Button, Card, IconButton, Menu, PageHeader, Prose, Spinner, TextArea, useConfirm, useToast } from "@/ui";
 import { ConfirmDialog, useFailure } from "@/screens/library-shared";
@@ -32,7 +32,7 @@ function Message({ label, children, copy, tone }: { label: ReactNode; children: 
   );
 }
 
-export type ReplyDraft = { text: string; pending?: symbol };
+export type ReplyDraft = { text: string; pending?: symbol; unconfirmed?: string };
 
 export function SessionDetail({ id, draft, updateDraft, onBack, onDeleted }: {
   id: string; draft?: ReplyDraft; updateDraft: (change: (current: ReplyDraft) => ReplyDraft) => void;
@@ -49,6 +49,15 @@ export function SessionDetail({ id, draft, updateDraft, onBack, onDeleted }: {
   const closeConfirm = useCallback(() => setConfirmDelete(false), []);
   const reply = draft?.text ?? "";
   const sending = !!draft?.pending;
+  const unconfirmed = draft?.unconfirmed === reply.trim();
+  const warning = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The keyboard shortcut can submit with the reply field at the bottom of the window.
+    const element = warning.current;
+    if (element && (document.activeElement === document.body || element.closest("form")?.contains(document.activeElement))) {
+      element.scrollIntoView({ block: "nearest" });
+    }
+  }, [unconfirmed]);
   // A palette jump can replace this session before the engine acknowledges a reply.
   const active = useRef(false);
   useEffect(() => {
@@ -85,18 +94,36 @@ export function SessionDetail({ id, draft, updateDraft, onBack, onDeleted }: {
   const retranscribe = () => audioPath && invoke("retranscribe_session", { sessionId: id, audioPath }).then(() => { reload(); notify({ tone: "success", title: t("detail.retranscribed") }); }, fail);
   const send = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (sending || !handoff || !reply.trim()) return;
+    if (sending || unconfirmed || !handoff || !reply.trim()) return;
     const pending = Symbol();
     updateDraft(current => ({ ...current, pending }));
+    const finish = () => updateDraft(current => current.pending === pending ? { text: current.text === reply ? "" : current.text } : current);
     try {
       await invoke("reply_agent_task_from_history", { sessionId: id, taskId: handoff.taskId, message: reply.trim() });
-      updateDraft(current => current.pending === pending ? { text: current.text === reply ? "" : current.text } : current);
+      finish();
       if (!active.current) return;
       reload();
       notify({ tone: "success", title: t("detail.reply_sent", { agent: agentName(handoff.agent) }) });
     } catch (failure) {
+      if ((failure as BridgeError)?.code === "timeout") {
+        // The task can start before the reply reaches this page. Only a new, accepted handoff
+        // for this message and task is evidence. Missing history never proves it wasn't sent.
+        const previous = new Set(item.entries.map(entry => entry.id));
+        const saved = await invoke<Session>("get_session_detail", { sessionId: id }).catch(() => null);
+        const recorded = saved?.entries.some((entry, index) => {
+          const result = agentPayload(entry).handoff;
+          const request = saved.entries[index - 1];
+          return result?.op === "reply" && !result.refused && result.taskId === handoff.taskId
+            && request?.role === "user" && request.content.trim() === reply.trim()
+            && !previous.has(request.id) && !previous.has(entry.id);
+        });
+        if (recorded) finish();
+        else updateDraft(current => current.pending === pending ? { text: current.text, unconfirmed: reply.trim() } : current);
+        if (active.current) reload();
+        return;
+      }
       updateDraft(current => current.pending === pending ? { text: current.text } : current);
-      fail(failure);
+      if (active.current) fail(failure);
     }
   };
 
@@ -215,9 +242,13 @@ export function SessionDetail({ id, draft, updateDraft, onBack, onDeleted }: {
                 if (!event.repeat) send();
               }
             }} />
+          {unconfirmed && <div ref={warning} className="mt-2 flex flex-wrap items-center gap-2">
+            <span role="alert" className="text-[13px] text-warning">{t("detail.unconfirmed")}</span>
+            <Button size="sm" onClick={() => updateDraft(current => ({ text: current.text }))}>{t("detail.checked")}</Button>
+          </div>}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <TaskRunChoice taskId={handoff.taskId} agentName={agentName(handoff.agent)} />
-            <Button type="submit" variant="primary" icon={<RiSendPlaneLine size={17} />} loading={sending} disabled={!reply.trim()} className="ml-auto">{t("detail.send")}</Button>
+            <Button type="submit" variant="primary" icon={<RiSendPlaneLine size={17} />} loading={sending} disabled={unconfirmed || !reply.trim()} className="ml-auto">{t("detail.send")}</Button>
           </div>
         </form>
       )}
