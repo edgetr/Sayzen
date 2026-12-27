@@ -14,7 +14,7 @@ import { NoteEditor, type Replacement } from "./Editor";
 import { MeetingFacts, MeetingTranscript, meetingInfo } from "./Meeting";
 import { NoteList } from "./NoteList";
 import { AnnotationFrames, annotationInfo } from "./Annotation";
-import { Invitations, ShareDialog, SharedEditorView, SharedLine, useSharing } from "./Share";
+import { Invitations, NoteSharing, SharedEditorView, useSharing } from "./Share";
 import type { Note, NoteItem, NoteThread, NotesChanged } from "./types";
 
 /** Whether the list of notes is put away, so the open note has the window. Kept while Sayzen runs, not in settings. */
@@ -539,8 +539,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
         <Button ref={retryFocus.action} size="sm" loading={retryingSave} onClick={() => retrySave()}>{t(checkingCopy ? "check_copy" : "retry_save")}</Button>
         {checkingCopy && copyChecked && <Button size="sm" disabled={retryingSave} onClick={() => retrySave(true)}>{t("save_as_new")}</Button>}
       </div>}
-      <SharedLine note={note} />
-      <ShareDialog open={sharingOpen} onClose={() => setSharingOpen(false)} note={note} flush={flush} />
+      <NoteSharing open={sharingOpen} onClose={() => setSharingOpen(false)} note={note} flush={flush} />
       {meeting && <MeetingFacts info={meeting} noteId={note.id} />}
       {sharing.synced && sharing.link ? (
         <SharedEditorView link={sharing.link} editable={sharing.canWrite} placeholder={t("body_placeholder")} label={t("body_label")} className="mt-5 flex-1 pb-10"

@@ -58,6 +58,29 @@ try {
       await page.getByText(/Waiting for your answer (in the island )?at the top of the screen/).waitFor();
     }
 
+    for (const feature of ["meetings", "annotate"]) {
+      await open("settings/" + feature + "&" + (feature === "meetings" ? "meeting" : "annotate") + "=recording");
+      const stop = button(feature === "meetings" ? "Stop recording" : "Stop");
+      await stop.waitFor();
+      await page.evaluate(async feature => {
+        const command = feature + "_status";
+        const status = await window.sayzen.invoke(command);
+        let fail = true;
+        window.__mock.register({ [command]: () => {
+          if (fail) { fail = false; throw { message: "Unavailable" }; }
+          return { ...status, meeting: null, annotate: null };
+        } });
+        window.__mock.emit(feature + "-changed", {});
+      }, feature);
+      await page.getByRole("alert").getByText(/Can’t check/).waitFor();
+      assert.equal(await stop.count(), 0);
+      if (feature === "annotate") assert.equal(await button("Start").count(), 0);
+      await button("Try again").press("Enter");
+      await button("Try again").waitFor({ state: "hidden" });
+      assert.equal(await stop.count(), 0);
+      if (feature === "annotate") await button("Start").waitFor();
+    }
+
     await open("settings/annotate&annotate=recording");
     await button("Stop").click();
     await page.getByText("Preparing your annotation…").waitFor();

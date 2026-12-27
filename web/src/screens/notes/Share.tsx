@@ -29,12 +29,11 @@ export function useSharing(note: Pick<Note, "shared"> | null) {
 }
 
 /** "Shared with 2 people", then "Bob is here"; "Shared by Alice", then "You can read it"; or why it isn't syncing now. */
-export function SharedLine({ note }: { note: Note }) {
+function SharedLine({ note, details, failed }: { note: Note; details?: SharedDetails; failed: boolean }) {
   const { t } = useTranslation("notes");
   const sharing = useSharing(note);
-  const { backend } = useShared();
+  const { backend, account, retryAccount } = useShared();
   const now = useNow(15_000);
-  const { data: details } = useSharedQuery<SharedDetails>("notes:get", sharing.live && sharing.link ? { id: sharing.link.id } : "skip");
   // Members see who has the note open; the page says it is here every 20 s while it is.
   useEffect(() => {
     if (!sharing.live || !sharing.link || !backend) return;
@@ -46,17 +45,19 @@ export function SharedLine({ note }: { note: Note }) {
   }, [sharing.live, sharing.link?.id, backend]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!sharing.link) return null;
   const parts: string[] = [];
-  if (!sharing.owns) parts.push(t(sharing.link.account && sharing.state !== "off" ? "share.line.other_account" : "share.line.signed_out"));
+  if (!account) parts.push(t(retryAccount ? "share.line.unavailable" : "share.line.checking"));
+  else if (!sharing.owns) parts.push(t(account.signed_in ? "share.line.other_account" : "share.line.signed_out"));
   else if (sharing.state === "connecting") parts.push(t("share.line.connecting"));
   else if (sharing.state === "failed") parts.push(t("share.line.failed"));
-  else if (sharing.link.role === "owner") {
-    const others = (details?.members.length ?? 1) - 1;
+  else if (sharing.link.role === "owner" && !details) parts.push(t(failed ? "share.line.unavailable" : "share.line.checking"));
+  else if (sharing.link.role === "owner" && details) {
+    const others = details.members.filter(member => !member.you).length;
     parts.push(others > 0 ? t("share.line.owner", { count: others }) : t("share.line.only_you"));
   } else {
     parts.push(t("share.line.from", { name: sharing.link.owner_name || sharing.link.owner_email || t("share.someone") }));
     if (sharing.link.role === "viewer") parts.push(t("share.line.can_read"));
   }
-  const here = (details?.here ?? []).filter(person => now - person.at < hereWindow).map(person => person.name || person.email || t("share.someone"));
+  const here = (details?.here ?? []).filter(person => person.at <= Date.now() && now - person.at < hereWindow).map(person => person.name || person.email || t("share.someone"));
   if (here.length) parts.push(t("share.line.here", { count: here.length, names: here.slice(0, 3).join(", ") }));
   return (
     <p className="mt-2 flex flex-wrap gap-x-5 text-[13px] text-muted" aria-live="polite">
@@ -133,7 +134,7 @@ const unlinkedCopies = new Map<string, string | null>();
 const creating = new Set<string>();
 
 /** Share: sign in, share the note, invite people by email, change roles, remove them, stop sharing or leave. */
-export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onClose: () => void; note: Note; flush: () => Promise<boolean> }) {
+export function NoteSharing({ open, onClose, note, flush }: { open: boolean; onClose: () => void; note: Note; flush: () => Promise<boolean> }) {
   const { t } = useTranslation("notes");
   const notify = useToast();
   const confirm = useConfirm();
@@ -154,11 +155,13 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
   const [role, setRole] = useState<"editor" | "viewer">("editor");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { data: details } = useSharedQuery<SharedDetails>("notes:get", open && sharing.live && sharing.link ? { id: sharing.link.id } : "skip");
+  // The header and the sheet must agree about who has access, including while a read is pending or failed.
+  const { data: details, error: peopleError, retry } = useSharedQuery<SharedDetails>("notes:get", sharing.live && sharing.link ? { id: sharing.link.id } : "skip");
   const owner = sharing.link?.role === "owner";
   const meeting = note.kind === "meeting" ? note.meeting : null;
 
-  useEffect(() => { if (!open) { setError(null); setEmail(""); } }, [open]);
+  const hasTranscript = Array.isArray(meeting?.transcript) && meeting.transcript.length > 0;
+  useEffect(() => { if (!open) { setError(null); setEmail(""); setIncludeTranscript(false); } }, [open]);
   useEffect(() => { setChecked(false); setError(null); setEmail(""); setIncludeTranscript(false); }, [key]);
 
   const run = async (key: string, work: () => Promise<unknown>) => {
@@ -205,7 +208,7 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
       serviceName: String(meeting.service_name ?? meeting.app_name ?? ""),
       startedAt: typeof meeting.started_at === "number" ? meeting.started_at : null,
       durationMs: typeof meeting.duration_ms === "number" ? meeting.duration_ms : null,
-      ...(includeTranscript ? { transcript: transcript.map(turn => ({ speaker: turn.speaker === "you" ? "you" : "them", start: turn.start, end: turn.end, text: turn.text })) } : {}),
+      ...(includeTranscript && hasTranscript ? { transcript: transcript.map(turn => ({ speaker: turn.speaker === "you" ? "you" : "them", start: turn.start, end: turn.end, text: turn.text })) } : {}),
     } : undefined;
     if (active.current !== key || current.shared || creating.has(key) || unlinkedCopies.has(key)) return;
     creating.add(key);
@@ -230,7 +233,7 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
 
   const invite = (event: FormEvent) => {
     event.preventDefault();
-    if (!backend || !sharing.link || !email.trim()) return;
+    if (!backend || !sharing.link || !details || !email.trim()) return;
     const id = sharing.link.id, address = email.trim();
     void run("invite", async () => {
       await backend.mutation("notes:invite", { id, email: address, role });
@@ -284,14 +287,14 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
   );
   else if (!sharing.link) body = (
     <div className="flex flex-col gap-5">
-      <p className="text-[14px] text-ink-2">{t("share.intro")}</p>
-      {meeting && (
+      <p className="text-[14px] text-ink-2">{t(meeting ? "share.meeting_details" : "share.intro")}</p>
+      {hasTranscript && (
         <div className="flex items-start justify-between gap-6">
           <div>
             <p className="text-[14px] text-ink">{t("share.include_transcript")}</p>
             <p className="mt-0.5 text-[13px] text-muted">{t("share.meeting_intro")}</p>
           </div>
-          <Toggle label={t("share.include_transcript")} checked={includeTranscript} onChange={setIncludeTranscript} />
+          <Toggle label={t("share.include_transcript")} checked={includeTranscript} disabled={busy === "share"} onChange={setIncludeTranscript} />
         </div>
       )}
       <div><Button variant="primary" loading={busy === "share"} onClick={share}>{t("share.start")}</Button></div>
@@ -306,14 +309,15 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
             <TextField type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={t("share.invite_placeholder")} aria-label={t("share.invite_label")} className="flex-1" />
             <Select aria-label={t("share.role_label")} className="!w-[130px]" value={role} onChange={event => setRole(event.target.value as "editor" | "viewer")}
               options={(["editor", "viewer"] as const).map(value => ({ value, label: t(`share.role.${value}`) }))} />
-            <Button type="submit" variant="primary" loading={busy === "invite"} disabled={!email.trim()}>{t("share.invite")}</Button>
+            <Button type="submit" variant="primary" loading={busy === "invite"} disabled={!details || !email.trim()}>{t("share.invite")}</Button>
           </div>
           <p className="text-[12px] text-muted">{t("share.invite_hint")}</p>
         </form>
       )}
       <div>
         <span className="sz-title">{t("share.people")}</span>
-        {!details ? <div className="flex justify-center py-4 text-muted"><Spinner size={16} /></div> : (
+        {peopleError ? <div role="alert" className="mt-2"><LoadError error={{ message: t("share.people_unavailable") }} onRetry={retry} /></div>
+          : !details ? <div className="flex justify-center py-4 text-muted"><Spinner size={16} /></div> : (
           <ul className="mt-1">
             {details.members.map(member => (
               <li key={member.id} className="flex min-h-11 items-center gap-3 py-1.5">
@@ -323,10 +327,10 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
                 </div>
                 {owner && member.role !== "owner" ? (
                   <>
-                    <Select aria-label={t("share.role_label")} className="!h-8 !w-[120px] !text-[13px]" value={member.role}
+                    <Select aria-label={t("share.role_for", { name: member.email || member.name || t("share.someone") })} className="!h-8 !w-[120px] !text-[13px]" value={member.role}
                       onChange={event => backend && void run(`role:${member.id}`, () => backend.mutation("notes:setRole", { id: details.id, user: member.id, role: event.target.value as SharedRole }))}
                       options={(["editor", "viewer"] as const).map(value => ({ value, label: t(`share.role.${value}`) }))} />
-                    <Button size="sm" variant="ghost" loading={busy === `remove:${member.id}`} onClick={() => backend && void run(`remove:${member.id}`, () => backend.mutation("notes:removeMember", { id: details.id, user: member.id }))}>{t("share.remove")}</Button>
+                    <Button size="sm" variant="ghost" aria-label={t("share.remove_person", { name: member.email || member.name || t("share.someone") })} loading={busy === `remove:${member.id}`} onClick={() => backend && void run(`remove:${member.id}`, () => backend.mutation("notes:removeMember", { id: details.id, user: member.id }))}>{t("share.remove")}</Button>
                   </>
                 ) : <span className="sz-label">{t(`share.role.${member.role}`)}</span>}
               </li>
@@ -337,13 +341,13 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
                   <p className="truncate text-[14px] text-ink-2">{invitation.email}</p>
                   <p className="flex gap-3 text-[12px] text-muted"><span>{t("share.pending")}</span><span>{t(`share.role.${invitation.role}`)}</span></p>
                 </div>
-                <Button size="sm" variant="ghost" loading={busy === `withdraw:${invitation.id}`} onClick={() => backend && void run(`withdraw:${invitation.id}`, () => backend.mutation("notes:cancelInvitation", { id: details.id, invitation: invitation.id }))}>{t("share.withdraw")}</Button>
+                <Button size="sm" variant="ghost" aria-label={t("share.withdraw_invite", { email: invitation.email })} loading={busy === `withdraw:${invitation.id}`} onClick={() => backend && void run(`withdraw:${invitation.id}`, () => backend.mutation("notes:cancelInvitation", { id: details.id, invitation: invitation.id }))}>{t("share.withdraw")}</Button>
               </li>
             ))}
           </ul>
         )}
       </div>
-      {owner && meeting && details && (
+      {owner && meeting && details && (hasTranscript || details.transcriptShared) && (
         <div className="flex items-start justify-between gap-6">
           <div>
             <p className="text-[14px] text-ink">{t("share.include_transcript")}</p>
@@ -361,7 +365,8 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
     </div>
   );
 
-  return (
+  return <>
+    <SharedLine note={note} details={details} failed={!!peopleError} />
     <Dialog open={open} onClose={onClose} width={560} title={t("share.dialog_title", { title: note.title || t("untitled") })}
       actions={sharing.link && sharing.live ? (
         <>
@@ -372,5 +377,5 @@ export function ShareDialog({ open, onClose, note, flush }: { open: boolean; onC
       {body}
       {error && <p className="mt-4 text-[13px] text-danger" role="alert">{error}</p>}
     </Dialog>
-  );
+  </>;
 }

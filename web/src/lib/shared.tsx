@@ -125,15 +125,21 @@ export function SharedNotesProvider({ children }: { children: ReactNode }) {
 }
 
 /** A shared function's live result; undefined while loading, signed out or failed. */
-export function useSharedQuery<T>(path: string, args: Record<string, unknown> | "skip"): { data: T | undefined; error: SharedFailure | undefined } {
+export function useSharedQuery<T>(path: string, args: Record<string, unknown> | "skip"): { data: T | undefined; error: SharedFailure | undefined; retry: () => void } {
   const { backend, state } = useShared();
   const key = args === "skip" ? null : JSON.stringify(args);
-  const [result, setResult] = useState<{ data: T | undefined; error: SharedFailure | undefined; key: string | null }>({ data: undefined, error: undefined, key: null });
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ data?: T; error?: SharedFailure; path: string; key: string; backend: SharedBackend; attempt: number }>();
   useEffect(() => {
-    if (!backend || state !== "ready" || key === null) { setResult({ data: undefined, error: undefined, key: null }); return; }
-    return backend.watch<T>(path, JSON.parse(key), (data, error) => setResult({ data, error, key }));
-  }, [backend, state, path, key]);
-  return result.key === key ? { data: result.data, error: result.error } : { data: undefined, error: undefined };
+    if (!backend || state !== "ready" || key === null) { setResult(undefined); return; }
+    let live = true;
+    const stop = backend.watch<T>(path, JSON.parse(key), (data, error) => {
+      if (live) setResult({ data, error, path, key, backend, attempt });
+    });
+    return () => { live = false; stop(); };
+  }, [backend, state, path, key, attempt]);
+  const current = state === "ready" && result?.path === path && result.key === key && result.backend === backend && result.attempt === attempt ? result : undefined;
+  return { data: current?.data, error: current?.error, retry: () => setAttempt(value => value + 1) };
 }
 
 /** A local note's link to its shared note (NotesStore.swift SharedLink). */

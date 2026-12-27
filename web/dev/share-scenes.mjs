@@ -34,7 +34,7 @@ const browser = await chromium.launch();
   await page.getByRole("button", { name: "Share", exact: true }).click();
   await page.getByRole("button", { name: "Share this note" }).click();
   // The link's own event ("sharing"), not the list's sync a moment later, tells the open note it is shared now.
-  await until(async () => /Shared, no one has joined yet/.test(await line(page)), "the note says it is shared", 1200);
+  await until(async () => /Shared, only you have access/.test(await line(page)), "the note says it is shared", 1200);
   assert.ok(await page.getByText("Invite by email").first().isVisible(), "the dialog moves on to inviting");
   const linked = await page.evaluate(() => window.__mock.calls.map(call => call.command));
   assert.ok(!linked.slice(linked.indexOf("notes_link_shared")).includes("notes_sync_shared"), "shown before any sync of the copy");
@@ -65,6 +65,63 @@ const browser = await chromium.launch();
   await page.close();
 }
 
+// A failed membership read must not look like an unoccupied note. Retrying only reads.
+{
+  const { page, errors } = await open(browser, "screen=notes/n-review&account=shared");
+  await page.evaluate(() => {
+    const mock = window.__SAYZEN_SHARED_MOCK__;
+    const watch = mock.watch.bind(mock);
+    mock.watch = (path, args, update) => {
+      if (path !== "notes:get") return watch(path, args, update);
+      window.failRead = () => update(undefined, { code: "server", message: "Offline" });
+      mock.watch = watch;
+      return () => {};
+    };
+  });
+  await page.locator('[data-note="n-plan"]').click();
+  await page.getByText("Checking who has access…").waitFor();
+  await page.evaluate(() => window.failRead());
+  await page.getByText(/Access list unavailable/).waitFor();
+  await page.getByRole("button", { name: "Share", exact: true }).press("Enter");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Try again" }).press("Enter");
+  await dialog.getByRole("button", { name: "Remove mert@example.com" }).waitFor();
+  await page.getByText("Shared with 1 person").waitFor();
+  await dialog.getByRole("combobox", { name: "Role for mert@example.com" }).selectOption("viewer");
+  await dialog.getByRole("button", { name: "Remove mert@example.com" }).click();
+  await page.getByText("Shared, only you have access").waitFor();
+  assert.doesNotMatch(await line(page), /is here/);
+  assert.deepEqual(errors, []);
+  results.push("membership pending, unavailable, then confirmed in both the sheet and note");
+  await page.close();
+}
+
+// Dismissing the sheet abandons the unsubmitted transcript choice.
+{
+  const { page, errors } = await open(browser, "screen=notes/n-review&account=in");
+  const button = name => page.getByRole("button", { name, exact: true });
+  const transcript = page.getByRole("switch", { name: "Include the transcript" });
+  await button("Share").press("Enter");
+  await transcript.press("Space");
+  assert.equal(await transcript.getAttribute("aria-checked"), "true");
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await button("Share").press("Enter");
+  assert.equal(await transcript.getAttribute("aria-checked"), "false");
+  await button("Share this note").click();
+  await button("Done").waitFor();
+  const shared = await page.evaluate(() => {
+    const { notes, sharedServer } = window.__mock.state;
+    return sharedServer.read(notes.find("n-review").shared.id).meeting;
+  });
+  assert.equal(shared.transcript, undefined);
+  assert.equal(shared.audio, undefined);
+  assert.equal(shared.durationMs, 42 * 60_000);
+  assert.deepEqual(errors, []);
+  results.push("cancelled transcript consent stays out of the next share");
+  await page.close();
+}
+
 // A meeting someone shared: their including the transcript later reaches the copy (a new revision, same text version).
 {
   const { page, errors } = await open(browser, "screen=notes&account=shared");
@@ -73,6 +130,11 @@ const browser = await chromium.launch();
   await page.waitForTimeout(400);
   assert.equal(await page.locator("article .sz-transcript").count(), 0, "no transcript yet");
   const before = await page.evaluate(() => window.__mock.state.notes.state.notes.find(n => n.shared?.id === "s-standup").shared.version);
+  const span = await page.evaluate(() => {
+    const { started_at, duration_ms } = window.__mock.state.notes.state.notes.find(n => n.shared?.id === "s-standup").meeting;
+    return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" }).formatRange(started_at, started_at + duration_ms);
+  });
+  await page.getByText(span, { exact: true }).waitFor();
   await page.evaluate(() => window.__mock.state.sharedServer.includeTranscript("s-standup"));
   await until(async () => (await page.evaluate(() => window.__mock.state.notes.state.notes.find(n => n.shared?.id === "s-standup").meeting?.transcript?.length ?? 0)) === 2, "the copy takes the transcript", 4000);
   const copy = await page.evaluate(() => window.__mock.state.notes.state.notes.find(n => n.shared?.id === "s-standup").shared);

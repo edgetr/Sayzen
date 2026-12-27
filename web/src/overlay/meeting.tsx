@@ -59,8 +59,10 @@ export function MeetingDone({ meeting, t }: { meeting: Meeting; t: T }) {
   const dismiss = () => { invoke("meeting_dismiss").catch(() => {}); };
   const retry = () => { invoke("meeting_retry").catch(() => {}); };
   const failed = meeting.message === "note_failed";
-  const outcome = meeting.message ? t(`meeting.outcome.${meeting.message}`, { defaultValue: t("meeting.outcome.nothing_heard") })
-    : meeting.noteId ? t("meeting.done") : t("meeting.outcome.nothing_heard");
+  // A note deleted while its summary was being written has no ID. Only the engine can report silence.
+  const fallback = t(meeting.noteId ? "meeting.done" : "meeting.outcome.unavailable");
+  const outcome = failed && meeting.noteId ? t("meeting.outcome.update_failed")
+    : meeting.message ? t(`meeting.outcome.${meeting.message}`, { defaultValue: fallback }) : fallback;
   const why = meeting.endedBy === "call_ended" ? t("meeting.call_ended") : meeting.endedBy === "turned_off" ? t("meeting.turned_off") : "";
   return (
     <Card

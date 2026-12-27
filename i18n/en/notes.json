@@ -26,7 +26,6 @@
     "reason": { "ink": "drawn on", "change": "screen changed", "pause": "pause", "start": "start", "end": "end" }
   },
   "meeting": {
-    "span": "{start} to {end}",
     "with": "With {names}",
     "with_more": "With {names} and {count, plural, one {# other} other {# others}}",
     "audio_kept": "Audio kept",
@@ -129,6 +128,7 @@
     "wait_for_copy": "The shared copy isn’t available here yet. Check again in a moment.",
     "intro": "Sayzen copies only this note to its sharing server. You choose who can read or edit it.",
     "include_transcript": "Include the transcript",
+    "meeting_details": "Sayzen copies this note, the meeting service, start time and duration to its sharing server. You choose who can read or edit it. The recording stays private.",
     "meeting_intro": "The transcript is shared only when this is on.",
     "transcript_shared": "Everyone you share with can read what was said.",
     "start": "Share this note",
@@ -143,7 +143,11 @@
       "editor": "Can edit",
       "viewer": "Can read"
     },
+    "role_for": "Role for {name}",
+    "remove_person": "Remove {name}",
+    "withdraw_invite": "Withdraw invitation for {email}",
     "people": "People",
+    "people_unavailable": "Sayzen couldn’t check who has access to this note.",
     "you": "you",
     "pending": "Invited",
     "withdraw": "Withdraw",
@@ -171,7 +175,9 @@
     "missing_windows": "This note isn’t on the sharing server any more. The copy on this PC stays.",
     "line": {
       "owner": "Shared with {count, plural, one {# person} other {# people}}",
-      "only_you": "Shared, no one has joined yet",
+      "checking": "Checking who has access…",
+      "unavailable": "Access list unavailable. Open Share to try again.",
+      "only_you": "Shared, only you have access",
       "from": "Shared by {name}",
       "can_read": "You can read it",
       "here": "{count, plural, one {{names} is here} other {{names} are here}}",

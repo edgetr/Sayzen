@@ -27,8 +27,8 @@ export function Pulse({ home }: { home: AssistantHome | undefined }) {
       <header className="flex min-h-8 items-center">
         <h2 className="sz-title flex items-center gap-0.5">{t("pulse")}<Hint text={t("pulse_note")} /></h2>
       </header>
-      <div className="mt-2 flex items-center gap-2">
-        <Select aria-label={t("pulse")} className="min-w-0 flex-1" value={String(minutes)} disabled={!settings}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Select aria-label={t("pulse")} className="!w-auto flex-auto" value={String(minutes)} disabled={!settings}
           onChange={event => update({ type: "set_pulse_minutes", minutes: Number(event.target.value) }).catch(failure => notify({ tone: "danger", title: t("pulse"), description: errorMessage(failure) }))}
           options={PULSE_CHOICES.map(value => ({ value: String(value), label: pulseLabel(value, ts) }))} />
         <Button loading={asking || looking} disabled={!(home?.canRunAlone ?? home?.hasKey)} onClick={look}>{t("pulse_now")}</Button>

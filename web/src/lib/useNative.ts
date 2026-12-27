@@ -76,11 +76,12 @@ export function useAnswered(commands: readonly string[]) {
 }
 
 /** Loads a native command's result, reloading when args change or when one of `refreshOn` events fires.
- *  A result seen before is shown straight away while the command runs again (stale-while-revalidate). */
-export function useNative<T>(command: string, args: Record<string, unknown> = {}, refreshOn: string[] = []) {
+ *  Most screens can show a cached result during refresh. A live recording status must be checked
+ *  on every visit, even if the previous visit was only a moment ago. */
+export function useNative<T>(command: string, args: Record<string, unknown> = {}, refreshOn: string[] = [], mode: "cached" | "live" = "cached") {
   const key = JSON.stringify(args);
   const slot = `${command}\u0000${key}`;
-  const [data, setState] = useState<T | undefined>(() => cache.get(slot) as T | undefined);
+  const [data, setState] = useState<T | undefined>(() => mode === "live" ? undefined : cache.get(slot) as T | undefined);
   const [error, setError] = useState<BridgeError | undefined>(undefined);
   const generation = useRef(0);
 
@@ -88,7 +89,8 @@ export function useNative<T>(command: string, args: Record<string, unknown> = {}
   const [shownSlot, setShownSlot] = useState(slot);
   if (shownSlot !== slot) {
     setShownSlot(slot);
-    if (cache.has(slot)) setState(cache.get(slot) as T);
+    if (mode === "live") setState(undefined);
+    else if (cache.has(slot)) setState(cache.get(slot) as T);
   }
 
   /** Asks the engine. On mount and new arguments a request already on its way, or an answer from the last moment, is
@@ -114,7 +116,7 @@ export function useNative<T>(command: string, args: Record<string, unknown> = {}
     });
   }, [slot]);
 
-  useEffect(() => load(false), [load]);
+  useEffect(() => load(mode === "live"), [load, mode]);
   useEffect(() => {
     const stops = refreshOn.map(event => listen(event, reload));
     return () => stops.forEach(stop => stop());

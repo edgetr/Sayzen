@@ -297,8 +297,8 @@
     "never": "Never",
     "recording": "Recording",
     "recording_body": "Recording this meeting",
-    "recording_note": "Your voice and the call’s sound are transcribed on this Mac.",
-    "recording_note_windows": "Your voice and the call’s sound are transcribed on this PC.",
+    "recording_note": "Sayzen transcribes your microphone and any available call audio on this Mac.",
+    "recording_note_windows": "Sayzen transcribes your microphone and any available call audio on this PC.",
     "stop": "Stop",
     "writing": "Writing the meeting’s notes",
     "writing_short": "Writing notes",
@@ -308,8 +308,10 @@
     "call_ended": "The call ended, so Sayzen stopped recording.",
     "turned_off": "Meetings were turned off, so Sayzen stopped recording.",
     "outcome": {
-      "nothing_heard": "Nothing was said, so there’s no note.",
-      "note_failed": "The notes couldn’t be saved. The transcript is kept until Sayzen quits.",
+      "nothing_heard": "Sayzen didn’t detect speech, so there’s no note.",
+      "unavailable": "There’s no meeting note to open.",
+      "update_failed": "The transcript is in Notes. Try again to save the rest before quitting Sayzen.",
+      "note_failed": "The notes couldn’t be saved. Try again before quitting Sayzen to keep them.",
       "transcription_failed": "Sayzen couldn’t transcribe this call. The note says what happened.",
       "microphone": "The microphone didn’t start, so nothing was recorded."
     }
