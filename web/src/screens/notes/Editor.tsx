@@ -85,7 +85,7 @@ export function NoteEditor({ markdown, replacement, placeholder, label, sourceNo
           aria-label={label}
           data-note-body
           onChange={event => { setSource(event.target.value); changed.current(event.target.value); }}
-          className="field-sizing-content min-h-[240px] w-full resize-none bg-transparent font-mono text-[14px] leading-[1.6] text-ink outline-none"
+          className="field-sizing-content min-h-[240px] w-full resize-none bg-transparent font-mono text-[14px] leading-[1.6] text-ink rounded-[5px]"
         />
       </div>
     );

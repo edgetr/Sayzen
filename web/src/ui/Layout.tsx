@@ -7,7 +7,7 @@ import { Hint } from "./Hint";
 export function PageHeader({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
   return (
     <header className="flex min-h-9 items-center justify-between gap-4 pb-6 [box-sizing:content-box]">
-      <h1 className="min-w-0 text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-ink">{title}</h1>
+      <h1 tabIndex={-1} className="min-w-0 text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-ink">{title}</h1>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
   );

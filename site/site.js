@@ -104,7 +104,7 @@
       const picker = trigger.closest('[data-accent-picker]')
       const menu = picker?.querySelector('.accent-menu')
       if (picker && menu) {
-        if (menu.hidden) openAccentMenu(picker, false)
+        if (menu.hidden) openAccentMenu(picker, event.detail === 0)
         else closeAccentMenus(false)
       }
       return

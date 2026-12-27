@@ -40,3 +40,8 @@ export function platform(): "macos" | "windows" {
   if (window.sayzen?.platform === "windows") return "windows";
   return new URLSearchParams(location.search).get("platform") === "windows" ? "windows" : "macos";
 }
+
+/** ARIA uses the KeyboardEvent key names, even when the visible shortcut uses a glyph. */
+export function primaryShortcut(key: string): string {
+  return `${platform() === "windows" ? "Control" : "Meta"}+${key}`;
+}

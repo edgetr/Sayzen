@@ -5,7 +5,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import icon from "@/assets/icon.png";
-import { invoke, listen, platform } from "@/lib/bridge";
+import { invoke, listen, platform, primaryShortcut } from "@/lib/bridge";
 import { useNative } from "@/lib/useNative";
 import { Kbd, cx, play, usePresence } from "@/ui";
 import { useWindowGlass } from "./glass";
@@ -49,7 +49,7 @@ function NavItem({ screen, number }: { screen: Screen; number?: number }) {
       onPointerEnter={warm}
       onFocus={warm}
       aria-current={active ? "page" : undefined}
-      aria-keyshortcuts={number ? `Meta+${number}` : "Meta+,"}
+      aria-keyshortcuts={primaryShortcut(number ? String(number) : ",")}
       title={`${t(`nav.${screen}`)} (${shortcut})`}
       className={cx(row, active ? "bg-tint-strong text-ink" : "text-ink-2 hover:bg-tint hover:text-ink")}
     >
@@ -63,7 +63,7 @@ function NavItem({ screen, number }: { screen: Screen; number?: number }) {
 function SearchRow() {
   const { t } = useTranslation("app");
   return (
-    <button type="button" onClick={openPalette} aria-keyshortcuts="Meta+K"
+    <button type="button" onClick={openPalette} aria-keyshortcuts={primaryShortcut("K")}
       className={cx(row, "mb-3 shrink-0 text-ink-2 hover:bg-tint hover:text-ink")}>
       <RiSearchLine size={16} aria-hidden className="shrink-0 text-muted" />
       <span className="flex-1">{t("palette.search")}</span>

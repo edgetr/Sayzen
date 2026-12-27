@@ -207,6 +207,7 @@ $('send').onclick = async () => {
 };
 let clock, recentTimeout;
 window.update = ({state, status, patch, elapsed, active = []}) => {
+  const focused = document.activeElement;
   if (state === 'starting') {
     $('ai').disabled = $('replies').disabled = true;
   } else if (state === 'ready') {
@@ -230,6 +231,9 @@ window.update = ({state, status, patch, elapsed, active = []}) => {
   $('start').disabled = phase === 'starting';
   if (phase === 'active') $('work').hidden = false;
   $('send').disabled = $('message').disabled || !$('message').value.trim();
+  // Join, consent and Leave can disappear or become disabled during a transition.
+  // Keep the next Tab near the meeting controls without interrupting note-taking.
+  if (focused?.closest('[hidden]') || focused?.matches(':disabled')) $('status').focus();
   if (elapsed != null) {
     $('clock').textContent = stamp(elapsed);
     if (phase === 'active' && !clock) {

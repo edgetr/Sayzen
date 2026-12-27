@@ -2,7 +2,7 @@ import { RiAddLine, RiDeleteBinLine, RiLayoutLeftLine, RiMore2Fill, RiUserShared
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@/app/navigation";
-import { errorMessage, invoke, listen, platform, type BridgeError } from "@/lib/bridge";
+import { errorMessage, invoke, listen, platform, primaryShortcut, type BridgeError } from "@/lib/bridge";
 import { useShared } from "@/lib/shared";
 import { useNative } from "@/lib/useNative";
 import { Button, ConfirmDialog, EmptyState, IconButton, LoadError, Menu, PageHeader, SearchField, Spinner, cx, useToast } from "@/ui";
@@ -36,6 +36,8 @@ export default function Notes() {
   const notes = search ? found ?? all : all;
   const [selected, setSelected] = useState<string | null>(section ?? null);
   const [confirm, setConfirm] = useState<NoteItem | null>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const restoreList = useRef<{ deletedId?: string } | null>(null);
   const [creating, setCreating] = useState(false);
   const focusTitle = useRef(false);
   const now = useNow(30_000);
@@ -46,6 +48,9 @@ export default function Notes() {
     const keyDown = (event: KeyboardEvent) => {
       if (event.key !== "\\" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.repeat) return;
       event.preventDefault();
+      if (page.current?.querySelector("aside")?.contains(document.activeElement)) {
+        page.current.querySelector<HTMLButtonElement>("header button")?.focus();
+      }
       toggleList();
     };
     window.addEventListener("keydown", keyDown);
@@ -83,10 +88,26 @@ export default function Notes() {
     try {
       // A shared note deleted here is no longer shared from here: the owner stops sharing it, anyone else leaves it.
       if (note.shared && reachable(note) && backend) await backend.mutation(note.shared.role === "owner" ? "notes:unshare" : "notes:leave", { id: note.shared.id });
-      await invoke("notes_delete", { id: note.id }); notify({ tone: "success", title: t("deleted") }); if (selected === note.id) setSelected(null);
+      await invoke("notes_delete", { id: note.id });
+      restoreList.current = { deletedId: note.id };
+      notify({ tone: "success", title: t("deleted") });
     }
     catch (failure) { notify({ tone: "danger", title: t("failed"), description: errorMessage(failure) }); throw failure; }
   };
+  // Both Retry and the deleted note's More button disappear. Wait for the new selection
+  // and the dialog to settle. Leave focus alone if the person has already moved on.
+  useEffect(() => {
+    const pending = restoreList.current;
+    if (!pending || confirm || !all || all.some(note => note.id === pending.deletedId)) return;
+    if (all.length && !all.some(note => note.id === selected)) return;
+    restoreList.current = null;
+    if (document.activeElement !== document.body || !page.current) return;
+    const list = page.current.querySelector("aside:not([hidden])");
+    const next = list?.querySelector<HTMLElement>("[data-note][aria-current]")
+      ?? list?.querySelector<HTMLElement>("input[type=search]")
+      ?? page.current.querySelector<HTMLElement>("[data-new-note]");
+    next?.focus();
+  }, [all, confirm, selected]);
   /** An accepted invitation: its copy appears a moment later (SharedSync), and opens. */
   const openShared = useRef<string | null>(null);
   useEffect(() => {
@@ -100,7 +121,7 @@ export default function Notes() {
   const closeConfirm = useCallback(() => setConfirm(null), []);
 
   // The notes couldn't be opened (the engine never replaces a file it can't read): say so, with a way to ask again.
-  if (!all && listError) return <><PageHeader title={t("title")} /><LoadError error={listError} onRetry={reloadAll} /></>;
+  if (!all && listError) return <><PageHeader title={t("title")} /><LoadError error={listError} onRetry={() => { restoreList.current = {}; reloadAll(); }} /></>;
   if (!all) return <div className="flex justify-center py-24 text-muted"><Spinner size={20} /></div>;
   const current = all.find(note => note.id === selected) ?? null;
 
@@ -109,26 +130,26 @@ export default function Notes() {
   return (
     // The shell leaves room under every page; here the note runs to the window's foot, where the ask box sits.
     // flow-root keeps the bar's negative margin inside, so the page itself starts where it did under the spinner.
-    <div className={all.length ? "flow-root -mb-12" : undefined}>
+    <div ref={page} className={all.length ? "flow-root -mb-12" : undefined}>
       {all.length === 0 ? (<>
         {/* With no notes the headline sits where every screen's does, and the empty state's button is the one way in. */}
         <PageHeader title={t("title")} />
         <div className="max-w-[420px]"><Invitations onOpen={id => { openShared.current = id; }} /></div>
         <EmptyState title={t("empty.title")} description={t("empty.description")}
-          action={<Button variant="primary" icon={<RiAddLine size={17} />} loading={creating} onClick={create}>{t("empty.action")}</Button>} />
+          action={<Button data-new-note variant="primary" icon={<RiAddLine size={17} />} loading={creating} onClick={create}>{t("empty.action")}</Button>} />
       </>) : (<>
         {/* The bar lies over the window's top strip and stays there as the note scrolls. Only its buttons take the
             pointer, so the strip under it still moves the window. It appears once the page has arrived. */}
         <header className="pointer-events-none sticky top-0 z-20 -mt-[44px] flex h-[44px] items-center justify-between gap-4 [&_button]:pointer-events-auto"
           style={{ animation: "sz-fade 180ms var(--ease-out-soft) 260ms both" }}>
           <div className="flex min-w-0 items-center gap-2.5">
-            <IconButton label={t(listHidden ? "list.show" : "list.hide", { keys: listKeys })} aria-pressed={!listHidden} aria-keyshortcuts={"Meta+\\"}
+            <IconButton label={t(listHidden ? "list.show" : "list.hide", { keys: listKeys })} aria-pressed={!listHidden} aria-keyshortcuts={primaryShortcut("\\")}
               className={cx("-ml-2", !listHidden && "!text-ink")} onClick={toggleList}>
               <RiLayoutLeftLine size={18} />
             </IconButton>
             <h1 className="text-[18px] leading-none font-semibold tracking-[-0.015em] text-ink">{t("title")}</h1>
           </div>
-          <Button variant="primary" size="sm" icon={<RiAddLine size={16} />} loading={creating} onClick={create}>{t("new")}</Button>
+          <Button data-new-note variant="primary" size="sm" icon={<RiAddLine size={16} />} loading={creating} onClick={create}>{t("new")}</Button>
         </header>
         <div className={cx("grid gap-8 pt-2", listHidden ? "grid-cols-1" : "grid-cols-[260px_minmax(0,1fr)]")}>
           <aside hidden={listHidden} className={cx("sticky top-[52px] max-h-[calc(100vh-76px)] flex-col self-start", !listHidden && "flex")}>
@@ -230,6 +251,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: stri
   }, () => {}), [id, show]);
 
   /** Why the note couldn't be opened, when it couldn't. */
+  const retrying = useRef(false);
   const [loadError, setLoadError] = useState<BridgeError | null>(null);
   const open = useCallback(() => {
     setLoadError(null);
@@ -299,7 +321,10 @@ const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: stri
   useEffect(() => { shown.current = true; return () => { shown.current = false; void flush(); }; }, [flush]);
 
   useEffect(() => {
-    if (focusTitle.current && note) { focusTitle.current = false; titleField.current?.focus(); }
+    if (!note) return;
+    if (focusTitle.current || (retrying.current && document.activeElement === document.body)) titleField.current?.focus();
+    focusTitle.current = false;
+    retrying.current = false;
   }, [note, focusTitle]);
 
   // Sayzen changed this note (a tool, another conversation): the page saves what's waiting, then shows its version.
@@ -379,7 +404,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: stri
 
   const meeting = useMemo(() => note?.kind === "meeting" ? meetingInfo(note.meeting) : null, [note?.kind, note?.meeting]);
   const annotation = useMemo(() => annotationInfo(note?.annotation), [note?.annotation]);
-  if ((!note || !thread) && loadError) return <div className="min-w-0"><LoadError error={loadError} onRetry={open} /></div>;
+  if ((!note || !thread) && loadError) return <div className="min-w-0"><LoadError error={loadError} onRetry={() => { retrying.current = true; open(); }} /></div>;
   if (!note || !thread) return <div className="flex justify-center py-20 text-muted"><Spinner size={18} /></div>;
   // Someone else's meeting (shared with the person, or kept once sharing ended) names who recorded it: their turns
   // aren't the person's "You" (NoteProvenance in NotesStore.swift).
@@ -393,7 +418,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, onDelete }: { id: stri
         <input ref={titleField} value={title} placeholder={t("title_placeholder")} aria-label={t("title_placeholder")} spellCheck readOnly={!writable}
           onChange={event => retitle(event.target.value)}
           onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); document.querySelector<HTMLElement>("[data-note-body]")?.focus(); } }}
-          className="min-w-0 flex-1 bg-transparent text-[32px] leading-[1.15] font-semibold tracking-[-0.015em] text-ink outline-none placeholder:text-faint" />
+          className="min-w-0 flex-1 bg-transparent text-[32px] leading-[1.15] font-semibold tracking-[-0.015em] text-ink rounded-[5px] placeholder:text-faint" />
         <div className="flex h-9 shrink-0 items-center gap-1">
           {/* Typing saves by itself; only a save that failed is said. */}
           <span className="sz-status mr-2 !text-warning" aria-live="polite">{saveFailed && t("save_failed")}</span>

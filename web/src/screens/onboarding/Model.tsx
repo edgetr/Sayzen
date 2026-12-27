@@ -4,6 +4,7 @@ import { invoke, listen } from "@/lib/bridge";
 import { Button, Callout, cx, ProgressBar, Section, SettingRow } from "@/ui";
 import { Done, StepFooter, StepFrame, useAction } from "./parts";
 import { isEnglishOnly, speechModelSize } from "@/lib/speechModels";
+import { useActionFocus } from "@/lib/useActionFocus";
 import { useSettings } from "@/lib/settings";
 import { Choice } from "@/screens/settings/parts";
 import { recommendedFor, whisperModels, type ModelState, type ProviderSettings, type WhisperModelId } from "./engine";
@@ -51,6 +52,7 @@ export function ModelStep({ next, back }: StepProps) {
   const state: ModelState | "starting" = starting && engineState === "idle" ? "starting" : engineState;
   const busy = state === "starting" || state === "downloading" || state === "loading";
 
+  const { action, remember } = useActionFocus(busy);
   useEffect(() => { if (engineState !== "idle") { setStarting(false); setStalled(false); } }, [engineState]);
   // While the model prepares, also ask now and then in case an event was missed.
   useEffect(() => {
@@ -67,6 +69,7 @@ export function ModelStep({ next, back }: StepProps) {
 
   const prepare = () => {
     if (!selected) return;
+    remember();
     setStalled(false);
     run(async () => {
       setStarting(true);
@@ -103,9 +106,9 @@ export function ModelStep({ next, back }: StepProps) {
       footer={
         <StepFooter onBack={back}>
           {failedNow && <Button variant="ghost" onClick={next}>{t("skip")}</Button>}
-          {state === "downloading" && <Button variant="ghost" onClick={cancel}>{t("model.cancel")}</Button>}
-          {state === "ready" ? <Button variant="primary" onClick={next}>{t("continue")}</Button>
-            : <Button variant="primary" loading={busy} disabled={!selected || busy} onClick={prepare}>
+          {state === "downloading" && <Button ref={action} variant="ghost" onClick={cancel}>{t("model.cancel")}</Button>}
+          {state === "ready" ? <Button ref={action} variant="primary" onClick={next}>{t("continue")}</Button>
+            : <Button ref={state === "downloading" ? undefined : action} variant="primary" loading={busy} disabled={!selected || busy} onClick={prepare}>
                 {busy ? t(`model.state.${state}`) : state === "failed" ? t("retry") : t(selected && downloaded(selected) ? "model.load" : "model.download")}
               </Button>}
         </StepFooter>

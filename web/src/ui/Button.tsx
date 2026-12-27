@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ComponentPropsWithRef, ReactNode } from "react";
 import { cx } from "./cx";
 import { Spinner } from "./Spinner";
 
@@ -20,7 +20,7 @@ const sizes: Record<Size, string> = {
   md: "h-9 gap-2 rounded-[8px] px-4 text-[13.5px]",
 };
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; icon?: ReactNode; loading?: boolean };
+type ButtonProps = ComponentPropsWithRef<"button"> & { variant?: Variant; size?: Size; icon?: ReactNode; loading?: boolean };
 
 export function Button({ variant = "secondary", size = "md", icon, loading, disabled, className, children, type = "button", ...props }: ButtonProps) {
   const spinner = <Spinner size={size === "sm" ? 14 : 16} />;

@@ -42,7 +42,10 @@ export function DailyChart({ days, label, format, formatDate, formatTick, today,
   const box = useRef<HTMLDivElement>(null);
   const grow = useGrowOnce(growOnMount, GROW_DELAY + days.length * 8 + 260);
   const [width, setWidth] = useState(800);
-  const [hover, setHover] = useState<number | null>(null);
+  const [pointer, setPointer] = useState<number | null>(null);
+  const [dayIndex, setDayIndex] = useState(0);
+  const [inspecting, setInspecting] = useState(false);
+  const hover = pointer ?? (inspecting ? dayIndex : null);
   useEffect(() => {
     const element = box.current;
     if (!element) return;
@@ -73,8 +76,15 @@ export function DailyChart({ days, label, format, formatDate, formatTick, today,
 
   const hovered = hover === null ? null : days[hover];
   return (
-    <div ref={box} className="relative">
-      <svg width={width} height={HEIGHT} role="img" aria-label={label} className="block overflow-visible">
+    <div ref={box} className="relative rounded-[8px] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+      {/* One Tab stop for the whole chart. The native range provides arrows, Home and End.
+          Keep the table below for people who want to read all the days in order. */}
+      {days[dayIndex] && <input type="range" min={0} max={days.length - 1} value={dayIndex} className="sr-only"
+        aria-label={label} aria-valuetext={`${dates[dayIndex]}, ${format(days[dayIndex].value)}`}
+        onFocus={() => { setPointer(null); setInspecting(true); }} onBlur={() => setInspecting(false)}
+        onKeyDown={event => { if (event.key === "Escape") { setInspecting(false); setPointer(null); } }}
+        onChange={event => { setPointer(null); setDayIndex(event.target.valueAsNumber); setInspecting(true); }} />}
+      <svg width={width} height={HEIGHT} aria-hidden className="block overflow-visible">
         {ticks.map(tick => (
           <g key={tick}>
             <line x1={LEFT} x2={width} y1={y(tick)} y2={y(tick)} className={tick === 0 ? "stroke-line-strong" : "stroke-line"} strokeWidth={1} shapeRendering="crispEdges" />
@@ -93,7 +103,7 @@ export function DailyChart({ days, label, format, formatDate, formatTick, today,
                 ...(grow && { transformBox: "fill-box", transformOrigin: "50% 100%", animation: `sz-grow-y 260ms var(--ease-out-soft) ${GROW_DELAY + index * 8}ms both` }),
               }} />}
               {labelled.has(index) && <text x={atEdge ? width : x} y={HEIGHT - 6} textAnchor={atEdge ? "end" : "middle"} className={cx("text-[11.5px] tabular-nums", day.date === today ? "fill-ink" : "fill-muted")}>{formatTick(day.date)}</text>}
-              <rect x={LEFT + slot * index} y={TOP} width={slot} height={plot.height} fill="transparent" onMouseEnter={() => setHover(index)} onMouseLeave={() => setHover(null)} />
+              <rect x={LEFT + slot * index} y={TOP} width={slot} height={plot.height} fill="transparent" onMouseEnter={() => setPointer(index)} onMouseLeave={() => setPointer(null)} />
             </g>
           );
         })}

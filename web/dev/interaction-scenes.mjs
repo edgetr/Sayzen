@@ -42,9 +42,45 @@ try {
   assert(await focused(word));
   await key("Escape");
   assert(await focused(add));
+  const preview = page.getByRole("dialog", { name: "Import from Wispr Flow" });
+  for (let pass = 0; pass < 2; pass++) {
+    await key("Shift+Tab");
+    assert(await focused(more));
+    await key("ArrowDown");
+    assert(await focused(page.getByRole("menuitem", { name: /Wispr Flow/ })));
+    await key("Enter");
+    await preview.getByRole("checkbox").first().waitFor();
+    assert(await focused(preview.getByRole("button", { name: "Cancel" })), "loading a fresh preview keeps focus inside");
+    await key("Shift+Tab");
+    assert(await focused(preview.getByRole("checkbox").last()));
+    await key("Escape");
+    assert(await focused(more));
+    await key("Tab");
+  }
+  console.log("Wispr Flow preview keeps focus through close and reopen");
   await key("Control+8");
   await main.getByRole("heading", { name: "History", exact: true }).waitFor();
   console.log("Menu focus and draft survive keyboard and engine navigation");
+
+  await page.evaluate(() => {
+    const bridge = window.webkit.messageHandlers.sayzen;
+    const post = bridge.postMessage;
+    let failures = 0;
+    bridge.postMessage = message => {
+      if (message.command !== "get_snippets" || failures === 2) return post(message);
+      const error = { kind: "system", code: "invalid", message: "Unavailable " + ++failures };
+      queueMicrotask(() => window.__sayzenReject(message.id, error));
+    };
+  });
+  await key("Control+5");
+  const retry = main.getByRole("button", { name: "Try again", exact: true });
+  await retry.press("Enter");
+  await main.getByText("Unavailable 2").waitFor();
+  assert(await focused(retry));
+  await key("Enter");
+  await main.locator("h1:focus").waitFor();
+  assert.equal(await retry.count(), 0);
+  console.log("Retry holds focus on a second failure and returns to the recovered page");
 
   await page.addInitScript(() => {
     if (new URLSearchParams(location.search).has("onboarding")) localStorage.setItem("sayzen:onboarding-step", "assistant");
@@ -63,6 +99,65 @@ try {
     assert.equal(await page.locator('[role="tab"]:focus').count(), 0);
   }
   console.log("Arrows, wrap, Home, End and Tab track the selected panel");
+
+  await page.goto(base + "?screen=insights");
+  await main.getByRole("tab", { selected: true }).press("Tab");
+  const chart = main.getByRole("slider");
+  assert(await focused(chart));
+  for (const [press, index] of [["End", 29], ["ArrowLeft", 28], ["Home", 0]]) {
+    await key(press);
+    const row = await main.getByRole("row").nth(index).locator("th,td").allTextContents();
+    assert.equal(await chart.getAttribute("aria-valuetext"), row.join(", "));
+  }
+  await key("Shift+Tab");
+  assert(await focused(main.getByRole("tab", { selected: true })));
+  console.log("Daily values by keyboard match the accessible table");
+
+  await page.goto(base + "?screen=notes&platform=windows");
+  const searchNotes = main.getByRole("searchbox");
+  await searchNotes.waitFor();
+  assert.equal(await page.getByRole("button", { name: "Notes", exact: true }).getAttribute("aria-keyshortcuts"), "Control+2");
+  const toggleList = main.getByRole("button", { name: /the list/ });
+  const initialNotes = await main.locator("[data-note]").count();
+  await searchNotes.press("Control+Backslash");
+  assert(await focused(toggleList));
+  await key("Enter");
+  await searchNotes.press("Tab");
+  await key("Tab");
+  await key("Enter");
+  await page.waitForFunction(() => document.activeElement.hasAttribute("aria-current"));
+  await more.press("ArrowDown");
+  await key("Enter");
+  assert(await focused(sheet.getByRole("button", { name: "Cancel" })));
+  assert(await sheet.getAttribute("aria-describedby"));
+  await key("Tab");
+  await key("Enter");
+  await page.waitForFunction(() => document.activeElement.matches("[data-note][aria-current]"));
+  assert.equal(await main.locator("[data-note]").count(), initialNotes - 1);
+  console.log("Hiding the Notes list and deleting its selection restore keyboard focus");
+
+  await page.goto(base + "?screen=settings/dictation");
+  const shortcut = main.getByRole("button", { name: /^Change Dictation shortcut/ });
+  await shortcut.press("Enter");
+  await page.waitForFunction(() => window.__mock.calls.some(call => call.command === "start_hotkey_capture"));
+  await key("Escape");
+  await sheet.waitFor({ state: "hidden" });
+  assert(await focused(shortcut));
+  console.log("Escape closes the shortcut editor during capture");
+
+  await page.goto(base + "?screen=settings/account&account=in");
+  await main.getByRole("button", { name: "Sign out" }).press("Enter");
+  const signIn = main.getByRole("button", { name: "Sign in", exact: true });
+  await signIn.waitFor();
+  assert(await focused(signIn));
+  await key("Enter");
+  const cancelSignIn = main.getByRole("button", { name: "Cancel", exact: true });
+  await cancelSignIn.waitFor();
+  assert(await focused(cancelSignIn));
+  await key("Enter");
+  await signIn.waitFor();
+  assert(await focused(signIn));
+  console.log("Account actions pass focus to the next available action");
 
   await page.goto(base + "?screen=settings/connections");
   const handles = main.locator(".cursor-grab");
@@ -243,6 +338,13 @@ try {
     assert(await focused(toggle));
   }
   await mobile.goto("https://site.invalid/docs.html");
+  await mobile.setViewportSize({ width: 320, height: 760 });
+  assert(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const accent = mobile.locator("[data-accent-trigger]");
+  await accent.press("Enter");
+  assert(await focused(mobile.getByRole("menuitemradio", { checked: true })));
+  await mobile.keyboard.press("Escape");
+  assert(await focused(accent));
   const topics = mobile.locator(".topics-toggle");
   await topics.tap();
   await topics.evaluate(button => button.blur());

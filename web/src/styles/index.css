@@ -19,6 +19,11 @@
   /* Text the person writes or may want to copy stays selectable. */
   input, textarea, [data-selectable] { user-select: text; }
   :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  /* Palette navigation leaves DOM focus in the search field. Show the active result. */
+  [data-palette]:has(input:focus-visible) [role="option"][aria-selected="true"] {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
   ::selection { background: color-mix(in oklab, var(--sz-accent) 22%, transparent); }
   button { cursor: default; }
   a { color: var(--color-accent-ink); text-decoration: none; }

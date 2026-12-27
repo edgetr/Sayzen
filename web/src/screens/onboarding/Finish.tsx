@@ -41,7 +41,11 @@ export function Finish({ back, goTo, onFinish }: StepProps & { onFinish: () => P
           <Button variant="primary" loading={busy} onClick={finish}>{error ? t("retry") : t("done.open")}</Button>
         </StepFooter>
       </>}>
-      {failed ? <Button className="mt-6" onClick={retry}>{t("retry")}</Button> : !checked ? null : incomplete ? (
+      {failed ? <Button className="mt-6" onClick={event => {
+        // The retry disappears while checking. Follow the live progress heading.
+        event.currentTarget.closest("main")?.querySelector("h1")?.focus();
+        retry();
+      }}>{t("retry")}</Button> : !checked ? null : incomplete ? (
         <>
           <p className="mt-3 text-[15px] text-muted">{t("done.later")}</p>
           <div className="mt-6 flex gap-2">
