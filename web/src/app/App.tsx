@@ -57,15 +57,16 @@ export function App() {
   }), []);
 
   const ready = !!profile?.has_completed_onboarding;
-  // Leaving setup replaces its entire window. The selected sidebar item is present
+  // Leaving setup or retrying startup replaces the entire window. The selected sidebar item is present
   // even if the destination page still has to load.
-  const leavingSetup = useRef(false);
+  const enteringApp = useRef(false);
   useEffect(() => {
-    if (leavingSetup.current && ready && document.activeElement === document.body) {
+    if (enteringApp.current && ready && settingsAnswered && document.activeElement === document.body) {
       document.querySelector<HTMLElement>('nav [aria-current="page"]')?.focus();
     }
-    leavingSetup.current = onboarding;
-  }, [onboarding, ready]);
+    if (ready && settingsAnswered) enteringApp.current = false;
+    else if (onboarding) enteringApp.current = true;
+  }, [onboarding, ready, settingsAnswered]);
 
   // ⌘1 to ⌘9 open the sidebar's numbered screens and ⌘, opens Settings (Ctrl on Windows). Handled here, in the page,
   // so both engines have them without a menu of their own.
@@ -93,7 +94,9 @@ export function App() {
   }, [ready]);
 
   // Without the profile nothing can be shown: say so, with a way to ask again, rather than spin.
-  if (!profile && profileError) return <div className="mx-auto flex h-full max-w-[520px] items-center px-8"><div className="w-full"><LoadError error={profileError} onRetry={reload} /></div></div>;
+  if (!profile && profileError) return <div className="mx-auto flex h-full max-w-[520px] items-center px-8"><div className="w-full">
+    <LoadError error={profileError} onRetry={() => { enteringApp.current = true; reload(); }} />
+  </div></div>;
   // The window waits for the settings too, so switches and choices first draw as they are set instead of moving there.
   if (!profile || !settingsAnswered) return <Loading />;
   if (!profile.has_completed_onboarding) {
@@ -108,7 +111,7 @@ export function App() {
         {/* The boundary sits outside the keyed page: navigation runs in a transition, so a page whose code is still
             on its way keeps the current one on screen instead of showing a spinner. */}
         <Suspense fallback={<Loading />}>
-          <div className="sz-enter mx-auto w-full max-w-[1040px] px-8 pb-12" key={screen}>
+          <div className="sz-enter mx-auto w-full max-w-[1040px] px-8 pb-12" key={screen} data-screen={screen}>
             {!!profile.storage_problems?.length && <StorageNotice problems={profile.storage_problems} onFixed={reload} />}
             <Page />
           </div>

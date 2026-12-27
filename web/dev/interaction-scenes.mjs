@@ -62,6 +62,26 @@ try {
   await main.getByRole("heading", { name: "History", exact: true }).waitFor();
   console.log("Menu focus and draft survive keyboard and engine navigation");
 
+  await page.evaluate(() => {
+    const bridge = window.webkit.messageHandlers.sayzen;
+    const post = bridge.postMessage;
+    let failures = 0;
+    bridge.postMessage = message => {
+      if (message.command !== "get_snippets" || failures === 2) return post(message);
+      const error = { kind: "system", code: "invalid", message: "Unavailable " + ++failures };
+      queueMicrotask(() => window.__sayzenReject(message.id, error));
+    };
+  });
+  await key("Control+5");
+  const retry = main.getByRole("button", { name: "Try again", exact: true });
+  await retry.press("Enter");
+  await main.getByText("Unavailable 2").waitFor();
+  assert(await focused(retry));
+  await key("Enter");
+  await main.locator("h1:focus").waitFor();
+  assert.equal(await retry.count(), 0);
+  console.log("Retry holds focus on a second failure and returns to the recovered page");
+
   await page.addInitScript(() => {
     if (new URLSearchParams(location.search).has("onboarding")) localStorage.setItem("sayzen:onboarding-step", "assistant");
   });
