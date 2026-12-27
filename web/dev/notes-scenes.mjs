@@ -96,6 +96,31 @@ for (const theme of themes) {
     await page.close();
   }
 
+  // At the compact window size the title shares its row with Share and More.
+  {
+    const { page, errors } = await open(browser, "platform=windows", theme);
+    await page.setViewportSize({ width: 900, height: 600 });
+    await page.locator('[data-note="n-review"]').click();
+    const title = page.getByRole("textbox", { name: "Title" });
+    await page.waitForFunction(() => document.querySelector("article input")?.value === "Design review");
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await title.evaluate(field => field.scrollWidth <= field.clientWidth), "the meeting title fits");
+    const long = "Design review with the whole team and follow-up decisions for the next quarter";
+    await title.fill(long);
+    assert.equal(await title.evaluate(field => getComputedStyle(field).textOverflow), "clip");
+    await title.press("End");
+    await title.press("!");
+    await title.press("Tab");
+    assert.ok(await page.getByRole("button", { name: "Share", exact: true }).evaluate(button => button === document.activeElement));
+    assert.equal(await title.evaluate(field => getComputedStyle(field).textOverflow), "ellipsis");
+    assert.equal(await title.inputValue(), long + "!");
+    await page.keyboard.press("Tab");
+    assert.ok(await page.getByRole("button", { name: "More", exact: true }).evaluate(button => button === document.activeElement));
+    results.push(`${theme}: compact note title, native editing and action order`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+
   // No notes yet.
   {
     const { page, errors } = await open(browser, "notes=empty", theme);
