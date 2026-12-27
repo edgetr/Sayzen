@@ -63,11 +63,14 @@ test('isolated guest, permission denial, consent, chat, corrections, pins and au
 test('stop closes the guest and retains the transcript while preventing another join', async t => {
   const s = await start(t);
   const room = s.guest.page;
-  await s.command('start');
+  await s.page.locator('#start').press('Enter');
+  await s.page.waitForSelector('#work');
+  assert.equal(await s.page.evaluate(() => document.activeElement.id), 'status');
   await room.evaluate(() => { speak('Lee','We agreed to use paper.'); });
   await s.page.waitForSelector('#turn-1');
-  await s.page.click('#leave');
+  await s.page.locator('#leave').press('Enter');
   await s.page.locator('#leave').waitFor({state:'hidden'});
+  assert.equal(await s.page.evaluate(() => document.activeElement.id), 'status');
   await s.command('join','');
   assert.equal(s.state,'ended');
   assert.equal(room.isClosed(),true);
