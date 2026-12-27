@@ -43,7 +43,9 @@ export function Dialog({ open, onClose, title, description, children, actions, w
     stack.push(sheet);
     focusFirst(sheet);
     const key = (event: KeyboardEvent) => {
-      if (stack.at(-1) !== sheet || event.defaultPrevented || event.isComposing) return;
+      if (stack.at(-1) !== sheet || event.isComposing) return;
+      // A nested picker or menu owns these keys until it closes.
+      if (event.target instanceof Element && event.target.closest('[role="menu"]')) return;
       if (event.key === "Escape") { event.stopPropagation(); close.current(); return; }
       if (event.key !== "Tab" || event.ctrlKey || event.metaKey) return;
       // WebKit can skip buttons entirely, so waiting for focus to reach an edge lets
@@ -58,9 +60,9 @@ export function Dialog({ open, onClose, title, description, children, actions, w
         if (isTabStop(item)) { item.focus(); break; }
       }
     };
-    // Let a nested menu handle its own Escape or Tab first.
-    window.addEventListener("keydown", key);
-    return () => { window.removeEventListener("keydown", key); stack.splice(stack.indexOf(sheet), 1); previous?.focus?.(); };
+    // Capture before the shortcut recorder can swallow Escape.
+    window.addEventListener("keydown", key, true);
+    return () => { window.removeEventListener("keydown", key, true); stack.splice(stack.indexOf(sheet), 1); previous?.focus?.(); };
   }, [open]);
   // Loading can disable the active button or replace the focused field. Keep the keyboard
   // inside the top sheet without moving it when a field is still being edited.

@@ -42,16 +42,17 @@ try {
   assert(await focused(word));
   await key("Escape");
   assert(await focused(add));
+  const preview = page.getByRole("dialog", { name: "Import from Wispr Flow" });
   for (let pass = 0; pass < 2; pass++) {
     await key("Shift+Tab");
     assert(await focused(more));
     await key("ArrowDown");
     assert(await focused(page.getByRole("menuitem", { name: /Wispr Flow/ })));
     await key("Enter");
-    await sheet.getByRole("checkbox").first().waitFor();
-    assert(await focused(sheet.getByRole("button", { name: "Cancel" })), "loading a fresh preview keeps focus inside");
+    await preview.getByRole("checkbox").first().waitFor();
+    assert(await focused(preview.getByRole("button", { name: "Cancel" })), "loading a fresh preview keeps focus inside");
     await key("Shift+Tab");
-    assert(await focused(sheet.getByRole("checkbox").last()));
+    assert(await focused(preview.getByRole("checkbox").last()));
     await key("Escape");
     assert(await focused(more));
     await key("Tab");
@@ -114,6 +115,15 @@ try {
   await page.waitForFunction(() => document.activeElement.matches("[data-note][aria-current]"));
   assert.equal(await main.locator("[data-note]").count(), initialNotes - 1);
   console.log("Hiding the Notes list and deleting its selection restore keyboard focus");
+
+  await page.goto(base + "?screen=settings/dictation");
+  const shortcut = main.getByRole("button", { name: /^Change Dictation shortcut/ });
+  await shortcut.press("Enter");
+  await page.waitForFunction(() => window.__mock.calls.some(call => call.command === "start_hotkey_capture"));
+  await key("Escape");
+  await sheet.waitFor({ state: "hidden" });
+  assert(await focused(shortcut));
+  console.log("Escape closes the shortcut editor during capture");
 
   await page.goto(base + "?screen=settings/account&account=in");
   await main.getByRole("button", { name: "Sign out" }).press("Enter");
