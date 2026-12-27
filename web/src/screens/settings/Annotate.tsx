@@ -12,6 +12,14 @@ export type AnnotateStatus = {
   annotate: { state: "recording" | "processing" | "ready" | "confirm" | "failed"; startedAtMs?: number } | null;
 };
 
+const statusLabel = {
+  recording: "annotate.recording_now",
+  processing: "annotate.processing_now",
+  ready: "annotate.result_now",
+  confirm: "annotate.result_now",
+  failed: "annotate.failed_now",
+} as const;
+
 /** Annotate: how to start, the longest recording, and what happens to what's captured. */
 function AnnotateSection() {
   const { t } = useT();
@@ -26,7 +34,7 @@ function AnnotateSection() {
       {live && (
         <Section title={t("annotate.now")}>
           <SettingRow
-            title={live.state === "recording" ? t("annotate.recording_now") : t("annotate.result_now")}
+            title={t(statusLabel[live.state])}
             control={live.state === "recording" ? <>
               <Button size="sm" onClick={() => run(async () => { await invoke("annotate_stop"); reload(); })}>{t("annotate.stop")}</Button>
               <Button size="sm" variant="ghost" onClick={() => run(async () => { await invoke("annotate_discard"); reload(); })}>{t("annotate.discard")}</Button>

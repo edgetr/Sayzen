@@ -24,8 +24,8 @@
     "old": "Your Mac may remember an older copy of Sayzen.",
     "remove": "If Sayzen already has full access, select its row and click − to remove the old entry.",
     "add": "Click + and select the copy of Sayzen in Applications. Review the access macOS asks for.",
-    "shortcut": "Check Sayzen’s access in Privacy settings to use fn and modifier shortcuts.",
-    "listener": "Sayzen couldn’t start listening for shortcuts. Check Privacy settings in Sayzen."
+    "shortcut": "To use fn and modifier shortcuts, check Sayzen › Settings › Privacy & data.",
+    "listener": "Sayzen couldn’t start listening for shortcuts. Check Sayzen › Settings › Privacy & data."
   },
   "drawing": {
     "close": "Clear drawing"
@@ -40,16 +40,16 @@
     "editor": "I couldn’t finish drawing in Excalidraw. Check the canvas before trying again.",
     "drawingExpired": "I lost track of that spot. Ask me to mark the window again.",
     "title": "Computer use",
-    "paused": "Turn off Computer use in Settings › Assistant before enabling automatic screenshots.",
+    "paused": "Turn off Control apps by voice in Settings › Assistant before enabling automatic screenshots.",
     "private_reply": "Window details and the reply were used for this request only.",
     "invalid": "Ask to look at the app again before choosing a control.",
     "changed": "The window changed. Return to the original document or start a new conversation.",
-    "unavailable": "I couldn’t reach that window. Keep it open and check access in Sayzen › Settings › Privacy.",
+    "unavailable": "I couldn’t reach that window. Keep it open and check Typing and app control in Sayzen › Settings › Privacy & data.",
     "target": "Name one open app. For foreground work, keep its window in front. For background work, leave it behind another app.",
     "blocked": "Another request is active. Stop it before starting a new one.",
-    "image": "I couldn’t get a safe picture of just this window. Check Screen Recording in Sayzen › Settings › Privacy.",
+    "image": "I couldn’t get a safe picture of just this window. Check Screen Recording in Sayzen › Settings › Privacy & data.",
     "limit": "This request reached its limit. Ask again to continue.",
-    "access": "Check app control in Sayzen › Settings › Privacy, then ask again.",
+    "access": "Check Typing and app control in Sayzen › Settings › Privacy & data, then ask again.",
     "reply_failed": "Your model didn’t finish the reply. Check the app before trying again.",
     "last_verified": "I verified the last change, but the reply didn’t finish. Check the app before continuing.",
     "vision": "Your model couldn’t read that picture. Ask about a control by name or choose a model that accepts images.",
@@ -137,7 +137,7 @@
     "failed": "Sign-in didn't finish. Go back to Sayzen and try again."
   },
   "computer_driver": {
-    "permission": "Check app control in Sayzen › Settings › Privacy, then try again.",
+    "permission": "Check Typing and app control in Sayzen › Settings › Privacy & data, then try again.",
     "app": "That app is unavailable. Open a regular app window and try again.",
     "window": "The window changed or a dialog opened. Check the window and ask again.",
     "foreground": "That app is no longer in front. Bring it back and ask again.",
