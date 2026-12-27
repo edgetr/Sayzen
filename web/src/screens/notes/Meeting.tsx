@@ -23,13 +23,20 @@ export function meetingInfo(value: Record<string, unknown> | null): MeetingInfo 
   };
 }
 
-const timeFormats = new Map<string, Intl.DateTimeFormat>();
-const time = (ms: number | undefined, language: string) => {
-  if (!ms) return "";
-  let format = timeFormats.get(language);
-  if (!format) timeFormats.set(language, format = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
-  return format.format(ms);
-};
+// A shared copy carries the start and duration only. Use local calendar dates so a call
+// crossing midnight (or New Year) doesn't appear to end before it started.
+const meetingFormats = new Map<string, Intl.DateTimeFormat>();
+function meetingTime({ startedAt, endedAt, durationMs }: MeetingInfo, language: string) {
+  if (startedAt === undefined || !Number.isFinite(new Date(startedAt).getTime())) return null;
+  const end = endedAt ?? (durationMs !== undefined ? startedAt + durationMs : undefined);
+  let format = meetingFormats.get(language);
+  if (!format) {
+    format = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
+    meetingFormats.set(language, format);
+  }
+  return end !== undefined && end >= startedAt && Number.isFinite(new Date(end).getTime())
+    ? format.formatRange(startedAt, end) : format.format(startedAt);
+}
 const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
 /** Save audio…: the kept recording as a file where the person chooses (`meeting_audio_export`; the engine opens the
@@ -58,10 +65,11 @@ function SaveAudio({ noteId }: { noteId: string }) {
  *  take the kept audio out. */
 export function MeetingFacts({ info, noteId }: { info: MeetingInfo; noteId?: string }) {
   const { t, i18n } = useTranslation("notes");
+  const when = meetingTime(info, i18n.language);
   return (
     <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
       {info.serviceName && <span className="sz-label">{info.serviceName}</span>}
-      {info.startedAt && info.endedAt && <span className="sz-label">{t("meeting.span", { start: time(info.startedAt, i18n.language), end: time(info.endedAt, i18n.language) })}</span>}
+      {when && <span className="sz-label tabular-nums">{when}</span>}
       {info.attendees.length > 0 && <span className="sz-label">{info.attendees.length > 6
         ? t("meeting.with_more", { names: info.attendees.slice(0, 5).join(", "), count: info.attendees.length - 5 })
         : t("meeting.with", { names: info.attendees.join(", ") })}</span>}

@@ -1,7 +1,7 @@
 import { invoke } from "@/lib/bridge";
 import { useSettings } from "@/lib/settings";
-import { useAnswered, useNative } from "@/lib/useNative";
-import { Button, Section, Select, SettingRow } from "@/ui";
+import { useNative } from "@/lib/useNative";
+import { Button, LoadError, Section, Select, SettingRow } from "@/ui";
 import { PreferenceRow, SectionLoading, useRun, useT } from "./parts";
 
 type Policy = "ask" | "always" | "never";
@@ -17,16 +17,18 @@ export type MeetingsStatus = {
 };
 
 /** Meetings: whether calls are recognised, what happens in each app, and whether audio is kept. */
-function MeetingsSection() {
+export default function Meetings() {
   const { t } = useT();
   const run = useRun();
   const { settings, update } = useSettings();
-  const { data: status, reload } = useNative<MeetingsStatus>("meetings_status", {}, ["meetings-changed", "settings-changed"]);
+  const { data: status, error, reload } = useNative<MeetingsStatus>("meetings_status", {}, ["meetings-changed", "settings-changed"], "live");
+  if (!status && !error) return <SectionLoading />;
   const enabled = settings?.meetings_enabled ?? true;
-  const meeting = status?.meeting;
+  const meeting = error ? null : status?.meeting;
   const live = meeting?.state === "recording" || meeting?.state === "writing";
   return (
     <>
+      {error && <div role="alert" className="mb-6"><LoadError error={{ message: t("meetings.status_unavailable") }} onRetry={reload} /></div>}
       {status && !status.supported && <p className="mb-6 text-[14px] text-warning">{t("meetings.unsupported")}</p>}
       {live && meeting && (
         <Section title={t("meetings.now")}>
@@ -36,7 +38,7 @@ function MeetingsSection() {
           />
         </Section>
       )}
-      {!!status?.unsaved && (
+      {!error && !!status?.unsaved && (
         <Section title={t("meetings.now")}>
           <SettingRow
             title={t("meetings.unsaved", { count: status.unsaved })}
@@ -64,9 +66,4 @@ function MeetingsSection() {
       </Section>
     </>
   );
-}
-
-/** Drawn once the answers its layout depends on are in, so it opens whole instead of filling in. */
-export default function Meetings() {
-  return useAnswered(["meetings_status"]) ? <MeetingsSection /> : <SectionLoading />;
 }

@@ -149,7 +149,7 @@ export function Schedules({ schedules, running }: { schedules: Schedule[]; runni
   const [draft, setDraft] = useState<Draft | null>(null);
   return (
     <section>
-      <header className="flex min-h-8 items-center justify-between">
+      <header className="flex min-h-8 flex-wrap items-center justify-between gap-1.5">
         <h2 className="sz-title flex items-center gap-0.5">{t("scheduled")}{!schedules.length && <Hint text={t("schedules_empty")} />}</h2>
         <Button size="sm" icon={<RiAddLine size={15} />} onClick={() => setDraft({ ...blank })}>{t("new_schedule")}</Button>
       </header>

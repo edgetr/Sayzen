@@ -14,7 +14,7 @@ import { NoteEditor, type Replacement } from "./Editor";
 import { MeetingFacts, MeetingTranscript, meetingInfo } from "./Meeting";
 import { NoteList } from "./NoteList";
 import { AnnotationFrames, annotationInfo } from "./Annotation";
-import { Invitations, ShareDialog, SharedEditorView, SharedLine, useSharing } from "./Share";
+import { Invitations, NoteSharing, SharedEditorView, useSharing } from "./Share";
 import type { Note, NoteItem, NoteThread, NotesChanged } from "./types";
 
 /** Whether the list of notes is put away, so the open note has the window. Kept while Sayzen runs, not in settings. */
@@ -521,11 +521,11 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
   return (
     // From under the bar to the window's foot, so a short note still has the ask box at the bottom of the window.
     <article className="flex min-h-[calc(100vh-52px)] min-w-0 flex-col">
-      <div className="flex items-start gap-4">
+      <div className="@container flex items-start gap-4">
         <input ref={titleField} value={title} placeholder={t("title_placeholder")} aria-label={t("title_placeholder")} spellCheck readOnly={!writable}
           onChange={event => retitle(event.target.value)}
           onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); document.querySelector<HTMLElement>("[data-note-body]")?.focus(); } }}
-          className="min-w-0 flex-1 bg-transparent text-[32px] leading-[1.15] font-semibold tracking-[-0.015em] text-ink rounded-[5px] placeholder:text-faint" />
+          className="min-w-0 flex-1 self-center bg-transparent text-[32px] @max-[360px]:text-[24px] leading-[1.15] font-semibold tracking-[-0.015em] text-ink rounded-[5px] placeholder:text-faint text-ellipsis focus:text-clip" />
         <div className="flex h-9 shrink-0 items-center gap-1">
           <Button size="sm" variant="ghost" icon={<RiUserSharedLine size={15} />} onClick={() => setSharingOpen(true)}>{t("share.share")}</Button>
           <Menu
@@ -539,8 +539,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
         <Button ref={retryFocus.action} size="sm" loading={retryingSave} onClick={() => retrySave()}>{t(checkingCopy ? "check_copy" : "retry_save")}</Button>
         {checkingCopy && copyChecked && <Button size="sm" disabled={retryingSave} onClick={() => retrySave(true)}>{t("save_as_new")}</Button>}
       </div>}
-      <SharedLine note={note} />
-      <ShareDialog open={sharingOpen} onClose={() => setSharingOpen(false)} note={note} flush={flush} />
+      <NoteSharing open={sharingOpen} onClose={() => setSharingOpen(false)} note={note} flush={flush} />
       {meeting && <MeetingFacts info={meeting} noteId={note.id} />}
       {sharing.synced && sharing.link ? (
         <SharedEditorView link={sharing.link} editable={sharing.canWrite} placeholder={t("body_placeholder")} label={t("body_label")} className="mt-5 flex-1 pb-10"

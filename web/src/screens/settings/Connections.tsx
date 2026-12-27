@@ -223,10 +223,10 @@ function ConnectionsSection() {
         onPolicy={setPolicy} onToolEnabled={setToolEnabled} />
 
       <section aria-labelledby="connections-add" className="mb-8">
-        <div className="mb-3 flex items-center justify-between gap-4 pl-1">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pl-1">
           <h2 id="connections-add" className="sz-title">{t("connections.add")}</h2>
-          <div className="flex items-center gap-2">
-          <SearchField className="w-[220px]" placeholder={t("connections.search")} aria-label={t("connections.search")} value={query} onChange={event => setQuery(event.target.value)} />
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <SearchField className="w-[220px] max-w-full" placeholder={t("connections.search")} aria-label={t("connections.search")} value={query} onChange={event => setQuery(event.target.value)} />
           <Menu items={[
             { label: t("connections.add_address"), onSelect: () => setAdding("address") },
             { label: t("connections.add_program"), onSelect: () => setAdding("program") },

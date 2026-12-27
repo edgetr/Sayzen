@@ -116,7 +116,13 @@
       if (!member || member.role === "owner") fail("forbidden", "The owner stays the owner.");
       member.role = next; return null;
     },
-    "notes:removeMember": ({ id: note, user }) => { need(note, ["owner"]); server.members = server.members.filter(item => !(item.note === note && item.user === user && item.role !== "owner")); return null; },
+    "notes:removeMember": ({ id: note, user }) => {
+      need(note, ["owner"]);
+      if (server.members.some(item => item.note === note && item.user === user && item.role === "owner")) fail("forbidden", "The owner stays the owner.");
+      server.members = server.members.filter(item => !(item.note === note && item.user === user));
+      server.presence = server.presence.filter(item => !(item.note === note && item.user === user));
+      return null;
+    },
     "notes:leave": ({ id: note }) => { need(note, ["editor", "viewer"]); server.members = server.members.filter(item => !(item.note === note && item.user === you.id)); return null; },
     "notes:unshare": ({ id: note }) => {
       need(note, ["owner"]);

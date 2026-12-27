@@ -248,7 +248,7 @@ try {
   await check.click();
   await page.waitForFunction(() => window.__mock.state.notes.state.notes.some(note => note.shared));
   if (await check.isVisible()) await check.click();
-  await page.getByText(/Shared, no one has joined yet/).waitFor();
+  await page.getByText(/Shared, only you have access/).waitFor();
   assert.equal(await page.evaluate(async () => (await window.__SAYZEN_SHARED_MOCK__.query("notes:list", {})).length), 1);
   assert.equal(await page.evaluate(async () => (await window.sayzen.invoke("notes_list")).filter(note => note.shared).length), 1);
   assert.equal(await page.evaluate(() => window.attempts.length), 1);
