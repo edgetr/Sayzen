@@ -100,7 +100,7 @@
   <li>Ask a follow-up while the answer is open and the conversation continues with everything said so far.</li>
   <li>Press Enter to paste the answer into the app you’re in, or Escape to close.</li>
 </ul>
-<p>Commands use your Assistant model and API key. For window controls, enable Computer use in Settings › Assistant. Try “In this draft, replace Friday with Monday.” Sayzen asks before inspecting the window and shows the proposed change. Editing depends on the controls the app exposes.</p>
+<p>Commands use your Assistant model and API key. To use window controls, turn on Control apps by voice in Settings › Assistant. Try “In this draft, replace Friday with Monday.” Sayzen asks before inspecting the window and shows the proposed change. Editing depends on the controls the app exposes.</p>
 
 <h2 id="tools">Built-in tools</h2>
 <p>The model picks a tool when your request needs one. You can switch tools on and off, and choose which ones ask for approval, in Settings › Connections.</p>
@@ -110,17 +110,18 @@
     <tr><td><strong>Web search</strong><br>Searches the web and reads the top results.</td><td>“What’s new in the latest Swift release?”</td></tr>
     <tr><td><strong>Read a page</strong><br>Reads a public page. With a browser in front, it uses the page you’re on or the link you selected.</td><td>“Summarize this page.”</td></tr>
     <tr><td><strong>Deep research</strong><br>Runs several searches and reads sources, with links back.</td><td>“Compare the main e-bike rules in Istanbul and Berlin.”</td></tr>
-    <tr><td><strong>Video summaries</strong><br>Summarizes a YouTube video from its public captions.</td><td>“What does this video say about sleep?”</td></tr>
+    <tr><td><strong>Summarize a YouTube video</strong><br>Uses the video’s public captions.</td><td>“What does this video say about sleep?”</td></tr>
     <tr><td><strong>Files and apps</strong><br>Finds files in a folder you name, reads text files, opens files, folders and links in the app you choose.</td><td>“Open the budget file in Documents.”</td></tr>
     <tr><td><strong>Apps, math and dates</strong><br>Opens installed apps, calculates and checks the time in any time zone.</td><td>“Bring up Calculator.”</td></tr>
-    <tr><td><strong>Analyze image</strong><br>Looks at an image you copied, after you approve sending it.</td><td>“What does the chart I copied show?”</td></tr>
+    <tr><td><strong>Analyze image</strong><br>Sends a copied picture to your AI provider. <a href="#images">Check when it asks</a>.</td><td>“What does the chart I copied show?”</td></tr>
     <tr><td><strong>Search your history</strong><br>Searches your saved dictations and answers on this Mac.</td><td>“What did I say about the launch date?”</td></tr>
-    <tr><td><strong>Clipboard history</strong><br>Finds text, files and images you copied today.</td><td>“Paste the address I copied this morning.”</td></tr>
+    <tr><td><strong>Search clipboard history</strong><br>Finds text, files and images you copied today.</td><td>“Paste the address I copied this morning.”</td></tr>
   </tbody>
 </table>
 
 <h2 id="images">About images</h2>
-<p>Sayzen only looks at a copied image when you ask about it, and shows an approval card before the picture goes to your provider. Approved pictures stay available for follow-up questions in the same conversation. You can set image analysis to ask every time or always approve.</p>
+<p>By default, if your request mentions the clipboard or something you copied, Analyze image can send the picture to your provider without another prompt. Otherwise Sayzen shows the new picture for approval first. The same picture can be used for follow-up questions in that conversation.</p>
+<p>In Settings › Connections, open Sayzen’s notes, history and schedules. Set Analyze image to Never to block it, or Ask first to review new pictures. To keep those prompts, leave <a href="/docs/beta/tools#permissions">both automatic approval settings</a> off.</p>
 
 <h2 id="more">More tools</h2>
 <p>Connect more services, or give bigger jobs to Claude Code or Codex. See <a href="/docs/beta/tools">Connections and agents</a>.</p>

@@ -4,11 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Sayzen: dictation and voice commands for Mac</title>
-  <meta name="description" content="Hold fn and talk to type in any Mac app. Ask questions, record meetings and give coding agents work by voice. Free for Apple silicon Macs.">
+  <meta name="description" content="Dictate on an Apple silicon Mac without an account or API key. Use your own AI key for Commands and the Assistant.">
   <meta property="og:title" content="Sayzen: dictation and voice commands for Mac">
-  <meta property="og:description" content="Type in any Mac app by talking. Ask questions, record meetings and give coding agents work. Free and open source.">
+  <meta property="og:description" content="Free, open-source dictation for Apple silicon Macs. Use your own AI key for Commands and the Assistant.">
+  <meta property="og:url" content="https://sayzen-app.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sayzen">
+  <link rel="canonical" href="https://sayzen-app.vercel.app/">
   <meta name="theme-color" content="#fff8e9">
-  <link rel="icon" href="/favicon.svg">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="assets/lake.webp" as="image" media="(min-width:600.02px)">
   <link rel="preload" href="assets/lake-phone.webp" as="image" media="(max-width:600px)">
   <link rel="stylesheet" href="style.css">
@@ -41,7 +47,7 @@
     <div class="landscape"></div>
     <div class="headline">
       <h1 id="title">Type by <em>voice.</em></h1>
-      <p>Hold <kbd>fn</kbd> and speak to type in any Mac app. Free and open source.<br> On a call, choose Record when prompted to save a transcript in Notes.</p>
+      <p>Hold <kbd>fn</kbd> and speak to type at the cursor. Free and open source.<br> On macOS 14.2 or later, choose Record during a call to save a transcript in Notes.</p>
       <div class="actions">
         <a class="button" href="https://github.com/edgetr/Sayzen/releases/latest/download/Sayzen.dmg"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
         <button class="button play" id="demo"><svg aria-hidden="true"><use href="#play"/></svg><span>Play demo</span></button>
@@ -67,7 +73,7 @@
       <div class="choices">
         <h3 data-mode="dictate"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mic"/></svg>Dictation</h3>
         <div><p>Click in a text field, hold fn and talk. Let go to insert your words at the cursor. Press fn + Space to go hands-free. No account or AI key needed.</p><a href="/docs/personalization/dictionary">Teach it names and words <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
-        <h3 data-mode="assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-3l-5 3v-3M7 11h.1m5 0h.1m5 0h.1"/></svg>Ask &amp; Assistant</h3>
+        <h3 data-mode="assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-3l-5 3v-3M7 11h.1m5 0h.1m5 0h.1"/></svg>Commands &amp; Assistant</h3>
         <div><p>Add your AI provider’s key, then hold Right ⌘ to ask a question. Tap twice to keep talking. Connect your calendar and mail to ask about them.</p><a href="/docs/features/built-in-commands">See what you can ask <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
         <h3 data-mode="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5q0-2 2-2h12q2 0 2 2v10l-6 6H6q-2 0-2-2ZM14 21v-6h6M8 8h8m-8 4h5"/></svg>Notes &amp; meetings</h3>
         <div><p>Tell everyone before recording. Sayzen transcribes the call on your Mac. Your AI provider or Apple Intelligence can summarize decisions and next steps.</p><a href="/docs/features/meetings">See how meetings work <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
@@ -88,7 +94,7 @@
         <h3>Transcription</h3>
         <p>Speech turns into text on your Mac, in English and dozens of other languages, even offline. No account, subscription or tracking.</p>
         <h3>AI providers</h3>
-        <p>Dictation is cleaned up on your Mac where supported. Questions and conversations go, with their context, to the AI provider you choose, which may charge for use.</p>
+        <p>With a saved key, your provider can clean up dictation if you choose it or Apple Intelligence is unavailable. It receives your questions and their context and may charge for use.</p>
         <h3>Notes and transcripts</h3>
         <p>Both are stored encrypted on your Mac. With an AI key, your provider receives meeting transcripts for summaries. Sharing a note requires an account.</p>
       </div>

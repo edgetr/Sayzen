@@ -118,8 +118,9 @@
   }
 }</code></pre>
 <p>Use letters, numbers, hyphens or underscores for server names. Sayzen notices when the file changes.</p>
-<h3>When a tool may run</h3>
-<p>Each connection can be switched off, and each of its tools is set to Ask first, Always allow or Never. A tool that says it only reads runs without asking until you choose otherwise. Everything else asks first, in a card that shows what it is about to do.</p>
+<h3 id="permissions">When a tool may run</h3>
+<p>In Settings › Connections, open Tools beside a connection to choose Ask first, Always allow or Never for each tool. By default, a listed service’s read-only tools can run without asking. For a connection you add by address, the tool must also report that it stays off the open web.</p>
+<p>Run tools without asking in Settings › Connections and Approve everything in Settings › Assistant can skip Ask first while you’re there. Neither overrides Never or gives schedules or the pulse extra access. Commands that run in a shell, scripts, schedule changes and edits to shared notes still need your approval.</p>
 
 <h2 id="agents">Coding agents</h2>
 <p>Sayzen hands coding tasks to Claude Code or Codex. Say what you want, for example “Ask Claude Code to fix the failing date test”. A task with no agent named goes to your default agent. Up to three tasks run at once and the rest wait their turn. Each one keeps running in the background, and the Agents screen shows it working and lets you reply, stop it or open it.</p>
@@ -130,9 +131,9 @@
   <li><strong>Confirm each task before it starts</strong> shows a card to confirm before a task is handed off. <strong>Notify when a task finishes</strong> tells you when it is done.</li>
   <li><strong>Default project folder.</strong> The folder tasks run in when you don’t name a project.</li>
   <li><strong>Work on a branch of its own.</strong> In a git project each task works in its own copy, a worktree, on its own branch. Tasks don’t collide and your own changes are never touched.</li>
-  <li><strong>When a task finishes.</strong> Its work leaves by the rule you set: Open a pull request, which is the default, Push the branch, Push to the main branch, or keep it on your computer. You can set a different rule for a project. Agents never push or open pull requests themselves; Sayzen does it when the task is done.</li>
+  <li><strong>When a task finishes.</strong> Sayzen handles delivery. The default is Open a pull request. In Settings › Agents, you can choose Push the branch, Push to the main branch or Keep it on this Mac instead. You can also choose a different rule for each project.</li>
 </ul>
-<p>The agents use their own sign-in, not your Sayzen API key.</p>
+<p>Claude Code and Codex use their own sign-ins.</p>
           <nav class="docs-next" aria-label="Previous and next">
             <a href="/docs/features/built-in-commands">Previous: Commands</a>
             <a href="/docs/features/annotate">Next: Annotate</a>
