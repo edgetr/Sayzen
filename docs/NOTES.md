@@ -1,6 +1,6 @@
 # Notes: the engine contract
 
-Updated 2026-11-10. Notes (sidebar 02) holds the person's own notes, notes Sayzen takes, and, from step 4, meeting notes. Each can be written like a Markdown editor or handed to Sayzen from the ask box at its foot. Everything stays on this computer unless the person shares a note; sharing (step 5, an optional account with Clerk and Convex) is its own contract, [`ACCOUNT.md`](ACCOUNT.md). This page is the contract the shared pages (`web/src/screens/notes/`), the Swift engine (`NotesStore.swift`, `WebCoordinator+Notes.swift`) and the Windows engine follow. The dev mock (`web/dev/mock/notes.js`) answers with the same shapes.
+Updated 2026-12-29. Notes holds the person's own notes, notes Sayzen takes, and, from step 4, meeting notes. Each can be written like a Markdown editor or handed to Sayzen from the ask box at its foot. Everything stays on this computer unless the person shares a note; sharing (step 5, an optional account with Clerk and Convex) is its own contract, [`ACCOUNT.md`](ACCOUNT.md). This page is the contract the shared pages (`web/src/screens/notes/`), the Swift engine (`NotesStore.swift`, `WebCoordinator+Notes.swift`) and the Windows engine follow. The dev mock (`web/dev/mock/notes.js`) answers with the same shapes.
 
 ## Stored note
 
@@ -43,6 +43,7 @@ Every command is accepted only from the main window (`forbidden` otherwise). Err
 | Command | Arguments | Answer |
 | --- | --- | --- |
 | `notes_list` | `{query?}` | `[ListItem]`: newest first, or the best matches for `query`. Matching ignores case and accents and needs every word; title matches come first. A meeting's transcript is searched with its text. |
+| `notes_meeting_bodies` | `{ids: string[]}` | Mac only. Up to 12 meeting notes per request. Returns `[{id, updated_at, body}]`, once per matching meeting. Omits deleted IDs and other kinds. No transcript, chat or meeting metadata. |
 | `notes_get` | `{id}` | `Note & Thread` |
 | `notes_create` | `{title?, body?, kind?}` | `Note & Thread` |
 | `notes_update` | `{id, title?, body?, base_updated_at?}` | `Note`. With `base_updated_at`: if Sayzen's edit is the note's latest change and it isn't that version, the answer is `conflict` and nothing is saved. The page debounces saves (500 ms) and sends them one at a time. |
@@ -230,6 +231,16 @@ The note's `meeting` field (times in ms since 1970, transcript times in seconds 
   "transcript": [ { "speaker": "you | them", "start": 12.4, "end": 15.9, "text": "…" } ]
 }
 ```
+
+### Meeting follow-ups
+
+In Notes on Mac, **Follow-ups** appears beside **All notes** when there is a meeting. It lists open checkboxes by meeting, newest note first, in document order. Search matches words in the title and item together, ignoring accents and case. **Show completed** includes checked items. The open count under a meeting title jumps to its first open item, even with the list hidden.
+
+- The source is the saved meeting Markdown. The editor’s Markdown parser reads checklist items, including nested ones, under any heading. Quoted examples, fenced code, prose, transcripts and ordinary notes stay out. Names, dates and mixed languages remain as written. No model, background work, extra storage or permission is needed.
+- Pages request batches only while the list is visible. The in-memory list keeps labels by note ID and revision. A `notes-changed` refresh drops removed meetings and reads changed ones again, including a summary arriving after a partial note. Only the tab and completed filter are remembered between visits.
+- A row opens its own note and focuses the original checkbox. The note revision, checkbox position, text and checked state must still match. If a draft or a newer revision intervenes, the person can review the note. A note in Markdown source mode stays in source mode.
+- Clicking that checkbox or pressing Space uses the editor’s normal save, retry, draft and sharing paths. Shared changes go through the synced editor with the person’s existing access. Viewers and disconnected shared copies stay read-only. Deleting the note removes its rows.
+- Run `node dev/follow-up-scenes.mjs` from `web/` with Vite running to exercise the synthetic notes and viewer. Set `PORT` for another port.
 
 ### Commands, events and settings
 

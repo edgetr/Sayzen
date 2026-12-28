@@ -2,9 +2,10 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import type { AnyExtension, Content } from "@tiptap/core";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@/lib/bridge";
 import { cx } from "@/ui";
+import { matchesTarget, type FollowUp } from "./checklist";
 import { noteExtensions } from "./schema";
 import { losesContent, replaceDocument } from "./sharedText";
 import "./editor.css";
@@ -32,6 +33,40 @@ function useEditorSetup(placeholder: string, label: string, sync?: AnyExtension)
     },
   }), [label]);
   return { extensions, editorProps, immediatelyRender: true };
+}
+
+// Shared editors can mount later, after sync has loaded the document. Hand the
+// request to the editor that actually mounted, once its Markdown check has run.
+export const FocusFollowUp = createContext<{
+  item: FollowUp;
+  current: () => boolean;
+  finish: (reason?: "follow.source" | "follow.changed") => void;
+} | null>(null);
+
+function useFollowUpFocus(editor: Editor | null, source = false) {
+  const request = useContext(FocusFollowUp);
+  useEffect(() => {
+    if (!request || !editor) return;
+    // Never toggle from a snapshot. Check the revision and the live editor, which
+    // can be ahead of the saved note during typing or a shared edit.
+    const focus = () => {
+      if (source) return request.finish("follow.source");
+      const { item } = request;
+      const box = request.current() && matchesTarget(editor.getJSON(), item)
+        && editor.view.dom.querySelectorAll<HTMLInputElement>('li[data-checked] > label > input')[item.index];
+      if (!box || box.checked !== item.done) return request.finish("follow.changed");
+      box.focus({ preventScroll: true });
+      const rect = box.getBoundingClientRect();
+      if (rect.top < 60 || rect.bottom > window.innerHeight - 120) box.scrollIntoView({ block: "center" });
+      request.finish();
+    };
+    // onCreate may switch to plain text. Allow that render before looking for a box.
+    let timer: number;
+    const ready = () => { timer = window.setTimeout(focus, 0); };
+    if (editor.isInitialized) focus();
+    else editor.on("create", ready);
+    return () => { editor.off("create", ready); window.clearTimeout(timer); };
+  }, [editor, request, source]);
 }
 
 function EditorSurface({ editor, className }: { editor: Editor | null; className?: string }) {
@@ -74,6 +109,7 @@ export function NoteEditor({ markdown, replacement, placeholder, label, sourceNo
     if (losesContent(replacement.markdown, editor.getMarkdown())) setSource(replacement.markdown);
   }, [editor, replacement]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useFollowUpFocus(editor, source !== null);
   if (source !== null) {
     return (
       <div className={cx("flex flex-col gap-3", className)}>
@@ -127,5 +163,6 @@ export function SyncedEditor({ sync, content, placeholder, label, onChange, clas
     const tr = editor.state.tr;
     if (replaceDocument(tr, next)) editor.view.dispatch(tr);
   }, [editor, carry]); // eslint-disable-line react-hooks/exhaustive-deps
+  useFollowUpFocus(editor);
   return <EditorSurface editor={editor} className={className} />;
 }

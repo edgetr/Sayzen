@@ -1,16 +1,19 @@
-import { RiAddLine, RiDeleteBinLine, RiLayoutLeftLine, RiMore2Fill, RiUserSharedLine } from "@remixicon/react";
+import { RiAddLine, RiArrowDownLine, RiDeleteBinLine, RiLayoutLeftLine, RiMore2Fill, RiUserSharedLine } from "@remixicon/react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@/app/navigation";
 import { errorMessage, invoke, listen, platform, primaryShortcut, type BridgeError } from "@/lib/bridge";
+import { useRemembered } from "@/lib/remember";
 import { useShared } from "@/lib/shared";
 import { useActionFocus } from "@/lib/useActionFocus";
 import { useNative } from "@/lib/useNative";
-import { Button, ConfirmDialog, EmptyState, IconButton, LoadError, Menu, PageHeader, SearchField, Spinner, cx, useToast } from "@/ui";
+import { Button, ConfirmDialog, EmptyState, IconButton, LoadError, Menu, PageHeader, SearchField, Spinner, Tabs, cx, useToast } from "@/ui";
 import { NoMatch } from "@/screens/library-shared";
 import { useNow } from "../home/types";
 import { Ask } from "./Ask";
-import { NoteEditor, type Replacement } from "./Editor";
+import { FollowUps } from "./FollowUps";
+import { meetingChecklist, type FollowUpTarget } from "./checklist";
+import { FocusFollowUp, NoteEditor, type Replacement } from "./Editor";
 import { MeetingFacts, MeetingTranscript, meetingInfo } from "./Meeting";
 import { NoteList } from "./NoteList";
 import { AnnotationFrames, annotationInfo } from "./Annotation";
@@ -46,7 +49,17 @@ export default function Notes() {
   // Search asks the engine a moment after typing stops.
   useEffect(() => { const timer = window.setTimeout(() => setSearch(query.trim()), 180); return () => window.clearTimeout(timer); }, [query]);
   const { data: all, error: listError, reload: reloadAll } = useNative<NoteItem[]>("notes_list", {}, ["notes-changed"]);
-  const found = useSearch(search);
+  const [view, setView] = useRemembered("notes", "all", ["all", "follow"] as const);
+  const meetings = useMemo(() => (all ?? []).filter(note => note.kind === "meeting")
+    .sort((a, b) => b.created_at - a.created_at), [all]);
+  const hasMeetings = meetings.length > 0 && platform() !== "windows";
+  const following = hasMeetings && view === "follow";
+  const [target, setTarget] = useState<FollowUpTarget | null>(null);
+  const clearTarget = useCallback((refresh: boolean) => {
+    setTarget(null);
+    if (refresh) reloadAll();
+  }, [reloadAll]);
+  const found = useSearch(following ? "" : search);
   const notes = search ? found ?? all : all;
   const [selected, setSelected] = useState<string | null>(section ?? null);
   const [confirm, setConfirm] = useState<NoteItem | null>(null);
@@ -78,6 +91,8 @@ export default function Notes() {
   const allRef = useRef(all);
   allRef.current = all;
   const choose = useCallback((id: string) => { awaited.current = { id, list: allRef.current }; setSelected(id); }, []);
+  const openFollowUp = useCallback((next: FollowUpTarget) => { setTarget(next); choose(next.id); }, [choose]);
+  useEffect(() => { if (target && target.id !== selected) setTarget(null); }, [selected, target]);
   useEffect(() => { if (section) choose(section); }, [section, choose]);
   // With nothing chosen (or the chosen note gone), the newest note opens.
   useEffect(() => {
@@ -92,7 +107,7 @@ export default function Notes() {
     setCreating(true);
     try {
       const note = await invoke<Note>("notes_create", {});
-      focusTitle.current = true; setQuery(""); choose(note.id); reloadAll();
+      focusTitle.current = true; setView("all"); setQuery(""); choose(note.id); reloadAll();
     } catch (failure) { notify({ tone: "danger", title: t("failed"), description: errorMessage(failure) }); }
     finally { setCreating(false); }
   };
@@ -170,26 +185,33 @@ export default function Notes() {
         </header>
         <div className={cx("grid gap-8 pt-2", listHidden ? "grid-cols-1" : "grid-cols-[260px_minmax(0,1fr)]")}>
           <aside hidden={listHidden} className={cx("sticky top-[52px] max-h-[calc(100vh-76px)] flex-col self-start", !listHidden && "flex")}>
-            <SearchField value={query} onChange={event => setQuery(event.target.value)} placeholder={t("search")} aria-label={t("search")} />
-            <div data-note-scroller className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 -mx-2 pb-4">
-              {!listHidden && <Invitations onOpen={id => { openShared.current = id; }} />}
-              {/* Notes others shared with the person come after their own, under a heading of their own. */}
-              {groups.map((group, index) => group.length > 0 && (
-                <section key={index} aria-label={index ? t("share.group") : undefined}>
-                  {index > 0 && <h3 className="sz-title mt-5 mb-1 px-2">{t("share.group")}</h3>}
-                  <NoteList notes={group} selected={selected} now={now} onSelect={setSelected} />
-                </section>
-              ))}
-            </div>
-            {search && notes?.length === 0 && <NoMatch clear={t("clear_search")} onClear={() => setQuery("")}>{t("no_match", { query: search })}</NoMatch>}
+            {hasMeetings && <Tabs value={view} onChange={setView} className="mb-2 [&_button]:flex-1"
+              options={[{ value: "all", label: t("follow.all") }, { value: "follow", label: t("follow.title") }]} />}
+            {following && !listHidden ? (
+              <FollowUps meetings={meetings} onOpen={openFollowUp} listError={!!listError} reload={reloadAll} />
+            ) : <>
+              <SearchField value={query} onChange={event => setQuery(event.target.value)} placeholder={t("search")} aria-label={t("search")} />
+              <div data-note-scroller className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 -mx-2 pb-4">
+                {!listHidden && <Invitations onOpen={id => { openShared.current = id; }} />}
+                {/* Notes others shared with the person come after their own, under a heading of their own. */}
+                {groups.map((group, index) => group.length > 0 && (
+                  <section key={index} aria-label={index ? t("share.group") : undefined}>
+                    {index > 0 && <h3 className="sz-title mt-5 mb-1 px-2">{t("share.group")}</h3>}
+                    <NoteList notes={group} selected={selected} now={now} onSelect={setSelected} />
+                  </section>
+                ))}
+              </div>
+              {search && notes?.length === 0 && <NoMatch clear={t("clear_search")} onClear={() => setQuery("")}>{t("no_match", { query: search })}</NoMatch>}
+            </>}
           </aside>
 
           {/* Alone on the page, the note keeps a comfortable measure in the middle of it. */}
           <div className={cx("min-w-0", listHidden && "mx-auto w-full max-w-[720px]")}>
-            {/* An invitation waits in the list; with the list put away it waits here instead, never out of sight. */}
-            {listHidden && <Invitations onOpen={id => { openShared.current = id; }} />}
+            {/* Outside All notes, invitations stay with the open note. */}
+            {(listHidden || following) && <Invitations onOpen={id => { openShared.current = id; }} />}
             {current ? (
-              <NoteView key={current.id} id={current.id} focusTitle={focusTitle} deletedId={deletedId} onDelete={askDelete} />
+              <NoteView key={current.id} id={current.id} focusTitle={focusTitle} deletedId={deletedId} onDelete={askDelete}
+                target={target?.id === current.id ? target : null} clearTarget={clearTarget} onFollowUp={openFollowUp} />
             ) : <p className="pt-2 text-[14px] text-muted">{t("choose")}</p>}
           </div>
         </div>
@@ -233,7 +255,9 @@ const threadOf = (value: Note): NoteThread => ({
 
 /** One note: its title, its text, and Sayzen at its foot. Typing saves on its own a moment after it stops. Memoized:
  *  a search typed beside it doesn't draw the note again. */
-const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }: { id: string; deletedId: RefObject<string | null>; focusTitle: RefObject<boolean>; onDelete: (id: string) => void }) {
+const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, target, clearTarget, onFollowUp }: {
+  target: FollowUpTarget | null; clearTarget: (refresh: boolean) => void; onFollowUp: (target: FollowUpTarget) => void;
+  id: string; deletedId: RefObject<string | null>; focusTitle: RefObject<boolean>; onDelete: (id: string) => void }) {
   const { t } = useTranslation("notes");
   const notify = useToast();
   const [note, setNote] = useState<Note | null>(null);
@@ -510,6 +534,11 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
     ? (copyChecked ? "copy_checked" : "copy_unconfirmed")
     : (uncertain.current ? "unconfirmed" : "save_failed");
   const meeting = useMemo(() => note?.kind === "meeting" ? meetingInfo(note.meeting) : null, [note?.kind, note?.meeting]);
+  const openItems = useMemo(() => {
+    if (note?.kind !== "meeting") return [];
+    try { return meetingChecklist(note.body).filter(item => !item.done); }
+    catch { return []; }
+  }, [note?.kind, note?.body]);
   const annotation = useMemo(() => annotationInfo(note?.annotation), [note?.annotation]);
   if ((!note || !thread) && loadError) return <div className="min-w-0"><LoadError error={loadError} onRetry={() => { retrying.current = true; open(); }} /></div>;
   if (!note || !thread) return <div className="flex justify-center py-20 text-muted"><Spinner size={18} /></div>;
@@ -540,15 +569,29 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete }:
         {checkingCopy && copyChecked && <Button size="sm" disabled={retryingSave} onClick={() => retrySave(true)}>{t("save_as_new")}</Button>}
       </div>}
       <NoteSharing open={sharingOpen} onClose={() => setSharingOpen(false)} note={note} flush={flush} />
-      {meeting && <MeetingFacts info={meeting} noteId={note.id} />}
-      {sharing.synced && sharing.link ? (
-        <SharedEditorView link={sharing.link} editable={sharing.canWrite} placeholder={t("body_placeholder")} label={t("body_label")} className="mt-5 flex-1 pb-10"
-          carry={carry} onCarried={() => setCarry(null)} onDiverged={keepCarried}
-          onChange={markdown => { if (markdown !== body.current) { body.current = markdown; schedule({ body: markdown }); } }} />
-      ) : (
-        <NoteEditor markdown={note.body} replacement={replacement} placeholder={t("body_placeholder")} label={t("body_label")} sourceNotice={t("source_notice")} className="mt-5 flex-1 pb-10"
-          editable={writable} onChange={markdown => { body.current = markdown; schedule({ body: markdown }); }} />
-      )}
+      {(meeting || openItems.length > 0) && <MeetingFacts info={meeting} noteId={note.id}>
+        {openItems.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-[12px] font-medium text-accent-ink underline-offset-2 hover:underline"
+          onClick={() => onFollowUp({ id, version: note.updated_at, item: openItems[0]! })}>
+          {t("follow.open", { count: openItems.length })}
+          <RiArrowDownLine size={13} aria-hidden />
+        </button>}
+      </MeetingFacts>}
+      <FocusFollowUp value={target && {
+        item: target.item, current: () => note.updated_at === target.version && !pending.current && !saving.current,
+        finish: reason => {
+          clearTarget(reason === "follow.changed");
+          if (reason) notify({ title: t(reason) });
+        },
+      }}>
+        {sharing.synced && sharing.link ? (
+          <SharedEditorView link={sharing.link} editable={sharing.canWrite} placeholder={t("body_placeholder")} label={t("body_label")} className="mt-5 flex-1 pb-10"
+            carry={carry} onCarried={() => setCarry(null)} onDiverged={keepCarried}
+            onChange={markdown => { if (markdown !== body.current) { body.current = markdown; schedule({ body: markdown }); } }} />
+        ) : (
+          <NoteEditor markdown={note.body} replacement={replacement} placeholder={t("body_placeholder")} label={t("body_label")} sourceNotice={t("source_notice")} className="mt-5 flex-1 pb-10"
+            editable={writable} onChange={markdown => { body.current = markdown; schedule({ body: markdown }); }} />
+        )}
+      </FocusFollowUp>
       {meeting && <MeetingTranscript info={meeting} recordedBy={recordedBy} />}
       {annotation && <AnnotationFrames noteId={note.id} info={annotation} />}
       <div className="sticky bottom-0 z-[5] -mx-3 mt-4 bg-page px-3 pt-3 pb-6">

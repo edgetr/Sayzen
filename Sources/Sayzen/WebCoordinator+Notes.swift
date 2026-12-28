@@ -6,7 +6,7 @@ import Foundation
 /// The store-only part of the Notes commands, kept apart from WebCoordinator so its checks can be tested.
 @MainActor enum NotesCommands {
     /// Every command the Notes screen sends. All of them are accepted only from the main window.
-    static let names: Set<String> = ["notes_list", "notes_get", "notes_create", "notes_update", "notes_delete", "notes_ask", "notes_stop", "notes_undo", "dictation_toggle"]
+    static let names: Set<String> = ["notes_list", "notes_meeting_bodies", "notes_get", "notes_create", "notes_update", "notes_delete", "notes_ask", "notes_stop", "notes_undo", "dictation_toggle"]
 
     static func id(_ args: [String: Any]) throws -> String {
         guard let id = args["id"] as? String, !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, id.count <= 100 else {
@@ -28,6 +28,18 @@ import Foundation
             let query = try optionalText(args, "query") ?? ""
             guard query.count <= 500 else { throw NotesError.invalid("That search is too long.") }
             return try store.list(query: query)
+        case "notes_meeting_bodies":
+            // Follow-ups needs the saved Markdown, never chat, attendees or transcripts. Keep each
+            // bridge reply bounded and skip notes that disappeared between listing and reading.
+            guard let ids = args["ids"] as? [String], (1...12).contains(ids.count),
+                  ids.allSatisfy({ !$0.isEmpty && $0.count <= 100 }) else {
+                throw NotesError.invalid("Choose up to 12 meeting notes.")
+            }
+            let wanted = Set(ids)
+            return try store.all().compactMap { note -> [String: Any]? in
+                guard note.shownKind == "meeting", wanted.contains(note.id) else { return nil }
+                return ["id": note.id, "updated_at": note.updatedAt, "body": note.body]
+            }
         case "notes_get": return NotesStore.payload(try store.note(try id(args)))
         case "notes_create":
             let kind = try optionalText(args, "kind")

@@ -1,7 +1,7 @@
 // A meeting note's details and transcript (Meetings.swift, docs/NOTES.md "Meetings"): the app, when and how long, who
 // was invited, then what was said, You and Them (in a meeting someone else recorded and shared, they are named and
 // the rest are Others), collapsible and searchable.
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage, invoke, platform } from "@/lib/bridge";
 import { clock } from "@/lib/clock";
@@ -63,8 +63,9 @@ function SaveAudio({ noteId }: { noteId: string }) {
 
 /** One line of labels under the title, all written the same way: the app, the time, who was invited, and the way to
  *  take the kept audio out. */
-export function MeetingFacts({ info, noteId }: { info: MeetingInfo; noteId?: string }) {
+export function MeetingFacts({ info, noteId, children }: { info: MeetingInfo | null; noteId?: string; children?: ReactNode }) {
   const { t, i18n } = useTranslation("notes");
+  if (!info) return <div className="mt-2">{children}</div>;
   const when = meetingTime(info, i18n.language);
   return (
     <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -73,6 +74,7 @@ export function MeetingFacts({ info, noteId }: { info: MeetingInfo; noteId?: str
       {info.attendees.length > 0 && <span className="sz-label">{info.attendees.length > 6
         ? t("meeting.with_more", { names: info.attendees.slice(0, 5).join(", "), count: info.attendees.length - 5 })
         : t("meeting.with", { names: info.attendees.join(", ") })}</span>}
+      {children}
       {info.audioKept && noteId && platform() !== "windows" ? <SaveAudio noteId={noteId} /> : info.audioKept && <span className="sz-label">{t("meeting.audio_kept")}</span>}
     </div>
   );
