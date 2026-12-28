@@ -64,6 +64,13 @@
 }
 .sz-note-editor ul[data-type="taskList"] input[type="checkbox"]:focus-visible { outline: 2px solid var(--sz-focus); outline-offset: 2px; }
 
+/* A follow-up lands on the real checkbox. Keep the line easy to find after a pointer jump too. */
+.sz-note-editor li[data-checked]:has(> label > input:focus) {
+  background: var(--color-tint-strong);
+  border-radius: 6px;
+  outline: 3px solid var(--color-tint-strong);
+}
+
 /* The empty note's hint. */
 .sz-note-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--color-faint);

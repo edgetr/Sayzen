@@ -5,6 +5,22 @@
     "hide": "Hide the list ({keys})",
     "show": "Show the list ({keys})"
   },
+  "follow": {
+    "all": "All notes",
+    "title": "Follow-ups",
+    "search": "Search follow-ups",
+    "open": "{count, plural, one {# open follow-up} other {# open follow-ups}}",
+    "empty": "Add a checklist to a meeting note to see follow-ups here.",
+    "none_open": "No open follow-ups.",
+    "no_match": "No matching follow-ups.",
+    "show": "Show completed",
+    "hide": "Hide completed",
+    "completed": "Completed",
+    "more": "Show more",
+    "failed": "Some meeting notes couldn’t be read.",
+    "changed": "The note changed. Check the latest list before continuing.",
+    "source": "This note opens as Markdown. Edit the checkbox in the text."
+  },
   "search": "Search notes",
   "clear_search": "Clear search",
   "no_match": "No note mentions “{query}”.",

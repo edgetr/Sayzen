@@ -236,11 +236,39 @@ import XCTest
 
     // MARK: The commands
 
+    func testFollowUpsReadOnlySavedMeetingBodiesAndTrackEditsAcrossReopen() throws {
+        let (notes, key) = store()
+        let other = try notes.create(title: "List", body: "- [ ] Personal", kind: nil, source: "person")
+        let meeting = try notes.createMeeting(title: "Review", body: "Writing…", meeting: .object(["transcript": .string("Private")]))
+        let args = ["ids": [other.id, meeting.id, meeting.id, "missing"]]
+        func read(_ store: NotesStore) throws -> [[String: Any]] {
+            try XCTUnwrap(NotesCommands.handle("notes_meeting_bodies", args: args, store: store) as? [[String: Any]])
+        }
+        let pending = try read(notes)
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertEqual(Set(pending[0].keys), ["id", "updated_at", "body"])
+        XCTAssertEqual(pending[0]["id"] as? String, meeting.id)
+        XCTAssertEqual(pending[0]["body"] as? String, "Writing…")
+        let text = "Plan Änderungen 👋\n- [ ] Görüş\n- [ ] Görüş"
+        let ready = try notes.completeMeeting(id: meeting.id, placeholder: "Writing…", body: text, meeting: .object([:]))
+        XCTAssertEqual(try read(notes).first?["body"] as? String, text)
+        let done = "Plan Änderungen 👋\n- [ ] Görüş\n- [x] Görüş"
+        let saved = try notes.update(id: meeting.id, title: nil, body: done, baseUpdatedAt: ready.updatedAt)
+        let reopened = NotesStore(file: file) { _ in key() }
+        XCTAssertEqual(try read(reopened).first?["body"] as? String, done)
+        XCTAssertEqual(try read(reopened).first?["updated_at"] as? Int64, saved.updatedAt)
+        try reopened.delete(id: meeting.id)
+        XCTAssertTrue(try read(reopened).isEmpty)
+    }
+
     func testCommandsCheckWhatTheyAreGiven() throws {
         let (notes, _) = store()
         func fails(_ name: String, _ args: [String: Any], _ code: String, line: UInt = #line) {
             XCTAssertThrowsError(try NotesCommands.handle(name, args: args, store: notes), line: line) { XCTAssertEqual(($0 as? NotesError)?.code, code, line: line) }
         }
+        fails("notes_meeting_bodies", [:], "invalid")
+        fails("notes_meeting_bodies", ["ids": [""]], "invalid")
+        fails("notes_meeting_bodies", ["ids": Array(repeating: "a", count: 13)], "invalid")
         fails("notes_get", [:], "invalid")
         fails("notes_get", ["id": 5], "invalid")
         fails("notes_get", ["id": "missing"], "not_found")
@@ -262,7 +290,7 @@ import XCTest
         fails("notes_undo", ["id": id], "invalid")
         XCTAssertNil(try NotesCommands.handle("notes_delete", args: ["id": id], store: notes))
         fails("notes_delete", ["id": id], "not_found")
-        XCTAssertEqual(NotesCommands.names, ["notes_list", "notes_get", "notes_create", "notes_update", "notes_delete", "notes_ask", "notes_stop", "notes_undo", "dictation_toggle"])
+        XCTAssertEqual(NotesCommands.names, ["notes_list", "notes_meeting_bodies", "notes_get", "notes_create", "notes_update", "notes_delete", "notes_ask", "notes_stop", "notes_undo", "dictation_toggle"])
     }
 
     // MARK: The tools

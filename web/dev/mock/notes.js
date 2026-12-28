@@ -143,6 +143,13 @@
       const list = query?.trim() ? search(query) : [...state.notes].sort((a, b) => b.updated_at - a.updated_at);
       return list.map(item);
     },
+    notes_meeting_bodies: ({ ids } = {}) => {
+      if (!Array.isArray(ids) || !ids.length || ids.length > 12 || ids.some(id => typeof id !== "string" || !id || id.length > 100)) {
+        throw { message: "Choose up to 12 meeting notes.", code: "invalid", kind: "notes" };
+      }
+      return state.notes.filter(n => n.kind === "meeting" && ids.includes(n.id))
+        .map(({ id, updated_at, body }) => ({ id, updated_at, body }));
+    },
     notes_get: ({ id }) => full(find(id)),
     notes_create: ({ title, body, kind } = {}) => {
       if (kind != null && !["note", "meeting", "sayzen"].includes(kind)) throw { message: "A note is a note, a meeting or one Sayzen took." };
