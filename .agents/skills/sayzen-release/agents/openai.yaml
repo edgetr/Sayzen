@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sayzen Release"
+  short_description: "Ship Sayzen for Mac and verify Sparkle updates"
+  default_prompt: "Use $sayzen-release to check what changed and prepare the next Sayzen release."
