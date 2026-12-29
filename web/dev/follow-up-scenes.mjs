@@ -110,6 +110,40 @@ try {
   await page.evaluate(() => window.sayzen.invoke("notes_delete", { id: "pair" }));
   await item("Replacement").waitFor({ state: "detached" });
   assert.equal(await saves(), 4);
+
+  // Reading a note with the list put away must not restart a paged search or read hidden meetings.
+  await page.evaluate(() => {
+    const { note, state, changed } = window.__mock.state.notes;
+    const tasks = Array.from({ length: 42 }, (_, i) => "- [ ] Agenda item " + (i + 1));
+    state.notes.push(note("agenda", "Planning", tasks.join("\n"), "meeting", 5));
+    changed(null, "person");
+  });
+  await search.fill("agenda");
+  await item("Show more").click();
+  await item("Agenda item 38").click();
+  await waitForBox(37);
+  const scrollTop = () => side.locator("[data-note-scroller]").evaluate(el => el.scrollTop);
+  const top = await scrollTop();
+  assert.ok(top > 0);
+  const reads = () => page.evaluate(() => window.__mock.calls.filter(c => c.command === "notes_meeting_bodies").length);
+  const before = await reads();
+  await page.getByRole("button", { name: /Hide the list/ }).click();
+  await page.evaluate(async () => {
+    const { find, changed } = window.__mock.state.notes;
+    find("pending").updated_at++;
+    changed("pending", "person");
+    // Let the change's list read and the resulting render finish.
+    await window.sayzen.invoke("notes_list");
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  assert.equal(await reads(), before);
+  await page.getByRole("button", { name: /Show the list/ }).click();
+  await item("Agenda item 38").waitFor();
+  assert.equal(await search.inputValue(), "agenda");
+  assert.equal(await scrollTop(), top);
+  await search.fill("");
+  assert.equal(await scrollTop(), 0);
+  assert.equal(await rows.count(), 30);
   assert.deepEqual(errors, []);
   console.log("Passed meeting isolation, draft navigation, duplicate completion and reopening, viewer, stale row, partial summary, failed save, retry and deletion.");
 } finally {

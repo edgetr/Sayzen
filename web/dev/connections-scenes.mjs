@@ -29,11 +29,14 @@ try {
     assert.equal(new Set(catalog.map(icon => icon.src)).size, catalog.length);
     assert.ok(loaded.some(icon => icon.id === "mcp"));
     const gmail = page.locator("li", { has: page.getByRole("heading", { name: "Gmail", exact: true }) });
-    await gmail.getByRole("button", { name: "Sign in again" }).click();
+    await gmail.getByRole("button", { name: "Sign in again to Gmail", exact: true }).click();
     await gmail.getByText("you@gmail.com").waitFor();
     const calendar = page.locator("li", { has: page.getByRole("heading", { name: "Calendar", exact: true }) });
-    await calendar.getByRole("button", { name: "Allow access" }).click();
-    await calendar.getByRole("button", { name: "Allow access" }).waitFor({ state: "detached" });
+    const allow = calendar.getByRole("button", { name: "Allow access to Calendar", exact: true });
+    await allow.click();
+    await allow.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Connect Figma", exact: true }).click();
+    await page.getByRole("button", { name: "Cancel sign-in for Figma", exact: true }).click();
     await page.getByRole("button", { name: "Add your own" }).click();
     await page.getByRole("menuitem", { name: "Add by address" }).click();
     const dialog = page.getByRole("dialog");

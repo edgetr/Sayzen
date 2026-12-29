@@ -17,7 +17,7 @@ function Message({ label, children, copy, tone }: { label: ReactNode; children: 
   const { t } = useTranslation("history");
   const notify = useToast();
   return (
-    <div className="group pb-7">
+    <div className="group pb-7 [overflow-wrap:anywhere]">
       <div className="mb-1 flex min-h-8 items-center justify-between gap-3">
         <span className={tone === "danger" ? "sz-status !text-danger" : "sz-label"}>{label}</span>
         {copy && (

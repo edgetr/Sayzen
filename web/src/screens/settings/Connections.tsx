@@ -270,10 +270,10 @@ function ConnectionsSection() {
                 {item.connecting ? (
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <span className="flex items-center gap-2 text-[12px] text-muted"><Spinner size={13} />{t("connections.connecting")}</span>
-                    <Button size="sm" variant="ghost" onClick={() => cancel(item)}>{t("connections.cancel")}</Button>
+                    <Button size="sm" variant="ghost" aria-label={t("connections.cancel_named", { name: item.name })} onClick={() => cancel(item)}>{t("connections.cancel")}</Button>
                   </div>
                 ) : item.kind === "google" && !item.available ? null : (
-                  <Button size="sm" onClick={() => connect(item)}>{t("connections.connect")}</Button>
+                  <Button size="sm" aria-label={t("connections.connect_named", { name: item.name })} onClick={() => connect(item)}>{t("connections.connect")}</Button>
                 )}
               </li>
             ))}
@@ -412,10 +412,10 @@ function ConnectedRow({ item, first, last, dragging, onDragStart, onDragOver, on
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {item.connecting ? (
             <span className="flex items-center gap-2 text-[12px] text-muted"><Spinner size={13} />{t("connections.connecting")}
-              <Button size="sm" variant="ghost" onClick={onCancel}>{t("connections.cancel")}</Button></span>
-          ) : item.can_request_access ? <Button size="sm" onClick={onSignIn}>{t("connections.allow_access")}</Button>
-            : offersSignIn ? <Button size="sm" onClick={onSignIn}>{t("connections.sign_in_again")}</Button>
-            : status === "error" ? <Button size="sm" onClick={onRefresh}>{t("connections.retry")}</Button> : null}
+              <Button size="sm" variant="ghost" aria-label={t("connections.cancel_named", { name: item.name })} onClick={onCancel}>{t("connections.cancel")}</Button></span>
+          ) : item.can_request_access ? <Button size="sm" aria-label={t("connections.allow_access_named", { name: item.name })} onClick={onSignIn}>{t("connections.allow_access")}</Button>
+            : offersSignIn ? <Button size="sm" aria-label={t("connections.sign_in_again_named", { name: item.name })} onClick={onSignIn}>{t("connections.sign_in_again")}</Button>
+            : status === "error" ? <Button size="sm" aria-label={t("connections.retry_named", { name: item.name })} onClick={onRefresh}>{t("connections.retry")}</Button> : null}
           {hasTools && <ToolsButton open={open} controls={panel} name={item.name} onClick={() => setOpen(value => !value)} />}
           <Menu items={[
             ...(first ? [] : [{ label: t("connections.menu.move_up"), onSelect: () => onMove(-1) }]),

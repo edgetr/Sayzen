@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { invoke, listen } from "@/lib/bridge";
 import { whenIdle } from "@/lib/preload";
 import { useSettings } from "@/lib/settings";
@@ -23,6 +23,9 @@ function Loading() {
 
 export function App() {
   const { screen, go } = useNavigation();
+  const main = useRef<HTMLElement>(null);
+  // The screens share one scroller. Detail and Back within a screen manage their own position.
+  useLayoutEffect(() => { main.current?.scrollTo(0, 0); }, [screen]);
   const { data: profile, error: profileError, reload } = useNative<Profile>("get_profile", {}, ["profile-changed"]);
   const { answered: settingsAnswered } = useSettings();
 
@@ -106,7 +109,7 @@ export function App() {
   return (
     <div className="relative flex h-full">
       <Sidebar />
-      <main className="relative min-w-0 flex-1 overflow-y-auto bg-page [scrollbar-gutter:stable]">
+      <main ref={main} className="relative min-w-0 flex-1 overflow-y-auto bg-page [scrollbar-gutter:stable]">
         <div className="sz-topbar sticky top-0 z-10 h-[44px]" data-drag />
         {/* The boundary sits outside the keyed page: navigation runs in a transition, so a page whose code is still
             on its way keeps the current one on screen instead of showing a spinner. */}

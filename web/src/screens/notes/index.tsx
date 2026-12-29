@@ -187,8 +187,9 @@ export default function Notes() {
           <aside hidden={listHidden} className={cx("sticky top-[52px] max-h-[calc(100vh-76px)] flex-col self-start", !listHidden && "flex")}>
             {hasMeetings && <Tabs value={view} onChange={setView} className="mb-2 [&_button]:flex-1"
               options={[{ value: "all", label: t("follow.all") }, { value: "follow", label: t("follow.title") }]} />}
-            {following && !listHidden ? (
-              <FollowUps meetings={meetings} onOpen={openFollowUp} listError={!!listError} reload={reloadAll} />
+            {following ? (
+              <FollowUps key={JSON.stringify([account?.convex_url, account?.user_id])} hidden={listHidden}
+                meetings={meetings} onOpen={openFollowUp} listError={!!listError} reload={reloadAll} />
             ) : <>
               <SearchField value={query} onChange={event => setQuery(event.target.value)} placeholder={t("search")} aria-label={t("search")} />
               <div data-note-scroller className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 -mx-2 pb-4">

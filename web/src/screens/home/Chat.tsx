@@ -36,7 +36,7 @@ export function Chat({ chat, approvalWaiting }: { chat: ChatState; approvalWaiti
       <header className="flex justify-end px-2 pt-2">
         <Button variant="ghost" size="sm" onClick={() => invoke("assistant_chat_new").catch(() => {})}>{t("composer.new_chat")}</Button>
       </header>
-      <div ref={scroller} className="max-h-[440px] overflow-y-auto px-5 pt-1 pb-4">
+      <div ref={scroller} className="max-h-[440px] overflow-y-auto px-5 pt-1 pb-4 [overflow-wrap:anywhere]">
         <ol className="flex flex-col gap-5">
           {chat.turns.map((turn, index) => {
             const steps = turn.steps?.filter(step => step.name !== "mcp__sayzen__assistant_task");

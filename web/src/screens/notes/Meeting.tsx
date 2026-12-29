@@ -71,7 +71,7 @@ export function MeetingFacts({ info, noteId, children }: { info: MeetingInfo | n
     <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
       {info.serviceName && <span className="sz-label">{info.serviceName}</span>}
       {when && <span className="sz-label tabular-nums">{when}</span>}
-      {info.attendees.length > 0 && <span className="sz-label">{info.attendees.length > 6
+      {info.attendees.length > 0 && <span className="sz-label [overflow-wrap:anywhere]">{info.attendees.length > 6
         ? t("meeting.with_more", { names: info.attendees.slice(0, 5).join(", "), count: info.attendees.length - 5 })
         : t("meeting.with", { names: info.attendees.join(", ") })}</span>}
       {children}
@@ -105,12 +105,12 @@ export const MeetingTranscript = memo(function MeetingTranscript({ info, recorde
       </summary>
       <div className="mt-2">
         <SearchField value={query} onChange={event => setQuery(event.target.value)} placeholder={t("meeting.find")} aria-label={t("meeting.find")} />
-        <ol className="mt-4 flex flex-col gap-3">
+        <ol className="mt-4 flex flex-col gap-3 [overflow-wrap:anywhere]">
           {opened && shown.map(({ turn, place }) => (
             <li key={place} className={cx("grid items-baseline gap-3", recordedBy ? "grid-cols-[52px_96px_minmax(0,1fr)]" : "grid-cols-[52px_52px_minmax(0,1fr)]")}>
               <time className="sz-label">{clock(turn.start)}</time>
               {recordedBy
-                ? <span className="sz-label truncate" title={turn.speaker === "you" ? recordedBy : undefined}>{turn.speaker === "you" ? recordedBy : t("meeting.others")}</span>
+                ? <span className="sz-label">{turn.speaker === "you" ? recordedBy : t("meeting.others")}</span>
                 : <span className={cx("sz-label", turn.speaker === "you" && "!text-ink")}>{t(turn.speaker === "you" ? "meeting.you" : "meeting.them")}</span>}
               <p data-selectable className="text-[14px] leading-[1.55] text-ink-2">{turn.text}</p>
             </li>
