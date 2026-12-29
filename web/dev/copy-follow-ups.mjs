@@ -44,6 +44,8 @@ try {
   await page.getByRole("button", { name: "7 open follow-ups" }).waitFor();
   await trigger.press("Enter");
   await boxes.first().waitFor();
+  // The hint stands alone even when a task itself names another app.
+  assert.deepEqual(await dialog.locator("p").allTextContents(), ["Copy the selected tasks as a checklist. Changes won’t sync back."]);
   assert.equal(await boxes.count(), 7);
   assert(await confirm.isDisabled());
   await key("Space");

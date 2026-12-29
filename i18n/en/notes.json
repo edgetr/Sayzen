@@ -13,7 +13,7 @@
     "copy": "Copy follow-ups…",
     "short_copy": "Copy…",
     "review": "Copy follow-ups",
-    "paste": "Paste as checkboxes in Petal, bullets in Volplane or plain text in any editor. Changes won’t sync back.",
+    "paste": "Copy the selected tasks as a checklist. Changes won’t sync back.",
     "confirm": "{count, plural, =0 {Copy} one {Copy # task} other {Copy # tasks}}",
     "copied": "{count, plural, one {Copied # follow-up} other {Copied # follow-ups}}",
     "count_limit": "Choose up to 100 tasks.",
