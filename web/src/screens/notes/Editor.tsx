@@ -1,11 +1,13 @@
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import type { AnyExtension, Content } from "@tiptap/core";
+import type { EditorView } from "@tiptap/pm/view";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@/lib/bridge";
 import { cx } from "@/ui";
 import { matchesTarget, type FollowUp } from "./checklist";
+import { copyTasks } from "./copyTasks";
 import { noteExtensions } from "./schema";
 import { losesContent, replaceDocument } from "./sharedText";
 import "./editor.css";
@@ -16,11 +18,16 @@ export type Replacement = { markdown: string; at: number };
 /** What every note editor shares: its nodes and marks, the element's attributes (`label` names it for assistive
  *  technology), and links that open only with ⌘ held, in the browser. Each is built once and kept: Tiptap compares
  *  them by identity on every render and sets its options again whenever one is new, which was every keystroke. */
-function useEditorSetup(placeholder: string, label: string, sync?: AnyExtension) {
+function useEditorSetup(placeholder: string, label: string, { sync, canCopyTasks }: {
+  sync?: AnyExtension; canCopyTasks?: () => boolean;
+}) {
+  const eligible = useRef(canCopyTasks);
+  eligible.current = canCopyTasks;
   const extensions = useMemo(() => [...noteExtensions(), Placeholder.configure({ placeholder }), Markdown, ...(sync ? [sync] : [])], [placeholder, sync]);
   const editorProps = useMemo(() => ({
     attributes: { class: "sz-note-editor", spellcheck: "true", "aria-multiline": "true", "aria-label": label, role: "textbox", "data-note-body": "" },
     handleDOMEvents: {
+      copy: (view: EditorView, event: ClipboardEvent) => !!eligible.current?.() && copyTasks(view, event),
       // The page never navigates: a link opens in the browser through native, with ⌘ held.
       click: (_view: unknown, event: MouseEvent) => {
         const link = (event.target as HTMLElement | null)?.closest("a");
@@ -76,7 +83,8 @@ function EditorSurface({ editor, className }: { editor: Editor | null; className
 /** The note's text as a Markdown editor. Markdown typed turns into what it means as it is typed ("# " a heading,
  *  "- " a list, "[ ] " a checklist, "```" code), the usual shortcuts work (⌘B, ⌘I, ⌘E for code), and the text goes
  *  in and out as Markdown. Tiptap is ProseMirror underneath, which is what shared notes sync. A link opens with ⌘-click. */
-export function NoteEditor({ markdown, replacement, placeholder, label, sourceNotice, onChange, className, editable = true }: {
+export function NoteEditor({ canCopyTasks, markdown, replacement, placeholder, label, sourceNotice, onChange, className, editable = true }: {
+  canCopyTasks?: () => boolean;
   markdown: string; replacement: Replacement | null; placeholder: string; label: string; sourceNotice: string; onChange: (markdown: string) => void; className?: string;
   /** False for a shared note that can't sync now (signed out, or another account). */
   editable?: boolean;
@@ -86,7 +94,11 @@ export function NoteEditor({ markdown, replacement, placeholder, label, sourceNo
   // Markdown the editor can't write back whole (`losesContent`: a word, or a picture's or link's address) is edited as
   // text instead, so nothing the person can't see is ever lost.
   const [source, setSource] = useState<string | null>(null);
-  const setup = useEditorSetup(placeholder, label);
+  // Do not mark the previous selection between a refresh and its document replacement.
+  const applied = useRef(replacement);
+  const setup = useEditorSetup(placeholder, label, {
+    canCopyTasks: () => applied.current === replacement && !!canCopyTasks?.(),
+  });
   const editor = useEditor({
     ...setup,
     injectCSS: false, // editor.css has it
@@ -101,6 +113,7 @@ export function NoteEditor({ markdown, replacement, placeholder, label, sourceNo
   // What Sayzen wrote replaces the text without becoming an edit of the person's (no save goes back).
   useEffect(() => {
     if (!editor || !replacement) return;
+    applied.current = replacement;
     if (source !== null) { setSource(replacement.markdown); return; }
     if (editor.getMarkdown() === replacement.markdown) return;
     const { from } = editor.state.selection;
@@ -141,7 +154,7 @@ export function SyncedEditor({ sync, content, placeholder, label, onChange, clas
 }) {
   const changed = useRef(onChange);
   changed.current = onChange;
-  const setup = useEditorSetup(placeholder, label, sync);
+  const setup = useEditorSetup(placeholder, label, { sync });
   const editor = useEditor({
     ...setup,
     injectCSS: false, // editor.css has it

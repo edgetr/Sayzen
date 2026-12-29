@@ -210,7 +210,7 @@ export default function Notes() {
             {/* Outside All notes, invitations stay with the open note. */}
             {(listHidden || following) && <Invitations onOpen={id => { openShared.current = id; }} />}
             {current ? (
-              <NoteView key={current.id} id={current.id} focusTitle={focusTitle} deletedId={deletedId} onDelete={askDelete}
+              <NoteView key={current.id} id={current.id} listed={listError ? null : current} focusTitle={focusTitle} deletedId={deletedId} onDelete={askDelete}
                 target={target?.id === current.id ? target : null} clearTarget={clearTarget} onFollowUp={openFollowUp} />
             ) : <p className="pt-2 text-[14px] text-muted">{t("choose")}</p>}
           </div>
@@ -255,9 +255,9 @@ const threadOf = (value: Note): NoteThread => ({
 
 /** One note: its title, its text, and Sayzen at its foot. Typing saves on its own a moment after it stops. Memoized:
  *  a search typed beside it doesn't draw the note again. */
-const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, target, clearTarget, onFollowUp }: {
+const NoteView = memo(function NoteView({ id, listed, focusTitle, deletedId, onDelete, target, clearTarget, onFollowUp }: {
   target: FollowUpTarget | null; clearTarget: (refresh: boolean) => void; onFollowUp: (target: FollowUpTarget) => void;
-  id: string; deletedId: RefObject<string | null>; focusTitle: RefObject<boolean>; onDelete: (id: string) => void }) {
+  listed: NoteItem | null; id: string; deletedId: RefObject<string | null>; focusTitle: RefObject<boolean>; onDelete: (id: string) => void }) {
   const { t } = useTranslation("notes");
   const notify = useToast();
   const [note, setNote] = useState<Note | null>(null);
@@ -460,9 +460,14 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
   // Linked to a shared note or unlinked (Share, Stop sharing, Leave, or the list finding it gone): what's waiting is
   // saved first, then the note's sharing is taken, which switches the editor. Just shared, the person's latest text is
   // carried into the shared one, so nothing typed on the way is lost; unlinked, the local editor opens on that text.
+  // Invalidate immediately, even while the existing list refresh is still in flight.
+  const invalidated = useRef<NoteItem | null>(null);
+  const latestRow = useRef(listed);
+  latestRow.current = listed;
   const wasShared = useRef(false);
   wasShared.current = !!note?.shared;
   useEffect(() => listen<NotesChanged>("notes-changed", change => {
+    if (!change?.id || change.id === id) invalidated.current = latestRow.current;
     if (change?.id !== id) return;
     if (change.source === "sayzen") void flush().then(load);
     else if (change.source === "shared") invoke<Note>("notes_get", { id }).then(value => {
@@ -542,6 +547,11 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
   const annotation = useMemo(() => annotationInfo(note?.annotation), [note?.annotation]);
   if ((!note || !thread) && loadError) return <div className="min-w-0"><LoadError error={loadError} onRetry={() => { retrying.current = true; open(); }} /></div>;
   if (!note || !thread) return <div className="flex justify-center py-20 text-muted"><Spinner size={18} /></div>;
+  const canCopyTasks = () => platform() === "macos" && listed !== null && listed !== invalidated.current &&
+    listed.kind === "meeting" && listed.shared === null && listed.updated_at === note.updated_at &&
+    note.kind === "meeting" && note.shared === null && note.shared_by === null && deletedId.current !== id &&
+    base.current === note.updated_at && body.current === note.body && !pending.current && !saving.current && !failed.current;
+
   // Someone else's meeting (shared with the person, or kept once sharing ended) names who recorded it: their turns
   // aren't the person's "You" (NoteProvenance in NotesStore.swift).
   const sharer = note.shared && note.shared.role !== "owner" ? { name: note.shared.owner_name, email: note.shared.owner_email } : note.shared_by;
@@ -588,7 +598,8 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
             carry={carry} onCarried={() => setCarry(null)} onDiverged={keepCarried}
             onChange={markdown => { if (markdown !== body.current) { body.current = markdown; schedule({ body: markdown }); } }} />
         ) : (
-          <NoteEditor markdown={note.body} replacement={replacement} placeholder={t("body_placeholder")} label={t("body_label")} sourceNotice={t("source_notice")} className="mt-5 flex-1 pb-10"
+          <NoteEditor canCopyTasks={canCopyTasks}
+            markdown={note.body} replacement={replacement} placeholder={t("body_placeholder")} label={t("body_label")} sourceNotice={t("source_notice")} className="mt-5 flex-1 pb-10"
             editable={writable} onChange={markdown => { body.current = markdown; schedule({ body: markdown }); }} />
         )}
       </FocusFollowUp>

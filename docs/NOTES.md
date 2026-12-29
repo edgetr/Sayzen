@@ -240,7 +240,9 @@ In Notes on Mac, **Follow-ups** appears beside **All notes** when there is a mee
 - Pages request batches only while the list is visible. The in-memory list keeps labels by note ID and revision. A `notes-changed` refresh drops removed meetings and reads changed ones again, including a summary arriving after a partial note. Only the tab and completed filter are remembered between visits.
 - A row opens its own note and focuses the original checkbox. The note revision, checkbox position, text and checked state must still match. If a draft or a newer revision intervenes, the person can review the note. A note in Markdown source mode stays in source mode.
 - Clicking that checkbox or pressing Space uses the editor’s normal save, retry, draft and sharing paths. Shared changes go through the synced editor with the person’s existing access. Viewers and disconnected shared copies stay read-only. Deleting the note removes its rows.
-- Run `node dev/follow-up-scenes.mjs` from `web/` with Vite running to exercise the synthetic notes and viewer. Set `PORT` for another port.
+- In a saved private meeting on Mac, select the complete text of one or more adjacent open tasks and copy as usual. Petal and Volplane can recognize the selection on paste. Plain text stays exactly as the editor copied it, including four line breaks between tasks. Only the first HTML element gets a class (`sz-open-tasks-v1-N`, where N is the count). No meeting details are added. If the class is lost, paste works as usual.
+- Only simple, unformatted, top-level labels qualify (1–100 tasks, up to 32,768 UTF-8 bytes). Partial, mixed, shared, retained and unsaved selections use ordinary Copy.
+- Run `node dev/follow-up-scenes.mjs` and `node dev/copy-follow-ups.mjs` from `web/` with Vite running to exercise the synthetic notes and viewer. Set `PORT` for another port.
 
 ### Commands, events and settings
 
