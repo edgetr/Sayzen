@@ -91,7 +91,7 @@ export function Ask({ thread, onAsk, onStop, onUndo }: {
         </button>
       )}
       {hasThread && open && (
-        <div ref={scroller} className="max-h-[min(170px,22vh)] overflow-y-auto px-4 pt-1 pb-3" aria-live="polite">
+        <div ref={scroller} className="max-h-[min(170px,22vh)] overflow-y-auto px-4 pt-1 pb-3 [overflow-wrap:anywhere]" aria-live="polite">
           <ol className="flex flex-col gap-4">
             {thread.chat.map((turn, index) => {
               const steps = turn.steps?.filter(step => step.name !== "mcp__sayzen__assistant_task");

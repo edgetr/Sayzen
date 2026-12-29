@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@/lib/bridge";
 import { useRemembered } from "@/lib/remember";
@@ -54,8 +54,26 @@ function useChecklists(notes: NoteItem[]) {
   return { cache, failed, loading };
 }
 
-export function FollowUps({ meetings, onOpen, listError, reload }: {
+type ListProps = {
   meetings: NoteItem[]; onOpen: (target: FollowUpTarget) => void; listError: boolean; reload: () => void;
+};
+
+/** Putting the list away keeps this visit's place, but releases the checklists and stops reads. */
+export function FollowUps({ hidden, ...props }: ListProps & { hidden: boolean }) {
+  const { t } = useTranslation("notes");
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(PAGE);
+  const scroll = useRef(0);
+  if (hidden) return null;
+  return <>
+    <SearchField value={query} onChange={event => { setQuery(event.target.value); setLimit(PAGE); scroll.current = 0; }}
+      placeholder={t("follow.search")} aria-label={t("follow.search")} />
+    <Results {...props} query={query} limit={limit} more={() => setLimit(limit + PAGE)} scroll={scroll} />
+  </>;
+}
+
+function Results({ meetings, onOpen, listError, reload, query, limit, more, scroll }: ListProps & {
+  query: string; limit: number; more: () => void; scroll: React.RefObject<number>;
 }) {
   const { t, i18n } = useTranslation("notes");
   // Recurring meetings often have the same title. Only those need a date here.
@@ -69,8 +87,11 @@ export function FollowUps({ meetings, onOpen, listError, reload }: {
   }, [meetings]);
   const date = useMemo(() => new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric" }), [i18n.language]);
   const { cache, failed, loading } = useChecklists(meetings);
-  const [query, setQuery] = useState("");
-  const [limit, setLimit] = useState(PAGE);
+  const scroller = useRef<HTMLDivElement>(null);
+  // Wait for all batches before restoring a position beyond the first page.
+  useLayoutEffect(() => {
+    if (!loading && scroller.current) scroller.current.scrollTop = scroll.current;
+  }, [loading, query, scroll]);
   const [filter, setFilter] = useRemembered("follow-ups", "open", ["open", "all"] as const);
   const completed = filter === "all";
   const { groups, count, hasDone } = useMemo(() => {
@@ -92,9 +113,8 @@ export function FollowUps({ meetings, onOpen, listError, reload }: {
   }, [cache, meetings, query, completed, limit]);
 
   return <>
-    <SearchField value={query} onChange={event => { setQuery(event.target.value); setLimit(PAGE); }}
-      placeholder={t("follow.search")} aria-label={t("follow.search")} />
-    <div data-note-scroller className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 -mx-2 pb-4">
+    <div ref={scroller} data-note-scroller onScroll={event => { scroll.current = event.currentTarget.scrollTop; }}
+      className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 -mx-2 pb-4">
       {!listError && groups.map(({ note, items }) => (
         <section key={note.id} className="mb-4">
           <h3 className="sz-title flex items-baseline gap-2 px-2.5 py-1">
@@ -116,7 +136,7 @@ export function FollowUps({ meetings, onOpen, listError, reload }: {
           ))}
         </section>
       ))}
-      {!listError && count > limit && <Button size="sm" variant="ghost" onClick={() => setLimit(limit + PAGE)}>{t("follow.more")}</Button>}
+      {!listError && count > limit && <Button size="sm" variant="ghost" onClick={more}>{t("follow.more")}</Button>}
       {loading && <div className="flex justify-center p-3 text-muted"><Spinner size={16} /></div>}
       {(failed || listError) && <div className="px-2 py-3">
         <p role="alert" className="mb-2 text-[13px] text-warning">{t("follow.failed")}</p>
@@ -125,8 +145,8 @@ export function FollowUps({ meetings, onOpen, listError, reload }: {
       {!loading && !listError && !failed && !count && <p role="status" className="px-2.5 py-2 text-[13px] text-muted">
         {t(hasDone ? "follow.none_open" : query.trim() ? "follow.no_match" : "follow.empty")}
       </p>}
-      {!listError && (hasDone || completed) && <Button size="sm" variant="ghost" aria-pressed={completed}
-        onClick={() => setFilter(completed ? "open" : "all")}>{t(completed ? "follow.hide" : "follow.show")}</Button>}
     </div>
+    {!listError && (hasDone || completed) && <Button size="sm" variant="ghost" className="self-start" aria-pressed={completed}
+      onClick={() => setFilter(completed ? "open" : "all")}>{t(completed ? "follow.hide" : "follow.show")}</Button>}
   </>;
 }
