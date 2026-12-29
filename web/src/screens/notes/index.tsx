@@ -12,7 +12,8 @@ import { NoMatch } from "@/screens/library-shared";
 import { useNow } from "../home/types";
 import { Ask } from "./Ask";
 import { FollowUps } from "./FollowUps";
-import { meetingChecklist, type FollowUpTarget } from "./checklist";
+import { CopyFollowUps } from "./CopyFollowUps";
+import { meetingChecklist, type FollowUp, type FollowUpTarget } from "./checklist";
 import { FocusFollowUp, NoteEditor, type Replacement } from "./Editor";
 import { MeetingFacts, MeetingTranscript, meetingInfo } from "./Meeting";
 import { NoteList } from "./NoteList";
@@ -534,6 +535,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
     ? (copyChecked ? "copy_checked" : "copy_unconfirmed")
     : (uncertain.current ? "unconfirmed" : "save_failed");
   const meeting = useMemo(() => note?.kind === "meeting" ? meetingInfo(note.meeting) : null, [note?.kind, note?.meeting]);
+  const readChecklist = useRef<(() => FollowUp[] | null) | null>(null);
   const openItems = useMemo(() => {
     if (note?.kind !== "meeting") return [];
     try { return meetingChecklist(note.body).filter(item => !item.done); }
@@ -570,11 +572,17 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
       </div>}
       <NoteSharing open={sharingOpen} onClose={() => setSharingOpen(false)} note={note} flush={flush} />
       {(meeting || openItems.length > 0) && <MeetingFacts info={meeting} noteId={note.id}>
-        {openItems.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-[12px] font-medium text-accent-ink underline-offset-2 hover:underline"
-          onClick={() => onFollowUp({ id, version: note.updated_at, item: openItems[0]! })}>
-          {t("follow.open", { count: openItems.length })}
-          <RiArrowDownLine size={13} aria-hidden />
-        </button>}
+        {openItems.length > 0 && <span className="inline-flex items-baseline gap-3 text-[12px] font-medium text-accent-ink">
+          <button type="button" className="inline-flex items-center gap-1 underline-offset-2 hover:underline"
+            onClick={() => onFollowUp({ id, version: note.updated_at, item: openItems[0]! })}>
+            {t("follow.open", { count: openItems.length })}
+            <RiArrowDownLine size={13} aria-hidden />
+          </button>
+          {platform() !== "windows" && note.shared === null && note.shared_by === null &&
+            <CopyFollowUps key={note.updated_at} id={id} version={note.updated_at}
+              read={() => pending.current || saving.current || failed.current || base.current !== note.updated_at
+                || body.current !== note.body ? null : readChecklist.current?.() ?? null} />}
+        </span>}
       </MeetingFacts>}
       <FocusFollowUp value={target && {
         item: target.item, current: () => note.updated_at === target.version && !pending.current && !saving.current,
@@ -588,7 +596,7 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
             carry={carry} onCarried={() => setCarry(null)} onDiverged={keepCarried}
             onChange={markdown => { if (markdown !== body.current) { body.current = markdown; schedule({ body: markdown }); } }} />
         ) : (
-          <NoteEditor markdown={note.body} replacement={replacement} placeholder={t("body_placeholder")} label={t("body_label")} sourceNotice={t("source_notice")} className="mt-5 flex-1 pb-10"
+          <NoteEditor readChecklist={readChecklist} markdown={note.body} replacement={replacement} placeholder={t("body_placeholder")} label={t("body_label")} sourceNotice={t("source_notice")} className="mt-5 flex-1 pb-10"
             editable={writable} onChange={markdown => { body.current = markdown; schedule({ body: markdown }); }} />
         )}
       </FocusFollowUp>

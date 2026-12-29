@@ -1,12 +1,12 @@
-import Foundation
+import AppKit
 
 // Notes (docs/NOTES.md): the commands the Notes screen sends, the assistant's notes tools, and each note's own chat
 // with Sayzen. The notes themselves are in NotesStore.swift.
 
-/// The store-only part of the Notes commands, kept apart from WebCoordinator so its checks can be tested.
+/// Notes command checks, kept apart from WebCoordinator so they can be tested.
 @MainActor enum NotesCommands {
     /// Every command the Notes screen sends. All of them are accepted only from the main window.
-    static let names: Set<String> = ["notes_list", "notes_meeting_bodies", "notes_get", "notes_create", "notes_update", "notes_delete", "notes_ask", "notes_stop", "notes_undo", "dictation_toggle"]
+    static let names: Set<String> = ["notes_list", "notes_meeting_bodies", "notes_copy_follow_ups", "notes_get", "notes_create", "notes_update", "notes_delete", "notes_ask", "notes_stop", "notes_undo", "dictation_toggle"]
 
     static func id(_ args: [String: Any]) throws -> String {
         guard let id = args["id"] as? String, !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, id.count <= 100 else {
@@ -19,6 +19,37 @@ import Foundation
         guard let value = args[key], !(value is NSNull) else { return nil }
         guard let text = value as? String else { throw NotesError.invalid("\(key) must be text.") }
         return text
+    }
+
+    /// The main page reads the editor's checklist. Check the saved revision and provenance
+    /// again here, without yielding between that check and the host-only plain text write.
+    static func copyFollowUps(_ args: [String: Any], store: NotesStore, board: NSPasteboard) throws -> Bool {
+        let note = try store.note(try id(args))
+        guard note.shownKind == "meeting", note.shared == nil, note.extra[Note.sharedByKey] == nil,
+              let revision = args["updated_at"] as? Int64, revision == note.updatedAt else { throw NotesError.conflict }
+        guard let text = args["text"] as? String, text.utf8.count <= 32_768 else { throw NotesError.invalid("Invalid follow-ups.") }
+        let lines = text.components(separatedBy: "\n")
+        guard lines.first == "Follow-ups from Sayzen", (2...101).contains(lines.count),
+              lines.dropFirst().allSatisfy(validFollowUpLine) else { throw NotesError.invalid("Invalid follow-ups.") }
+        let item = NSPasteboardItem()
+        guard item.setString(text, forType: .string) else { return false }
+        board.prepareForNewContents(with: .currentHostOnly)
+        return board.writeObjects([item])
+    }
+
+    private static func validFollowUpLine(_ line: String) -> Bool {
+        let prefix = "- [ ] ".unicodeScalars
+        guard line.unicodeScalars.starts(with: prefix) else { return false }
+        let label = line.unicodeScalars.dropFirst(prefix.count)
+        // Match JavaScript's blank check, including FEFF. Never trim or normalize visible labels.
+        guard label.first != " ", label.last != " ",
+              label.contains(where: { !$0.properties.isWhitespace && $0.value != 0xFEFF }) else { return false }
+        return label.allSatisfy { scalar in
+            switch scalar.value {
+            case 0...31, 127...159, 0x2028, 0x2029: return false
+            default: return true
+            }
+        }
     }
 
     /// notes_list, notes_get (the note itself), notes_create, notes_update, notes_delete and notes_undo.
@@ -118,6 +149,9 @@ extension WebCoordinator {
         guard surface === main else { throw LocalCommandError(message: "Notes are opened in the main window.", code: "forbidden") }
         do {
             switch name {
+            case "notes_copy_follow_ups":
+                guard mainWindow.isKeyWindow, mainWindow.isVisible else { throw NotesError.conflict }
+                return try NotesCommands.copyFollowUps(args, store: notes, board: model.clipboard)
             case "notes_get":
                 let id = try NotesCommands.id(args)
                 let note = try notes.note(id)

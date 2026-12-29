@@ -482,6 +482,7 @@ On 2026-11-10 the owner put the Mac first: Mac changes land without their Window
 
 ### Notes
 
+- **Copy follow-ups.** Port `notes_copy_follow_ups` from `WebCoordinator+Notes.swift`. Check the active main window, private meeting provenance, revision and complete plain text before writing to the local clipboard. The meeting action stays hidden on Windows until these checks are available.
 - **Meeting follow-ups.** Port the main-window-only `notes_meeting_bodies` read in `WebCoordinator+Notes.swift`. Accept 1–12 note IDs, returning only each matching meeting’s ID, revision and Markdown. Enable the Follow-ups list in `web/src/screens/notes/index.tsx` when available. The link within a meeting uses the existing editor on both platforms.
 
 - **Saving and searching.** `NotesStore` keeps each note's encoded bytes and re-encodes only notes that differ from what was last written; it keeps each note's folded search text and list row until the note changes. The file is the same (`NotesStore.swift`). The Rust store clones and re-seals everything per change (`engine/notes.rs`).

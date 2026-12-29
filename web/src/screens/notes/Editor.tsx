@@ -2,10 +2,10 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import type { AnyExtension, Content } from "@tiptap/core";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useImperativeHandle, type Ref, useMemo, useRef, useState } from "react";
 import { invoke } from "@/lib/bridge";
 import { cx } from "@/ui";
-import { matchesTarget, type FollowUp } from "./checklist";
+import { checklist, meetingChecklist, matchesTarget, type FollowUp } from "./checklist";
 import { noteExtensions } from "./schema";
 import { losesContent, replaceDocument } from "./sharedText";
 import "./editor.css";
@@ -76,7 +76,8 @@ function EditorSurface({ editor, className }: { editor: Editor | null; className
 /** The note's text as a Markdown editor. Markdown typed turns into what it means as it is typed ("# " a heading,
  *  "- " a list, "[ ] " a checklist, "```" code), the usual shortcuts work (⌘B, ⌘I, ⌘E for code), and the text goes
  *  in and out as Markdown. Tiptap is ProseMirror underneath, which is what shared notes sync. A link opens with ⌘-click. */
-export function NoteEditor({ markdown, replacement, placeholder, label, sourceNotice, onChange, className, editable = true }: {
+export function NoteEditor({ readChecklist, markdown, replacement, placeholder, label, sourceNotice, onChange, className, editable = true }: {
+  readChecklist?: Ref<() => FollowUp[] | null>;
   markdown: string; replacement: Replacement | null; placeholder: string; label: string; sourceNotice: string; onChange: (markdown: string) => void; className?: string;
   /** False for a shared note that can't sync now (signed out, or another account). */
   editable?: boolean;
@@ -109,6 +110,12 @@ export function NoteEditor({ markdown, replacement, placeholder, label, sourceNo
     if (losesContent(replacement.markdown, editor.getMarkdown())) setSource(replacement.markdown);
   }, [editor, replacement]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Read only when reviewing or confirming a copy. The live editor can have literal
+  // punctuation and spacing that a second Markdown parse would interpret differently.
+  useImperativeHandle(readChecklist, () => () => {
+    if (!editor || editor.isDestroyed || !editor.isInitialized) return null;
+    return source === null ? checklist(editor.getJSON(), "copy") : meetingChecklist(source, "copy");
+  }, [editor, source]);
   useFollowUpFocus(editor, source !== null);
   if (source !== null) {
     return (

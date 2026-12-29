@@ -63,6 +63,7 @@ try {
   await item("Read only").click();
   await waitForBox(0);
   assert.equal(await page.locator(".sz-note-editor").getAttribute("contenteditable"), "false");
+  assert.equal(await page.getByRole("button", { name: "Copy follow-ups…" }).count(), 0, "no copy action for shared notes");
   await page.keyboard.press("Space");
   assert.equal(await boxes.first().isChecked(), false);
 

@@ -150,6 +150,18 @@
       return state.notes.filter(n => n.kind === "meeting" && ids.includes(n.id))
         .map(({ id, updated_at, body }) => ({ id, updated_at, body }));
     },
+    notes_copy_follow_ups: ({ id, updated_at, text }) => {
+      const n = find(id);
+      if (n.kind !== "meeting" || n.shared || n.shared_by || n.updated_at !== updated_at) {
+        throw { kind: "notes", code: "conflict", message: "The note changed." };
+      }
+      const [header, ...rows] = text.split("\n");
+      if (header !== "Follow-ups from Sayzen" || !rows.length || rows.length > 100 || new TextEncoder().encode(text).length > 32768 ||
+          rows.some(row => !row.startsWith("- [ ] ") || !row.slice(6).trim() || row[6] === " " || row.endsWith(" ") || /[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(row))) {
+        throw { kind: "notes", code: "invalid", message: "Invalid follow-ups." };
+      }
+      return true; // The simulator never touches the system clipboard.
+    },
     notes_get: ({ id }) => full(find(id)),
     notes_create: ({ title, body, kind } = {}) => {
       if (kind != null && !["note", "meeting", "sayzen"].includes(kind)) throw { message: "A note is a note, a meeting or one Sayzen took." };

@@ -29,7 +29,7 @@
   window.__SAYZEN_ALLOW_NETWORK__ = true; // Vite's hot reload uses a WebSocket.
   window.webkit = { messageHandlers: { sayzen: {
     postMessage({ id, command, args }) {
-      calls.push({ command, args, at: Math.round(performance.now()) });
+      calls.push({ command, args: command === "notes_copy_follow_ups" ? {} : args, at: Math.round(performance.now()) });
       setTimeout(async () => {
         const handler = handlers[command];
         if (!handler) {
