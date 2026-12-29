@@ -12,8 +12,7 @@ import { NoMatch } from "@/screens/library-shared";
 import { useNow } from "../home/types";
 import { Ask } from "./Ask";
 import { FollowUps } from "./FollowUps";
-import { CopyFollowUps } from "./CopyFollowUps";
-import { meetingChecklist, type FollowUp, type FollowUpTarget } from "./checklist";
+import { meetingChecklist, type FollowUpTarget } from "./checklist";
 import { FocusFollowUp, NoteEditor, type Replacement } from "./Editor";
 import { MeetingFacts, MeetingTranscript, meetingInfo } from "./Meeting";
 import { NoteList } from "./NoteList";
@@ -211,7 +210,7 @@ export default function Notes() {
             {/* Outside All notes, invitations stay with the open note. */}
             {(listHidden || following) && <Invitations onOpen={id => { openShared.current = id; }} />}
             {current ? (
-              <NoteView key={current.id} id={current.id} focusTitle={focusTitle} deletedId={deletedId} onDelete={askDelete}
+              <NoteView key={current.id} id={current.id} listed={listError ? null : current} focusTitle={focusTitle} deletedId={deletedId} onDelete={askDelete}
                 target={target?.id === current.id ? target : null} clearTarget={clearTarget} onFollowUp={openFollowUp} />
             ) : <p className="pt-2 text-[14px] text-muted">{t("choose")}</p>}
           </div>
@@ -256,9 +255,9 @@ const threadOf = (value: Note): NoteThread => ({
 
 /** One note: its title, its text, and Sayzen at its foot. Typing saves on its own a moment after it stops. Memoized:
  *  a search typed beside it doesn't draw the note again. */
-const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, target, clearTarget, onFollowUp }: {
+const NoteView = memo(function NoteView({ id, listed, focusTitle, deletedId, onDelete, target, clearTarget, onFollowUp }: {
   target: FollowUpTarget | null; clearTarget: (refresh: boolean) => void; onFollowUp: (target: FollowUpTarget) => void;
-  id: string; deletedId: RefObject<string | null>; focusTitle: RefObject<boolean>; onDelete: (id: string) => void }) {
+  listed: NoteItem | null; id: string; deletedId: RefObject<string | null>; focusTitle: RefObject<boolean>; onDelete: (id: string) => void }) {
   const { t } = useTranslation("notes");
   const notify = useToast();
   const [note, setNote] = useState<Note | null>(null);
@@ -461,9 +460,14 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
   // Linked to a shared note or unlinked (Share, Stop sharing, Leave, or the list finding it gone): what's waiting is
   // saved first, then the note's sharing is taken, which switches the editor. Just shared, the person's latest text is
   // carried into the shared one, so nothing typed on the way is lost; unlinked, the local editor opens on that text.
+  // Invalidate immediately, even while the existing list refresh is still in flight.
+  const invalidated = useRef<NoteItem | null>(null);
+  const latestRow = useRef(listed);
+  latestRow.current = listed;
   const wasShared = useRef(false);
   wasShared.current = !!note?.shared;
   useEffect(() => listen<NotesChanged>("notes-changed", change => {
+    if (!change?.id || change.id === id) invalidated.current = latestRow.current;
     if (change?.id !== id) return;
     if (change.source === "sayzen") void flush().then(load);
     else if (change.source === "shared") invoke<Note>("notes_get", { id }).then(value => {
@@ -535,7 +539,6 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
     ? (copyChecked ? "copy_checked" : "copy_unconfirmed")
     : (uncertain.current ? "unconfirmed" : "save_failed");
   const meeting = useMemo(() => note?.kind === "meeting" ? meetingInfo(note.meeting) : null, [note?.kind, note?.meeting]);
-  const readChecklist = useRef<(() => FollowUp[] | null) | null>(null);
   const openItems = useMemo(() => {
     if (note?.kind !== "meeting") return [];
     try { return meetingChecklist(note.body).filter(item => !item.done); }
@@ -544,6 +547,11 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
   const annotation = useMemo(() => annotationInfo(note?.annotation), [note?.annotation]);
   if ((!note || !thread) && loadError) return <div className="min-w-0"><LoadError error={loadError} onRetry={() => { retrying.current = true; open(); }} /></div>;
   if (!note || !thread) return <div className="flex justify-center py-20 text-muted"><Spinner size={18} /></div>;
+  const canCopyTasks = () => platform() === "macos" && listed !== null && listed !== invalidated.current &&
+    listed.kind === "meeting" && listed.shared === null && listed.updated_at === note.updated_at &&
+    note.kind === "meeting" && note.shared === null && note.shared_by === null && deletedId.current !== id &&
+    base.current === note.updated_at && body.current === note.body && !pending.current && !saving.current && !failed.current;
+
   // Someone else's meeting (shared with the person, or kept once sharing ended) names who recorded it: their turns
   // aren't the person's "You" (NoteProvenance in NotesStore.swift).
   const sharer = note.shared && note.shared.role !== "owner" ? { name: note.shared.owner_name, email: note.shared.owner_email } : note.shared_by;
@@ -572,17 +580,11 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
       </div>}
       <NoteSharing open={sharingOpen} onClose={() => setSharingOpen(false)} note={note} flush={flush} />
       {(meeting || openItems.length > 0) && <MeetingFacts info={meeting} noteId={note.id}>
-        {openItems.length > 0 && <span className="inline-flex items-baseline gap-3 text-[12px] font-medium text-accent-ink">
-          <button type="button" className="inline-flex items-center gap-1 underline-offset-2 hover:underline"
-            onClick={() => onFollowUp({ id, version: note.updated_at, item: openItems[0]! })}>
-            {t("follow.open", { count: openItems.length })}
-            <RiArrowDownLine size={13} aria-hidden />
-          </button>
-          {platform() !== "windows" && note.shared === null && note.shared_by === null &&
-            <CopyFollowUps key={note.updated_at} id={id} version={note.updated_at}
-              read={() => pending.current || saving.current || failed.current || base.current !== note.updated_at
-                || body.current !== note.body ? null : readChecklist.current?.() ?? null} />}
-        </span>}
+        {openItems.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-[12px] font-medium text-accent-ink underline-offset-2 hover:underline"
+          onClick={() => onFollowUp({ id, version: note.updated_at, item: openItems[0]! })}>
+          {t("follow.open", { count: openItems.length })}
+          <RiArrowDownLine size={13} aria-hidden />
+        </button>}
       </MeetingFacts>}
       <FocusFollowUp value={target && {
         item: target.item, current: () => note.updated_at === target.version && !pending.current && !saving.current,
@@ -596,7 +598,8 @@ const NoteView = memo(function NoteView({ id, focusTitle, deletedId, onDelete, t
             carry={carry} onCarried={() => setCarry(null)} onDiverged={keepCarried}
             onChange={markdown => { if (markdown !== body.current) { body.current = markdown; schedule({ body: markdown }); } }} />
         ) : (
-          <NoteEditor readChecklist={readChecklist} markdown={note.body} replacement={replacement} placeholder={t("body_placeholder")} label={t("body_label")} sourceNotice={t("source_notice")} className="mt-5 flex-1 pb-10"
+          <NoteEditor canCopyTasks={canCopyTasks}
+            markdown={note.body} replacement={replacement} placeholder={t("body_placeholder")} label={t("body_label")} sourceNotice={t("source_notice")} className="mt-5 flex-1 pb-10"
             editable={writable} onChange={markdown => { body.current = markdown; schedule({ body: markdown }); }} />
         )}
       </FocusFollowUp>

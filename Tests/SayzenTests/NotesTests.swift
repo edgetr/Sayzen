@@ -1,4 +1,3 @@
-import AppKit
 import CryptoKit
 import Foundation
 import XCTest
@@ -262,47 +261,6 @@ import XCTest
         XCTAssertTrue(try read(reopened).isEmpty)
     }
 
-    func testCopyFollowUpsOnlyWritesValidPlainTextFromTheCurrentPrivateMeeting() throws {
-        let (notes, _) = store()
-        let board = NSPasteboard(name: .init("SayzenTests-\(UUID())"))
-        defer { board.releaseGlobally() }
-        let start = "Follow-ups from Sayzen\n- [ ] "
-        let sample = start + "Mira: Send the draft by Friday\n- [ ] İpek: Gözden geçir 👋\n- [ ] Confirm A & B < v2"
-        let meeting = try notes.createMeeting(title: "Private", body: sample, meeting: .object([:]))
-        func copy(_ note: Note, _ text: String) throws -> Bool {
-            try NotesCommands.copyFollowUps(["id": note.id, "updated_at": note.updatedAt, "text": text], store: notes, board: board)
-        }
-        XCTAssertTrue(try copy(meeting, sample))
-        XCTAssertEqual(board.pasteboardItems?.count, 1)
-        XCTAssertEqual(board.pasteboardItems?.first?.types, [.string])
-        XCTAssertEqual(board.string(forType: .string).map { Data($0.utf8) }, Data(sample.utf8))
-        let literal = start + "@Petal <b>cafe\u{301}\u{FEFF}  👋</b>"
-        XCTAssertTrue(try copy(meeting, literal))
-        XCTAssertEqual(board.string(forType: .string).map { Data($0.utf8) }, Data(literal.utf8))
-        let full = start + String(repeating: "a", count: 32_768 - start.utf8.count - 4) + "👋"
-        XCTAssertTrue(try copy(meeting, full))
-        let before = board.changeCount
-        for invalid in [full + "a", "", start, start + "\u{A0}", start + "\u{FEFF}", start + "\u{A0}\u{FEFF}",
-                        start + " leading", start + "end ", start + "a\n",
-                        start + "a\n- [x] b", start + "a\r\n- [ ] b", start + "a\u{2028}b", start + "a\u{85}b",
-                        start + "a\0b", start + "a" + String(repeating: "\n- [ ] b", count: 100)] {
-            XCTAssertThrowsError(try copy(meeting, invalid))
-        }
-        let ordinary = try notes.create(title: "List", body: sample, kind: nil, source: "person")
-        XCTAssertThrowsError(try copy(ordinary, sample))
-        let edited = try notes.update(id: meeting.id, title: nil, body: "- [x] Done", baseUpdatedAt: meeting.updatedAt)
-        XCTAssertThrowsError(try copy(meeting, sample))
-        let link = SharedLink(id: "shared", role: "editor", account: "user", deployment: "https://example.com",
-                              version: 1, ownerName: "Other", ownerEmail: nil, linkedAt: 1)
-        try notes.setShared(id: edited.id, link: link)
-        XCTAssertThrowsError(try copy(edited, sample))
-        try notes.setShared(id: edited.id, link: nil)
-        XCTAssertThrowsError(try copy(edited, sample))
-        try notes.delete(id: edited.id)
-        XCTAssertThrowsError(try copy(edited, sample))
-        XCTAssertEqual(board.changeCount, before)
-    }
-
     func testCommandsCheckWhatTheyAreGiven() throws {
         let (notes, _) = store()
         func fails(_ name: String, _ args: [String: Any], _ code: String, line: UInt = #line) {
@@ -332,7 +290,7 @@ import XCTest
         fails("notes_undo", ["id": id], "invalid")
         XCTAssertNil(try NotesCommands.handle("notes_delete", args: ["id": id], store: notes))
         fails("notes_delete", ["id": id], "not_found")
-        XCTAssertEqual(NotesCommands.names, ["notes_list", "notes_meeting_bodies", "notes_copy_follow_ups", "notes_get", "notes_create", "notes_update", "notes_delete", "notes_ask", "notes_stop", "notes_undo", "dictation_toggle"])
+        XCTAssertEqual(NotesCommands.names, ["notes_list", "notes_meeting_bodies", "notes_get", "notes_create", "notes_update", "notes_delete", "notes_ask", "notes_stop", "notes_undo", "dictation_toggle"])
     }
 
     // MARK: The tools

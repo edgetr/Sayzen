@@ -44,7 +44,6 @@ Every command is accepted only from the main window (`forbidden` otherwise). Err
 | --- | --- | --- |
 | `notes_list` | `{query?}` | `[ListItem]`: newest first, or the best matches for `query`. Matching ignores case and accents and needs every word; title matches come first. A meeting's transcript is searched with its text. |
 | `notes_meeting_bodies` | `{ids: string[]}` | Mac only. Up to 12 meeting notes per request. Returns `[{id, updated_at, body}]`, once per matching meeting. Omits deleted IDs and other kinds. No transcript, chat or meeting metadata. |
-| `notes_copy_follow_ups` | `{id, updated_at, text}` | Mac only. Checks the private meeting revision and complete plain text before writing to this Mac’s clipboard. Returns whether the write succeeded. |
 | `notes_get` | `{id}` | `Note & Thread` |
 | `notes_create` | `{title?, body?, kind?}` | `Note & Thread` |
 | `notes_update` | `{id, title?, body?, base_updated_at?}` | `Note`. With `base_updated_at`: if Sayzen's edit is the note's latest change and it isn't that version, the answer is `conflict` and nothing is saved. The page debounces saves (500 ms) and sends them one at a time. |
@@ -241,9 +240,8 @@ In Notes on Mac, **Follow-ups** appears beside **All notes** when there is a mee
 - Pages request batches only while the list is visible. The in-memory list keeps labels by note ID and revision. A `notes-changed` refresh drops removed meetings and reads changed ones again, including a summary arriving after a partial note. Only the tab and completed filter are remembered between visits.
 - A row opens its own note and focuses the original checkbox. The note revision, checkbox position, text and checked state must still match. If a draft or a newer revision intervenes, the person can review the note. A note in Markdown source mode stays in source mode.
 - Clicking that checkbox or pressing Space uses the editor’s normal save, retry, draft and sharing paths. Shared changes go through the synced editor with the person’s existing access. Viewers and disconnected shared copies stay read-only. Deleting the note removes its rows.
-- **Copy…** beside the count opens a review with nothing selected. Choose open tasks and confirm to copy a plain-text checklist. Paste it into any text editor. Compatible editors recognize the checklist on paste without setup. Petal creates checkboxes and Volplane creates bullets. Changes won’t sync back.
-- Shared meetings and retained copies of someone else’s meetings have no copy action. A pending or failed save blocks copying.
-- Only the selected checkbox labels go on the clipboard, in document order, including repeats. The first line is `Follow-ups from Sayzen`. Each following line starts with `- [ ] `. Line breaks within a label become spaces and only outer ASCII spaces are trimmed. The 1–100 tasks and header together fit in 32,768 UTF-8 bytes with LF separators and no final newline. An invalid selection is refused in full.
+- In a saved private meeting on Mac, select the complete text of one or more adjacent open tasks and copy as usual. Petal and Volplane can recognize the selection on paste. Plain text stays exactly as the editor copied it, including four line breaks between tasks. Only the first HTML element gets a class (`sz-open-tasks-v1-N`, where N is the count). No meeting details are added. If the class is lost, paste works as usual.
+- Only simple, unformatted, top-level labels qualify (1–100 tasks, up to 32,768 UTF-8 bytes). Partial, mixed, shared, retained and unsaved selections use ordinary Copy.
 - Run `node dev/follow-up-scenes.mjs` and `node dev/copy-follow-ups.mjs` from `web/` with Vite running to exercise the synthetic notes and viewer. Set `PORT` for another port.
 
 ### Commands, events and settings
